@@ -15,7 +15,8 @@ win **5 bb/100**: at $0.50/$1 blinds that is $5 for every 100 hands.
 in 6-max Hold'em and about **160 bb/100** in PLO. (Those are typical reported figures, used here as
 teaching values, not measurements.) That means after **10,000 hands**, which is more than 100 hours
 online, your measured win rate is only known to within about **±20 bb/100**, 95% of the time. A true
-5 bb/100 winner can easily show 0 or even −15 after 10,000 hands. After 100,000 hands the margin is
+5 bb/100 winner can show anything from about −15 to +25 after 10,000 hands, and that range holds
+95% of the time. After 100,000 hands the margin is
 about ±6.[^1]
 
 **Bankroll.** Keep enough buy-ins that a bad run cannot wipe you out. Under a standard model, a

@@ -27,8 +27,9 @@ Sets are strong against other made hands and weak against huge draws.
 low SPR (under about 3), top set or top two pair is a hand to get all in with. With a high SPR
 (over about 10), you want the nuts or a nut draw before you commit. These are guides, not laws.
 
-For example, you open to 3.5 bb and the big blind calls: the pot is 7.5 bb and each player has 96.5
-bb behind, an SPR of about 12.9, so one pair is nowhere near enough to go broke with. If instead the
+For example, you open to 3.5 bb, the small blind folds and the big blind calls: the pot is 7.5 bb
+and each player has 96.5 bb behind, an SPR of about 12.9, so one pair is nowhere near enough to go
+broke with. If instead the
 pot was raised and re-raised before the flop, the SPR can drop to about 3.5, and a set is a fine
 hand to stack off with.
 

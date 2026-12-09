@@ -50,7 +50,7 @@ well as the number.
 ```scene
 id: l32-s1
 version: 1
-title: "Bluff the rock, not the station"
+title: "Against the rock"
 game: nlhe
 seats:
   - {seat: 0, kind: hero}
@@ -94,7 +94,7 @@ steps:
 ```scene
 id: l32-s2
 version: 1
-title: "Bluff the rock, not the station"
+title: "Against the calling station"
 game: nlhe
 seats:
   - {seat: 0, kind: hero}
