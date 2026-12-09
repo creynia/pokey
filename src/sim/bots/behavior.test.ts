@@ -92,13 +92,9 @@ describe('prices matter', () => {
   });
   it('a TAG button defends a fair share of its opens against a 3-bet to 7.5bb', () => {
     const script: Step[] = [...FOLD_TO_BTN, 250, 'f', 750]; // BTN opens, SB folds, BB 3-bets
-    const openIds = new Set<number>();
-    const open = continueShare('tag', FOLD_TO_BTN.concat([]), undefined); // sanity: first-in spot runs
-    expect(open.total).toBe(1326);
     const { cont } = continueShare('tag', script);
     // the old behaviour continued with ~6% of all hands; a 48% opener should keep far more
     expect(cont / 1326).toBeGreaterThan(0.12);
-    expect(openIds.size).toBe(0);
   });
 });
 

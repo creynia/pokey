@@ -54,6 +54,10 @@ describe('ploPoints', () => {
       }
     },
   );
+  it('pinned shares equal the R16 decision numbers (regenerate with npm run gen:tables)', () => {
+    expect(PLO5_SHARES).toEqual({ UTG: 471284, HJ: 471284, CO: 703452, SB: 703452, BTN: 1108960 });
+    expect(PLO4_SHARES).toEqual({ UTG: 41270, HJ: 41270, CO: 64414, SB: 64414, BTN: 122221 });
+  });
   it('table shape follows the seat rules: looser later, never above the deck', () => {
     for (const [sh, total] of [
       [PLO5_SHARES, 2598960],

@@ -22,6 +22,7 @@ import { ploPoints } from './ploPoints';
 /** Probability floor so a surprising action never zeroes a whole range. */
 export const PROB_FLOOR = 1e-6;
 export const PARTICLES = 2000;
+const MIN_PROPOSALS = 200;
 const PROPOSAL_BATCH = 4000;
 const MAX_PROPOSALS = 24000;
 
@@ -60,6 +61,8 @@ export interface RangeInputs {
   styles: Readonly<Partial<Record<SeatIndex, string>>>;
   policyFor: (style: string) => PolicyFn;
   seed: number;
+  /** Absolute `performance.now()` time by which range building should finish (optional). */
+  deadline?: number;
 }
 
 /** Synchronous convenience wrapper (tests); the advice job uses `buildRangesGen` so it can yield. */
@@ -82,7 +85,14 @@ export function* buildRangesGen(inp: RangeInputs): Generator<undefined, OppRange
   for (const c of pub.board) blocked[c] = 1;
   for (const c of pub.viewerHole) blocked[c] = 1;
   const out: OppRange[] = [];
+  const startT = performance.now();
+  let seatIdx = 0;
   for (const seat of inp.live) {
+    seatIdx++;
+    const seatDeadline =
+      inp.deadline === undefined
+        ? Infinity
+        : startT + ((inp.deadline - startT) * seatIdx) / inp.live.length;
     const style = inp.styles[seat] ?? 'tag';
     if (!STYLE_RE.test(style)) throw new Error(`rangeModel: invalid style '${style}'`);
     const policy = inp.policyFor(style);
@@ -91,7 +101,8 @@ export function* buildRangesGen(inp: RangeInputs): Generator<undefined, OppRange
       if (rec.seat === seat) recs.push({ idx, rec });
     });
     if (holeN === 2) out.push(yield* holdemRange(inp, seat, style, policy, recs, blocked));
-    else out.push(yield* particleRange(inp, seat, style, policy, recs, blocked, holeN));
+    else
+      out.push(yield* particleRange(inp, seat, style, policy, recs, blocked, holeN, seatDeadline));
   }
   return out;
 }
@@ -164,6 +175,7 @@ function* particleRange(
   recs: { idx: number; rec: ActionRecord }[],
   blocked: Uint8Array,
   holeN: number,
+  deadline: number,
 ): Generator<undefined, OppRange, void> {
   const rng = new Prng(inp.seed * 31 + seat * 7919 + 17);
   const unseen: Card[] = [];
@@ -177,7 +189,11 @@ function* particleRange(
   const h: Card[] = new Array<Card>(holeN).fill(0);
   const drawBatch = function* (n: number): Generator<undefined, void, void> {
     for (let t = 0; t < n; t++) {
-      if (t % YIELD_EVERY === 0) yield undefined;
+      if (t % YIELD_EVERY === 0) {
+        yield undefined;
+        // out of time: stop topping up (a minimum sample is always drawn)
+        if (proposals >= MIN_PROPOSALS && performance.now() > deadline) return;
+      }
       for (let j = 0; j < holeN; j++) {
         const r = j + rng.below(pool.length - j);
         const tmp = pool[j]!;
@@ -202,7 +218,12 @@ function* particleRange(
     }
     return s2 > 0 ? (s * s) / s2 : 0;
   };
-  while (recs.length > 0 && ess() < 200 && proposals < MAX_PROPOSALS)
+  while (
+    recs.length > 0 &&
+    ess() < 200 &&
+    proposals < MAX_PROPOSALS &&
+    performance.now() < deadline
+  )
     yield* drawBatch(PROPOSAL_BATCH);
   const sumW = propW.reduce((a, b) => a + b, 0);
   const essNow = ess();

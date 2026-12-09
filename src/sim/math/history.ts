@@ -87,8 +87,8 @@ export type PositionName = 'UTG' | 'HJ' | 'CO' | 'BTN' | 'SB' | 'BB';
 const EARLY: readonly PositionName[][] = [[], ['CO'], ['HJ', 'CO'], ['UTG', 'HJ', 'CO']];
 
 /**
- * Seat position from the hand's own button/blind seats. This mirrors the bots' `positionsOf`
- * (math cannot import bots); `src/sim/worker/positions.test.ts` pins the two together.
+ * Seat position from the hand's own button/blind seats. The bots' `positionsOf` is built on this
+ * helper (one definition); `src/sim/worker/advice.test.ts` pins hand-by-hand parity.
  */
 export function seatPosition(pub: PublicHandState, seat: SeatIndex): PositionName | null {
   const sorted = pub.players.map((p) => p.seat).sort((a, b) => a - b);

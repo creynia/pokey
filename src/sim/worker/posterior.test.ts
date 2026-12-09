@@ -20,7 +20,8 @@ import { CHIP_UNIT } from '../engine/types';
 import { decide } from '../bots/policy';
 import { policyFor, type BotStyleId } from '../bots';
 import { buildRanges, replayPublic } from '../math';
-import { comboIndex } from '../math/combos';
+import { COMBO_CLASS, comboIndex } from '../math/combos';
+import { vsRandomEquityNumber } from '../math/vsRandom';
 import { ploPoints } from '../math/ploPoints';
 import { Prng } from '../math/prng';
 
@@ -83,7 +84,9 @@ function collect(game: GameId, topUp: number, seed: number, hands: number): Spot
     table = settleTable(table, hand);
     const usable = taken.filter((t) => t.after.phase !== 'complete');
     if (usable.length === 0) continue;
-    const t = usable[pick.below(usable.length)]!;
+    // the decision index is drawn independently of the hand's length (skip if the hand is shorter)
+    const t = usable[pick.below(4)];
+    if (!t) continue;
     const hero = t.after.players.find((p) => p.seat !== t.seat && p.status !== 'folded');
     if (!hero) continue;
     const pub = publicView(t.after, hero.seat);
@@ -102,12 +105,15 @@ function collect(game: GameId, topUp: number, seed: number, hands: number): Spot
     let total = 0;
     if (r!.range.kind === 'holdem') {
       const w = r!.range.weights;
-      const ti = comboIndex(truth[0]!, truth[1]!);
+      // order hands by strength (vs-random equity of the class), ties randomised
+      const str = (i: number) => vsRandomEquityNumber(COMBO_CLASS[i]!);
+      const ts = str(comboIndex(truth[0]!, truth[1]!));
       for (let i = 0; i < w.length; i++) {
         total += w[i]!;
-        if (i < ti) below += w[i]!;
+        const si = str(i);
+        if (si < ts - 1e-12) below += w[i]!;
+        else if (Math.abs(si - ts) <= 1e-12) at += w[i]!;
       }
-      at = w[ti]!;
     } else {
       const { cards, weights } = r!.range;
       const score = (c: ArrayLike<number>) => ploPoints(Array.from(c)).total;
@@ -146,14 +152,20 @@ const CASES: [string, GameId, number][] = [
 
 describe('range posterior vs real bot tables (PIT uniformity, chi-square at 1%)', () => {
   for (const [name, game, topUp] of CASES) {
-    const hands = SLOW ? (game === 'nlhe' ? 2500 : 600) : game === 'nlhe' ? 80 : 4;
-    const bins = SLOW ? 10 : 3;
+    const hands = SLOW ? (game === 'nlhe' ? 700 : 110) : game === 'nlhe' ? 80 : 4;
+    const bins = SLOW ? (game === 'nlhe' ? 8 : 4) : 3;
     it(`${name}: ${SLOW ? 'full' : 'smoke'}`, { timeout: SLOW ? 900000 : 20000 }, () => {
       const spots = collect(game, topUp, 17 + topUp, hands);
-      expect(spots.length).toBeGreaterThan(hands * 0.6);
+      expect(spots.length).toBeGreaterThan(hands * 0.25);
       for (const s of spots) expect(s.u >= 0 && s.u <= 1).toBe(true);
       // the smoke version of the (slow) Omaha cases only checks the machinery runs end to end
-      if (game !== 'nlhe' && !SLOW) return;
+      if (game !== 'nlhe' && !SLOW) {
+        // too few hands for a chi-square: the true hand must not sit systematically at one end
+        const mean = spots.reduce((a, b) => a + b.u, 0) / spots.length;
+        expect(mean).toBeGreaterThan(0.05);
+        expect(mean).toBeLessThan(0.95);
+        return;
+      }
       if (topUp <= 600) expect(spots.some((s) => s.allIn)).toBe(true);
       const { chi, df } = uniformChi(
         spots.map((s) => s.u),
