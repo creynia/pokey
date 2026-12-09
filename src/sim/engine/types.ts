@@ -115,6 +115,9 @@ export interface BettingRound {
 export interface HandState {
   handNo: number;                 // 1-based
   game: GameId;
+  /** Blind amounts and chip unit of this hand (legalActions / validateAction read them). */
+  blindAmounts: { sb: Cents; bb: Cents };
+  chipUnit: Cents;
   button: SeatIndex;
   sb: SeatIndex;
   bb: SeatIndex;
