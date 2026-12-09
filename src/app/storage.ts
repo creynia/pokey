@@ -14,6 +14,7 @@ import {
 } from './settingValues';
 import { DEFAULT_SETTINGS } from './settings';
 import type { Settings } from './settings';
+import { CHIP_UNIT } from '../sim/engine/types';
 import type { GameId, PlayStats, VerdictCode } from '../sim/engine/types';
 import type { Box, DeckState, FlashState, SrsItem } from '../sim/flash/types';
 
@@ -114,7 +115,13 @@ export interface PersistedV1 {
     /** Lifetime counters per game, including rebuys and bankroll resets. */
     stats: Partial<Record<GameId, PlayStats>>;
   };
+  /** Chart ids most recently opened, newest first, at most MAX_RECENT_CHARTS (Home shortcut). */
+  recentCharts: string[];
 }
+
+export const MAX_RECENT_CHARTS = 5;
+/** The hero's starting bankroll per game: $1,000 (simulator.md S4). */
+export const START_BANKROLL_CENTS = 100_000;
 
 export function defaultPersisted(): PersistedV1 {
   return {
@@ -123,6 +130,7 @@ export function defaultPersisted(): PersistedV1 {
     settings: { ...DEFAULT_SETTINGS },
     flash: emptyFlash(),
     play: { bankrollCents: {}, stats: {} },
+    recentCharts: [],
   };
 }
 
@@ -249,7 +257,7 @@ function sanitizePlay(raw: unknown): PersistedV1['play'] {
   if (!isObj(raw)) return out;
   for (const g of GAME_ID_VALUES) {
     const b = isObj(raw.bankrollCents) ? num(raw.bankrollCents[g]) : undefined;
-    if (b !== undefined) out.bankrollCents[g] = clampInt(b, 0, 1_000_000_000, 0);
+    if (b !== undefined) out.bankrollCents[g] = snapToUnit(clampInt(b, 0, 1_000_000_000, 0));
     if (isObj(raw.stats) && raw.stats[g] !== undefined) {
       out.stats[g] = sanitizePlayStats(raw.stats[g]);
     }
@@ -282,8 +290,8 @@ function sanitizeV1(raw: Record<string, unknown>): PersistedV1 {
       const p: LessonProgress = { quizzes: {}, scenes: {} };
       const s = num(v.startedAt);
       const c = num(v.completedAt);
-      if (s !== undefined) p.startedAt = s;
-      if (c !== undefined) p.completedAt = c;
+      if (s !== undefined && s >= 0) p.startedAt = s;
+      if (c !== undefined && c >= 0) p.completedAt = c;
       if (isObj(v.quizzes))
         for (const [qid, q] of safeEntries(v.quizzes))
           if (isObj(q))
@@ -308,7 +316,19 @@ function sanitizeV1(raw: Record<string, unknown>): PersistedV1 {
     settings: sanitizeSettings(raw.settings),
     flash: sanitizeFlash(raw.flash),
     play: sanitizePlay(raw.play),
+    recentCharts: sanitizeRecentCharts(raw.recentCharts),
   };
+}
+
+function sanitizeRecentCharts(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const out: string[] = [];
+  for (const x of raw) {
+    if (typeof x === 'string' && /^[a-z0-9][a-z0-9-]{0,63}$/.test(x) && !out.includes(x))
+      out.push(x);
+    if (out.length === MAX_RECENT_CHARTS) break;
+  }
+  return out;
 }
 
 export interface LoadResult {
@@ -366,21 +386,81 @@ export function save(storage: StorageLike, data: PersistedV1): boolean {
 
 // ---- export / import: a base64 code of the JSON (copy-pasteable) ----
 
-export function encodeExport(data: PersistedV1): string {
-  const bytes = new TextEncoder().encode(JSON.stringify(data));
+/** Hand history is opaque to the app (sim/ui owns its shape): only "an array" is checked. */
+export interface ImportResult {
+  data: PersistedV1;
+  history?: unknown[];
+}
+
+const MAX_HISTORY = 50;
+/** Bankrolls are whole chip units (R1). */
+const snapToUnit = (cents: number) => Math.floor(cents / CHIP_UNIT) * CHIP_UNIT;
+/** R10: a hand record id is `${seed}-${handNo}`. Anything else in an imported history is dropped. */
+const HAND_ID = /^\d+-\d+$/;
+const cleanHistory = (h: unknown[]): unknown[] =>
+  h.filter((r) => isObj(r) && typeof r.id === 'string' && HAND_ID.test(r.id)).slice(0, MAX_HISTORY);
+
+export function encodeExport(data: PersistedV1, history?: unknown[]): string {
+  const payload = history ? { ...data, history: history.slice(0, MAX_HISTORY) } : data;
+  const bytes = new TextEncoder().encode(JSON.stringify(payload));
   let bin = '';
   bytes.forEach((b) => (bin += String.fromCharCode(b)));
   return EXPORT_PREFIX + btoa(bin);
 }
 
-export function decodeImport(code: string): PersistedV1 | null {
+export function decodeImportFull(code: string): ImportResult | null {
   try {
     const t = code.trim();
     if (!t.startsWith(EXPORT_PREFIX)) return null;
     const bin = atob(t.slice(EXPORT_PREFIX.length));
     const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-    return sanitize(JSON.parse(new TextDecoder().decode(bytes)));
+    const raw: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    const data = sanitize(raw);
+    if (!data) return null;
+    const h = isObj(raw) ? raw.history : undefined;
+    return Array.isArray(h) ? { data, history: cleanHistory(h) } : { data };
   } catch {
     return null;
   }
+}
+
+/** True when a code is well formed but written by a newer pokey (so the message can say so). */
+export function isNewerCode(code: string): boolean {
+  try {
+    const t = code.trim();
+    if (!t.startsWith(EXPORT_PREFIX)) return false;
+    const bin = atob(t.slice(EXPORT_PREFIX.length));
+    const raw: unknown = JSON.parse(
+      new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))),
+    );
+    return isObj(raw) && typeof raw.version === 'number' && raw.version > 1;
+  } catch {
+    return false;
+  }
+}
+
+export function decodeImport(code: string): PersistedV1 | null {
+  return decodeImportFull(code)?.data ?? null;
+}
+
+/** What an import code holds, for the confirm step ("23 lessons, 410 cards, settings"). */
+export function summarizeImport(r: ImportResult): string {
+  const lessons = Object.values(r.data.lessons).filter((l) => l.completedAt).length;
+  const cards = Object.values(r.data.flash.decks).reduce(
+    (n, d) => n + Object.keys(d.items).length,
+    0,
+  );
+  const hands = Object.values(r.data.play.stats).reduce((n, st) => n + (st?.hands ?? 0), 0);
+  const parts = [
+    `${lessons} ${lessons === 1 ? 'lesson' : 'lessons'} done`,
+    `${cards} ${cards === 1 ? 'card' : 'cards'} learned or in review`,
+    `${hands} ${hands === 1 ? 'hand' : 'hands'} played`,
+    'settings',
+  ];
+  parts.push(
+    r.history
+      ? `${r.history.length} saved ${r.history.length === 1 ? 'hand' : 'hands'}`
+      : 'hand history cleared',
+  );
+  return parts.join(', ');
 }
