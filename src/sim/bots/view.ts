@@ -60,11 +60,11 @@ export function actingRank(hand: PublicHandState, seat: SeatIndex): number {
 export const isAggressive = (a: ActionRecord): boolean => a.type === 'bet' || a.type === 'raise';
 
 export interface PreflopInfo {
-  raises: number;          // bets/raises so far (the big blind is level 0)
-  limpers: number;         // calls before the first raise
+  raises: number; // bets/raises so far (the big blind is level 0)
+  limpers: number; // calls before the first raise
   opener: SeatIndex | null;
   lastRaiser: SeatIndex | null;
-  iRaised: boolean;        // the viewer made a raise earlier in this round
+  iRaised: boolean; // the viewer made a raise earlier in this round
   currentBet: Cents;
 }
 

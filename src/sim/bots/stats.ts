@@ -14,7 +14,18 @@ export interface StyleStats {
 }
 
 export function measure(game: GameId, styles: readonly BotStyleId[], seed: number, hands: number) {
-  const acc = new Map<BotStyleId, { dec: number; vol: number; raise: number; fb: number; fbFold: number; post: number; postAgg: number }>();
+  const acc = new Map<
+    BotStyleId,
+    {
+      dec: number;
+      vol: number;
+      raise: number;
+      fb: number;
+      fbFold: number;
+      post: number;
+      postAgg: number;
+    }
+  >();
   const get = (s: BotStyleId) => {
     let a = acc.get(s);
     if (!a) acc.set(s, (a = { dec: 0, vol: 0, raise: 0, fb: 0, fbFold: 0, post: 0, postAgg: 0 }));

@@ -24,7 +24,8 @@ function connectedBonus(ranks: readonly number[]): number {
 }
 
 function dangler(r: number, ranks: readonly number[]): boolean {
-  const near = (x: number): boolean => ranks.some((o) => o !== r && Math.abs(o - x) <= 3 && o !== x);
+  const near = (x: number): boolean =>
+    ranks.some((o) => o !== r && Math.abs(o - x) <= 3 && o !== x);
   if (ranks.filter((o) => o === r).length > 1) return false; // part of a pair
   if (near(r)) return false;
   if (r === 12) return !ranks.some((o) => o <= 2); // an ace also connects low
@@ -39,7 +40,10 @@ export function score4(hole: readonly Card[], hiLo: boolean): number {
   let s = 0;
   const count = new Map<number, number>();
   for (const r of ranks) count.set(r, (count.get(r) ?? 0) + 1);
-  const pairRanks = [...count].filter(([, n]) => n >= 2).map(([r]) => r).sort((a, b) => b - a);
+  const pairRanks = [...count]
+    .filter(([, n]) => n >= 2)
+    .map(([r]) => r)
+    .sort((a, b) => b - a);
   if (pairRanks.length > 0) {
     const top = PAIR_POINTS[pairRanks[0]!]!;
     s += hiLo && pairRanks[0]! >= 8 ? top / 2 : top;
@@ -79,7 +83,12 @@ export function omahaScore(hole: readonly Card[], hiLo: boolean): number {
   if (hole.length === 4) return score4(hole, hiLo);
   const subs: number[] = [];
   for (let skip = 0; skip < hole.length; skip++)
-    subs.push(score4(hole.filter((_, i) => i !== skip), hiLo));
+    subs.push(
+      score4(
+        hole.filter((_, i) => i !== skip),
+        hiLo,
+      ),
+    );
   subs.sort((a, b) => b - a);
   return subs[0]! + 0.25 * subs[1]!;
 }

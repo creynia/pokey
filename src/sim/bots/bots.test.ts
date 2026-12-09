@@ -19,9 +19,13 @@ describe('legality and determinism', () => {
         expect(sum).toBeCloseTo(1, 9);
         for (const o of d.dist.options) {
           expect(o.p).toBeGreaterThan(0);
-          const act = o.to === undefined ? { seat: d.seat, type: o.type } : { seat: d.seat, type: o.type, to: o.to };
+          const act =
+            o.to === undefined
+              ? { seat: d.seat, type: o.type }
+              : { seat: d.seat, type: o.type, to: o.to };
           const v = validateAction(d.hand, act);
-          if (!v.ok) throw new Error(`${game} ${d.style} offered ${JSON.stringify(act)}: ${v.message}`);
+          if (!v.ok)
+            throw new Error(`${game} ${d.style} offered ${JSON.stringify(act)}: ${v.message}`);
         }
         n++;
       });
@@ -31,7 +35,9 @@ describe('legality and determinism', () => {
   it('same seed gives the same table history', () => {
     const run = () => {
       const log: string[] = [];
-      playBots('plo4', ALL, 99, 30, (d) => log.push(`${d.seat}${d.action.type}${d.action.to ?? ''}`));
+      playBots('plo4', ALL, 99, 30, (d) =>
+        log.push(`${d.seat}${d.action.type}${d.action.to ?? ''}`),
+      );
       return log.join(' ');
     };
     expect(run()).toBe(run());

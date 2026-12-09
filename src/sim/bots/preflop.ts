@@ -1,7 +1,14 @@
 // Preflop policy: Hold'em from range tables (R8/R14), Omaha from score percentiles (4.3) and, for the
 // TAG in PLO4/PLO5, the curriculum's points guide (R14).
 import { GAMES } from '../engine/games';
-import type { Card, Cents, GameId, LegalActions, PublicHandState, SeatIndex } from '../engine/types';
+import type {
+  Card,
+  Cents,
+  GameId,
+  LegalActions,
+  PublicHandState,
+  SeatIndex,
+} from '../engine/types';
 import { holeWeight } from './classRange';
 import type { Intent } from './dist';
 import { topPercent } from './omahaScore';
@@ -12,7 +19,10 @@ import { actingRank, bbOf, playerOf, positionsOf, preflopInfo } from './view';
 const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
 
 /** Per-style sizing knobs (simulator 4.2): open size in bb, 3-bet multiple (in position, out). */
-const SIZES: Record<BotStyle['id'], { open: number; sbOpen: number; threeIp: number; threeOop: number }> = {
+const SIZES: Record<
+  BotStyle['id'],
+  { open: number; sbOpen: number; threeIp: number; threeOop: number }
+> = {
   rock: { open: 2.5, sbOpen: 3, threeIp: 3, threeOop: 4 },
   station: { open: 3, sbOpen: 3, threeIp: 3, threeOop: 4 },
   tag: { open: 2.5, sbOpen: 3, threeIp: 3, threeOop: 4 }, // R14
@@ -58,16 +68,20 @@ export function holdemPreflop(
     const limpP = t.limp ? w(t.limp[pos]) : 0;
     const passive = Math.min(limpP, 1 - raiseP);
     const baseBB = (pos === 'SB' ? sz.sbOpen : sz.open) + info.limpers;
-    return { raises: raiseP > 0 && a ? [{ to: finish(Math.round(baseBB * bb)), p: raiseP }] : [], passive };
+    return {
+      raises: raiseP > 0 && a ? [{ to: finish(Math.round(baseBB * bb)), p: raiseP }] : [],
+      passive,
+    };
   }
 
   if (info.raises === 1) {
     const openerPos = info.opener === null ? undefined : positions.get(info.opener);
     const spot = spotFor(pos, openerPos);
-    const resp: RaiseResponse = t.facingRaise[spot] ?? t.facingRaise['btn-vs-open']!;
+    const resp: RaiseResponse = t.facingRaise[spot] ?? t.facingRaise['btn-vs-open'];
     const threeP = w(resp.threeBet);
     const callP = Math.min(w(resp.call), 1 - threeP);
-    const ip = info.lastRaiser !== null && actingRank(hand, seat) > actingRank(hand, info.lastRaiser);
+    const ip =
+      info.lastRaiser !== null && actingRank(hand, seat) > actingRank(hand, info.lastRaiser);
     const mult = ip ? sz.threeIp : sz.threeOop;
     const to = finish(Math.round(mult * info.currentBet));
     return { raises: threeP > 0 && a ? [{ to, p: threeP }] : [], passive: callP };
@@ -77,12 +91,18 @@ export function holdemPreflop(
   if (info.raises === 2 && info.iRaised) {
     const fourP = w(t.fourBet);
     const callP = Math.min(w(t.callThreeBet), 1 - fourP);
-    return { raises: fourP > 0 && a ? [{ to: finish(Math.round(2.2 * info.currentBet)), p: fourP }] : [], passive: callP };
+    return {
+      raises: fourP > 0 && a ? [{ to: finish(Math.round(2.2 * info.currentBet)), p: fourP }] : [],
+      passive: callP,
+    };
   }
   // cold facing a 3-bet, or any 4-bet and beyond: continue only with the 4-bet range
   const cont = w(t.fourBet);
   const jam = info.raises >= 3 ? 0 : cont * 0.5;
-  return { raises: jam > 0 && a ? [{ to: finish(Math.round(2.2 * info.currentBet)), p: jam }] : [], passive: cont - jam };
+  return {
+    raises: jam > 0 && a ? [{ to: finish(Math.round(2.2 * info.currentBet)), p: jam }] : [],
+    passive: cont - jam,
+  };
 }
 
 // ---------------- Omaha ----------------
@@ -107,14 +127,17 @@ export function omahaPreflop(
   const raiseTo = (frac: 'pot' | 'half'): Cents => {
     if (!a) return 0;
     if (frac === 'pot') return a.maxTo;
-    return Math.max(a.minTo, Math.round(hand.round.currentBet + 0.5 * (a.potTo - hand.round.currentBet)));
+    return Math.max(
+      a.minTo,
+      Math.round(hand.round.currentBet + 0.5 * (a.potTo - hand.round.currentBet)),
+    );
   };
   const hardTag = style.id === 'tag' && (game === 'plo4' || game === 'plo5') && PLO_SEAT.has(pos);
 
   if (info.raises === 0) {
     let raiseP: number;
     if (pos === 'BB' && info.limpers === 0) raiseP = 0;
-    else if (hardTag) raiseP = ploOpens(game as 'plo4' | 'plo5', pos as 'UTG', hole) ? 1 : 0;
+    else if (hardTag) raiseP = ploOpens(game, pos as 'UTG', hole) ? 1 : 0;
     else raiseP = ramp(t.ploOpenPct[pos], pct);
     const passive = Math.min(t.limp ? ramp(t.ploCallPct, pct) : 0, 1 - raiseP);
     return { raises: raiseP > 0 && a ? [{ to: raiseTo('pot'), p: raiseP }] : [], passive };

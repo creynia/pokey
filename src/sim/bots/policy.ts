@@ -13,7 +13,11 @@ import { STYLES } from './styles/data';
 import type { BotDecision, BotStyleId, BotsApi } from './types';
 import { legalOf } from './view';
 
-export function distributionFor(styleId: BotStyleId, view: BotView, hole: readonly Card[]): ActionDistribution {
+export function distributionFor(
+  styleId: BotStyleId,
+  view: BotView,
+  hole: readonly Card[],
+): ActionDistribution {
   const style = STYLES[styleId];
   const hand = view.hand;
   const seat: SeatIndex = view.seat;
@@ -61,4 +65,3 @@ export const decide: BotsApi['decide'] = (view, hole, rng): BotDecision => {
       : { seat: view.seat, type: pick.type, to: pick.to };
   return { action, dist, rng: next };
 };
-

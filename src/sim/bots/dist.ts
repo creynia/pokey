@@ -2,7 +2,10 @@
 import type { ActionType, Cents, LegalActions } from '../engine/types';
 import type { ActionDistribution } from '../math/types';
 
-export interface RaiseChoice { to: Cents; p: number }
+export interface RaiseChoice {
+  to: Cents;
+  p: number;
+}
 /** Probabilities of each family; the remainder folds (or checks when checking is free). */
 export interface Intent {
   /** Aggressive options (bet or raise, whichever is legal) with their probabilities. */
@@ -21,7 +24,11 @@ export function legalTo(legal: LegalActions, to: Cents, chipUnit: Cents): Cents 
   return Math.max(a.minTo, Math.min(a.maxTo, snapped));
 }
 
-export function buildDistribution(legal: LegalActions, intent: Intent, chipUnit: Cents): ActionDistribution {
+export function buildDistribution(
+  legal: LegalActions,
+  intent: Intent,
+  chipUnit: Cents,
+): ActionDistribution {
   const acc = new Map<string, { type: ActionType; to?: Cents; p: number }>();
   const add = (type: ActionType, p: number, to?: Cents): void => {
     if (p <= 0) return;

@@ -9,7 +9,15 @@ import {
   STAKES,
   seedRng,
 } from '../engine';
-import type { Action, GameId, HandState, RngState, SeatConfig, SeatIndex, TableState } from '../engine/types';
+import type {
+  Action,
+  GameId,
+  HandState,
+  RngState,
+  SeatConfig,
+  SeatIndex,
+  TableState,
+} from '../engine/types';
 import { CHIP_UNIT } from '../engine/types';
 import { decide } from './policy';
 import type { BotStyleId } from './types';

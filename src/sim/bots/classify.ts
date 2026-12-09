@@ -2,12 +2,7 @@
 // cards the bot can see: its own hole cards and the board. The "opponent holdings" a hand is ranked
 // against are all two-card pairs from the cards not on the board, so the context depends on the
 // board alone and is shared by every bot and by the advice's range updates (cached per board).
-import {
-  boardAllowsLow,
-  handValueOf,
-  omahaHigh,
-  omahaLow,
-} from '../engine';
+import { boardAllowsLow, handValueOf, omahaHigh, omahaLow } from '../engine';
 import { GAMES } from '../engine/games';
 import type { Card, GameId } from '../engine/types';
 import type { DrawClass, LowClass, MadeClass } from './types';
@@ -120,7 +115,11 @@ export function drawClassOf(outs: number, unseen: number): DrawClass {
 }
 
 /** Full classification of a holding on a flop, turn or river board. */
-export function classifyFull(game: GameId, hole: readonly Card[], board: readonly Card[]): FullClass {
+export function classifyFull(
+  game: GameId,
+  hole: readonly Card[],
+  board: readonly Card[],
+): FullClass {
   const def = GAMES[game];
   const kind: Kind = def.holeCards === 2 ? 'holdem' : 'omaha';
   const ctx = contextFor(kind, board, def.hiLo);
@@ -133,7 +132,7 @@ export function classifyFull(game: GameId, hole: readonly Card[], board: readonl
   const toCome = 5 - board.length;
   if (toCome > 0 && made !== 'nutted' && made !== 'strong') {
     const seen = new Set<Card>([...board, ...hole]);
-    const next = (ctx.next ??= new Map());
+    const next: Map<Card, number> = (ctx.next ??= new Map<Card, number>());
     let outs = 0;
     let unseen = 0;
     for (let c = 0; c < 52; c++) {

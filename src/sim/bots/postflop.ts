@@ -50,10 +50,13 @@ export function postflopIntent(
   };
 
   const drawBet =
-    c.draw === 'big' ? p.betWhenChecked.drawBig
-    : c.draw === 'normal' ? p.betWhenChecked.drawNormal
-    : c.draw === 'small' ? p.betWhenChecked.drawSmall
-    : 0;
+    c.draw === 'big'
+      ? p.betWhenChecked.drawBig
+      : c.draw === 'normal'
+        ? p.betWhenChecked.drawNormal
+        : c.draw === 'small'
+          ? p.betWhenChecked.drawSmall
+          : 0;
 
   if (legal.canCheck) {
     // betting (or opening the action) when nobody has bet

@@ -1,11 +1,23 @@
 import type { BotStyle, Position, PostflopParams } from '../types';
 import { TAG_BB_VS_BTN, TAG_BTN_VS_OPEN, TAG_OPEN } from './tag';
 
-const all = (s: string): Record<Position, string> => ({ UTG: s, HJ: s, CO: s, BTN: s, SB: s, BB: s });
+const all = (s: string): Record<Position, string> => ({
+  UTG: s,
+  HJ: s,
+  CO: s,
+  BTN: s,
+  SB: s,
+  BB: s,
+});
 
 // ---- postflop base (TAG numbers, simulator 4.4); styles scale them ----
 const clamp = (x: number): number => Math.min(0.95, Math.max(0, x));
-function postflop(agg: number, loose: number, bluff: number, sizes: readonly number[]): PostflopParams {
+function postflop(
+  agg: number,
+  loose: number,
+  bluff: number,
+  sizes: readonly number[],
+): PostflopParams {
   const a = (x: number): number => clamp(x * agg);
   return {
     betWhenChecked: {
@@ -128,9 +140,18 @@ const lag: BotStyle = {
       BB: '99+,ATs+,KQs,AQo+,A5s,A4s',
     },
     facingRaise: {
-      'bb-vs-btn': { threeBet: `TT+,AJs+,KQs,A5s,A4s,AQo+,99:0.5,${LAG_BLUFFS}`, call: TAG_BB_VS_BTN.call },
-      'btn-vs-open': { threeBet: `QQ+,AKs,AKo,A5s,A4s,JJ:0.5,${LAG_BLUFFS}`, call: TAG_BTN_VS_OPEN.call },
-      'bb-vs-early': { threeBet: `QQ+,AKs,AKo,A5s,A4s,${LAG_BLUFFS}`, call: '22-JJ,A8s-AQs,A3s-A2s,KTs+,Q9s+,J9s+,T8s+,97s+,86s+,76s,65s,54s,AJo-AQo,KQo,KJo' },
+      'bb-vs-btn': {
+        threeBet: `TT+,AJs+,KQs,A5s,A4s,AQo+,99:0.5,${LAG_BLUFFS}`,
+        call: TAG_BB_VS_BTN.call,
+      },
+      'btn-vs-open': {
+        threeBet: `QQ+,AKs,AKo,A5s,A4s,JJ:0.5,${LAG_BLUFFS}`,
+        call: TAG_BTN_VS_OPEN.call,
+      },
+      'bb-vs-early': {
+        threeBet: `QQ+,AKs,AKo,A5s,A4s,${LAG_BLUFFS}`,
+        call: '22-JJ,A8s-AQs,A3s-A2s,KTs+,Q9s+,J9s+,T8s+,97s+,86s+,76s,65s,54s,AJo-AQo,KQo,KJo',
+      },
       'sb-vs-open': { threeBet: `TT+,AQs+,AKo,A5s,A4s,${LAG_BLUFFS}`, call: '' },
     },
     fourBet: 'QQ+,AKs,AKo,A5s:0.5',
@@ -155,8 +176,14 @@ const maniac: BotStyle = {
   preflop: {
     open: all(MANIAC_RANGE),
     facingRaise: {
-      'bb-vs-btn': { threeBet: 'TT+,AJs+,KQs,A2s-A5s,87s,76s,65s,54s,AQo+,KJs,QJs', call: MANIAC_RANGE },
-      'btn-vs-open': { threeBet: 'TT+,AJs+,KQs,A2s-A5s,87s,76s,65s,54s,AQo+,KJs,QJs', call: MANIAC_RANGE },
+      'bb-vs-btn': {
+        threeBet: 'TT+,AJs+,KQs,A2s-A5s,87s,76s,65s,54s,AQo+,KJs,QJs',
+        call: MANIAC_RANGE,
+      },
+      'btn-vs-open': {
+        threeBet: 'TT+,AJs+,KQs,A2s-A5s,87s,76s,65s,54s,AQo+,KJs,QJs',
+        call: MANIAC_RANGE,
+      },
       'bb-vs-early': { threeBet: 'TT+,AJs+,KQs,A2s-A5s,87s,76s,65s,54s,AQo+', call: MANIAC_RANGE },
       'sb-vs-open': { threeBet: 'TT+,AJs+,KQs,A2s-A5s,87s,76s,65s,54s,AQo+,KJs,QJs', call: '' },
     },
@@ -170,4 +197,3 @@ const maniac: BotStyle = {
 };
 
 export const STYLES = { rock, station, tag, lag, maniac } as const;
-
