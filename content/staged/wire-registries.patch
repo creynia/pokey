@@ -1,0 +1,75 @@
+diff --git a/content/lessons/06-hand-rankings.md b/content/lessons/06-hand-rankings.md
+index c51cef9..5aa2ad1 100644
+--- a/content/lessons/06-hand-rankings.md
++++ b/content/lessons/06-hand-rankings.md
+@@ -48,6 +48,10 @@ Straight or better: 24.9% in four-card Omaha and 35.3% in five-card Omaha, exact
+ hand and board.
+ :::
+ 
++```chart
++id: hand-rankings
++```
++
+ ```quiz
+ - q: Which hand is stronger?
+   options: ["{{Ks Qs Js Ts 8s}} (flush)", "{{9d 8c 7h 6s 5d}} (straight)"]
+diff --git a/content/lessons/09-starting-odds.md b/content/lessons/09-starting-odds.md
+index 1372372..95a7b46 100644
+--- a/content/lessons/09-starting-odds.md
++++ b/content/lessons/09-starting-odds.md
+@@ -48,6 +48,10 @@ You hold KK: each opponent has AA with probability C(4,2)/C(50,2) = 6/1225; at l
+ 5 · 6/1225 − 10 · (6/1225)(1/1128) = **563/23030 = 2.44%**.
+ :::
+ 
++```chart
++id: preflop-odds
++```
++
+ ```quiz
+ - q: How often are you dealt a pocket pair?
+   options: ["1 in 6", "1 in 17", "1 in 52", "1 in 221"]
+diff --git a/content/lessons/11-rule-of-2-and-4.md b/content/lessons/11-rule-of-2-and-4.md
+index 0308bc1..29d9116 100644
+--- a/content/lessons/11-rule-of-2-and-4.md
++++ b/content/lessons/11-rule-of-2-and-4.md
+@@ -49,6 +49,10 @@ The largest gap between the corrected rule and the exact value is 1.16 points, a
+ (50% against 51.16%).
+ :::
+ 
++```chart
++id: outs-odds-nlhe
++```
++
+ ```quiz
+ - q: Flush draw on the turn, one card to come. Rule-of-2 estimate?
+   options: ["9%", "18%", "36%", "45%"]
+diff --git a/content/lessons/12-pot-odds.md b/content/lessons/12-pot-odds.md
+index 52a4f26..ee6a09d 100644
+--- a/content/lessons/12-pot-odds.md
++++ b/content/lessons/12-pot-odds.md
+@@ -44,6 +44,10 @@ Implied odds: you break even if *e*(*P* + *X*) = (1 − *e*)*C*, so *X* = *C*/*e
+ Turn flush draw, *e* = 9/46, *C* = 5, *P* = 15: *X* = 5 × 46/9 − 20 = **50/9 = $5.56**.
+ :::
+ 
++```chart
++id: pot-odds
++```
++
+ Now a real price check. You have the nut flush draw, and someone bets the pot.
+ 
+ ```scene
+diff --git a/content/lessons/13-equity-and-ev.md b/content/lessons/13-equity-and-ev.md
+index 0da71b7..223f4aa 100644
+--- a/content/lessons/13-equity-and-ev.md
++++ b/content/lessons/13-equity-and-ev.md
+@@ -40,6 +40,10 @@ Turn call: (9/46)(20) − 5 = 180/46 − 5 = **−25/23 ≈ −$1.09**. Flop all
+ 15,120/1,081 − 10 = **4,310/1,081 ≈ +$3.99**.
+ :::
+ 
++```chart
++id: bet-size-math
++```
++
+ Now read the advice panel on a river decision.
+ 
+ ```scene
