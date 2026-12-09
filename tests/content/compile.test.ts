@@ -9,7 +9,7 @@ import { buildContent } from '../../src/content/load';
 
 const head = '---\nid: t\ntitle: T\nsummary: S\nminutes: 2\n---\n';
 const sceneYaml = (id: string) =>
-  '```scene\nid: ' + id + '\nversion: 1\ngame: nlhe\nseats:\n  - { kind: hero }\n  - { kind: bot }\n```\n';
+  '```scene\nid: ' + id + '\nversion: 1\ngame: nlhe\nseats:\n  - { seat: 0, kind: hero }\n  - { seat: 3, kind: bot }\n```\n';
 const scene = sceneYaml('s1');
 const quiz = (body: string) => '```quiz\n' + body + '\n```\n';
 
@@ -175,7 +175,7 @@ describe('chart, deck, practise and scene validation (build fails)', () => {
     t('```scene\nid: x\nversion: 2\n```\n', /invalid scene/);
     t('```scene\nversion: 1\n```\n', /invalid scene/);
     t(
-      '```scene\nid: x\nversion: 1\ngame: nlhe\nseats: [{ kind: hero }, { kind: bot }]\nsteps:\n  - id: a\n    text: "{{As As}}"\n```\n',
+      '```scene\nid: x\nversion: 1\ngame: nlhe\nseats: [{ seat: 0, kind: hero }, { seat: 3, kind: bot }]\nsteps:\n  - id: a\n    text: "{{As As}}"\n    completeWhen: { acknowledged: true }\n```\n',
       /Duplicate/,
     );
     t(scene + scene, /duplicate scene id/);
@@ -183,7 +183,7 @@ describe('chart, deck, practise and scene validation (build fails)', () => {
   it('a lesson game fills in the scene game', () => {
     const l = compileLesson(
       head.replace('minutes: 2\n', 'minutes: 2\ngame: plo4\n') +
-        '```scene\nid: s\nversion: 1\nseats: [{ kind: hero }, { kind: bot }]\n```\n',
+        '```scene\nid: s\nversion: 1\nseats: [{ seat: 0, kind: hero }, { seat: 3, kind: bot }]\n```\n',
       'a.md',
     );
     expect(l.blocks[0]).toMatchObject({ kind: 'scene', scene: { game: 'plo4' } });
