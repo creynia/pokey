@@ -1,0 +1,135 @@
+{
+  "rank-hands": {
+    "title": "Rank the hands",
+    "summary": "Which of two hands ranks higher, and in what order.",
+    "lessonId": "hand-rankings",
+    "chartId": "hand-rankings",
+    "order": 1
+  },
+  "hand-names": {
+    "title": "Name the hand",
+    "summary": "Give a five-card hand its name.",
+    "lessonId": "hand-rankings",
+    "chartId": "hand-rankings",
+    "order": 2
+  },
+  "winner-nlhe": {
+    "title": "Which hand wins? (Hold'em)",
+    "summary": "Two hands on a board: who wins, or is it a split?",
+    "lessonId": "reading-the-board",
+    "order": 3
+  },
+  "winner-plo": {
+    "title": "Which hand wins? (Omaha)",
+    "summary": "The same question with exactly two hole cards and three board cards.",
+    "lessonId": "omaha-rules",
+    "order": 4
+  },
+  "winner-plo5": {
+    "title": "Which hand wins? (five-card Omaha)",
+    "summary": "The same question with five hole cards.",
+    "lessonId": "plo5-basics",
+    "order": 5
+  },
+  "nuts-nlhe": {
+    "title": "Name the nuts (Hold'em)",
+    "summary": "Which holding is the best possible hand on this board?",
+    "lessonId": "finding-the-nuts",
+    "order": 6
+  },
+  "nuts-plo": {
+    "title": "Name the nuts (Omaha)",
+    "summary": "Which two-card holding makes the nuts, using exactly two?",
+    "lessonId": "plo-postflop",
+    "order": 7
+  },
+  "outs-nlhe": {
+    "title": "Count the outs",
+    "summary": "Count the cards that win the hand.",
+    "lessonId": "counting-outs",
+    "chartId": "outs-odds-nlhe",
+    "order": 8
+  },
+  "outs-plo": {
+    "title": "Count the outs (Omaha)",
+    "summary": "Count outs for Omaha draws, wraps included.",
+    "lessonId": "plo-outs-and-wraps",
+    "chartId": "outs-odds-plo",
+    "order": 9
+  },
+  "odds-quick": {
+    "title": "Outs to odds",
+    "summary": "Turn a number of outs into a percentage.",
+    "lessonId": "rule-of-2-and-4",
+    "chartId": "outs-odds-nlhe",
+    "order": 10
+  },
+  "pot-odds-quick": {
+    "title": "Pot odds quick math",
+    "summary": "What equity does a call need?",
+    "lessonId": "pot-odds",
+    "chartId": "pot-odds",
+    "order": 11
+  },
+  "pl-max": {
+    "title": "Pot-limit max raise",
+    "summary": "What is the biggest legal raise?",
+    "lessonId": "betting-structures",
+    "chartId": "pl-max",
+    "order": 12
+  },
+  "open-fold-nlhe": {
+    "title": "Open or fold?",
+    "summary": "Raise or fold this hand from this seat?",
+    "lessonId": "opening-ranges",
+    "chartId": "open-nlhe-btn",
+    "order": 13
+  },
+  "defend-nlhe": {
+    "title": "3-bet, call or fold?",
+    "summary": "What do you do against a raise?",
+    "lessonId": "facing-a-raise",
+    "chartId": "defend-nlhe-bb-vs-btn",
+    "order": 14
+  },
+  "open-fold-plo": {
+    "title": "Omaha: open or fold?",
+    "summary": "Raise or fold this Omaha hand from this seat?",
+    "lessonId": "plo-starting-hands",
+    "chartId": "plo-open-guide",
+    "order": 15
+  },
+  "low-qualify": {
+    "title": "Does a low qualify?",
+    "summary": "Is there a low, and whose is it?",
+    "lessonId": "hilo-rules",
+    "chartId": "hilo-low-odds",
+    "order": 16
+  },
+  "best-low": {
+    "title": "Best low",
+    "summary": "Read your low from the top card down.",
+    "lessonId": "hilo-rules",
+    "order": 17
+  },
+  "scoop-or-split": {
+    "title": "Scoop, split or quarter?",
+    "summary": "Who wins high, who wins low, and how much?",
+    "lessonId": "scoop-and-quarter",
+    "order": 18
+  },
+  "matchups": {
+    "title": "Preflop matchups",
+    "summary": "How much of the pot does each hand have before the flop?",
+    "lessonId": "preflop-matchups",
+    "chartId": "matchups-nlhe",
+    "order": 19
+  },
+  "odds-facts": {
+    "title": "Odds to remember",
+    "summary": "The handful of probabilities worth knowing by heart.",
+    "lessonId": "starting-odds",
+    "chartId": "preflop-odds",
+    "order": 20
+  }
+}

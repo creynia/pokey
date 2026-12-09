@@ -1,0 +1,86 @@
+# Preflop matchups. Equities are exact (all 1,712,304 boards, ties split) and pinned by tests/content/lessons-a.test.ts.
+- id: asah-v-kskh
+  game: nlhe
+  prompt: "About how often does {{As Ah}} beat {{Ks Kh}} by the river (ties count as half)?"
+  answer: { kind: choice, choices: ["About 65%", "About 75%", "About 85%", "About 95%"], answer: 2 }
+  explain: "{{As Ah}} has 82.6% equity: a bigger pair against a smaller pair, with a suit shared (pair over pair), about 4.8 to 1."
+- id: ahad-v-kskc
+  game: nlhe
+  prompt: "About how often does {{Ah Ad}} beat {{Ks Kc}} by the river (ties count as half)?"
+  answer: { kind: choice, choices: ["About 60%", "About 70%", "About 80%", "About 90%"], answer: 2 }
+  explain: "{{Ah Ad}} has 81.3% equity: a bigger pair against a smaller pair, no suits shared."
+- id: asah-v-adkd
+  game: nlhe
+  prompt: "About how often does {{As Ah}} beat {{Ad Kd}} by the river (ties count as half)?"
+  answer: { kind: choice, choices: ["About 60%", "About 70%", "About 80%", "About 90%"], answer: 3 }
+  explain: "{{As Ah}} has 87.9% equity: a pair dominating an unpaired hand that shares its ace."
+- id: khkd-v-askc
+  game: nlhe
+  prompt: "About how often does {{Kh Kd}} beat {{As Kc}} by the river (ties count as half)?"
+  answer: { kind: choice, choices: ["About 50%", "About 60%", "About 70%", "About 80%"], answer: 2 }
+  explain: "{{Kh Kd}} has 70.0% equity: a pair against a hand that shares one of its cards, so the pair is dominating."
+- id: asks-v-qhqd
+  game: nlhe
+  prompt: "About how often does {{As Ks}} beat {{Qh Qd}} by the river (ties count as half)?"
+  answer: { kind: choice, choices: ["About 35%", "About 45%", "About 55%", "About 65%"], answer: 1 }
+  explain: "{{As Ks}} has 46.2% equity: two overcards against a pair: close to a coin flip, slightly behind."
+- id: askd-v-qhqc
+  game: nlhe
+  prompt: "About how often does {{As Kd}} beat {{Qh Qc}} by the river (ties count as half)?"
+  answer: { kind: choice, choices: ["About 35%", "About 45%", "About 55%", "About 65%"], answer: 1 }
+  explain: "{{As Kd}} has 42.8% equity: two overcards against a pair: close to a coin flip, slightly behind."
+- id: askd-v-2h2c
+  game: nlhe
+  prompt: "About how often does {{As Kd}} beat {{2h 2c}} by the river (ties count as half)?"
+  answer: { kind: choice, choices: ["About 35%", "About 45%", "About 55%", "About 65%"], answer: 1 }
+  explain: "{{As Kd}} has 47.0% equity: two overcards against a small pair: the classic coin flip."
+- id: asks-v-2h2c
+  game: nlhe
+  prompt: "About how often does {{As Ks}} beat {{2h 2c}} by the river (ties count as half)?"
+  answer: { kind: choice, choices: ["About 30%", "About 40%", "About 50%", "About 60%"], answer: 2 }
+  explain: "{{As Ks}} has 50.1% equity: two suited overcards against a small pair: the classic coin flip."
+- id: 8h8d-v-askc
+  game: nlhe
+  prompt: "About how often does {{8h 8d}} beat {{As Kc}} by the river (ties count as half)?"
+  answer: { kind: choice, choices: ["About 35%", "About 45%", "About 55%", "About 65%"], answer: 2 }
+  explain: "{{8h 8d}} has 55.6% equity: a middle pair against two overcards: a coin flip, slightly ahead."
+- id: 8h8s-v-jsts
+  game: nlhe
+  prompt: "About how often does {{8h 8s}} beat {{Js Ts}} by the river (ties count as half)?"
+  answer: { kind: choice, choices: ["About 30%", "About 40%", "About 50%", "About 60%"], answer: 2 }
+  explain: "{{8h 8s}} has 50.4% equity: a pair against two suited connected cards: a coin flip."
+- id: qhqd-v-jsts
+  game: nlhe
+  prompt: "About how often does {{Qh Qd}} beat {{Js Ts}} by the river (ties count as half)?"
+  answer: { kind: choice, choices: ["About 60%", "About 70%", "About 80%", "About 90%"], answer: 2 }
+  explain: "{{Qh Qd}} has 81.1% equity: a big pair against two lower suited connected cards."
+- id: askd-v-khqc
+  game: nlhe
+  prompt: "About how often does {{As Kd}} beat {{Kh Qc}} by the river (ties count as half)?"
+  answer: { kind: choice, choices: ["About 55%", "About 65%", "About 75%", "About 85%"], answer: 2 }
+  explain: "{{As Kd}} has 74.2% equity: domination: you share a card and your kicker is better."
+- id: askd-v-ahqc
+  game: nlhe
+  prompt: "About how often does {{As Kd}} beat {{Ah Qc}} by the river (ties count as half)?"
+  answer: { kind: choice, choices: ["About 55%", "About 65%", "About 75%", "About 85%"], answer: 2 }
+  explain: "{{As Kd}} has 74.0% equity: domination: you share a card and your kicker is better."
+- id: askd-v-jhth
+  game: nlhe
+  prompt: "About how often does {{As Kd}} beat {{Jh Th}} by the river (ties count as half)?"
+  answer: { kind: choice, choices: ["About 40%", "About 50%", "About 60%", "About 70%"], answer: 2 }
+  explain: "{{As Kd}} has 58.8% equity: two overcards against two lower suited connected cards."
+- id: asks-v-8h7h
+  game: nlhe
+  prompt: "About how often does {{As Ks}} beat {{8h 7h}} by the river (ties count as half)?"
+  answer: { kind: choice, choices: ["About 40%", "About 50%", "About 60%", "About 70%"], answer: 2 }
+  explain: "{{As Ks}} has 60.7% equity: two high cards against two lower suited connected cards."
+- id: jsts-v-2h2c
+  game: nlhe
+  prompt: "About how often does {{Js Ts}} beat {{2h 2c}} by the river (ties count as half)?"
+  answer: { kind: choice, choices: ["About 35%", "About 45%", "About 55%", "About 65%"], answer: 2 }
+  explain: "{{Js Ts}} has 54.0% equity: a small pair against two overcards, suited and connected."
+- id: askd-v-7h2c
+  game: nlhe
+  prompt: "About how often does {{As Kd}} beat {{7h 2c}} by the river (ties count as half)?"
+  answer: { kind: choice, choices: ["About 45%", "About 55%", "About 65%", "About 75%"], answer: 2 }
+  explain: "{{As Kd}} has 67.0% equity: a strong hand against a weak one."
