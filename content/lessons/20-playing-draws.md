@@ -16,7 +16,7 @@ A **semi-bluff** is a bet or raise with a hand that is probably behind right now
 
 ## Medium draws
 
-A flush draw (9 outs) or an open-ender (8 outs) hits by the river about 1 time in 3. Bet or raise them in position when the opponent can fold; call when the price is right. On the turn, with one card to come, they hit only about 1 time in 5 or 6, so fold to big bets there.
+A flush draw (9 outs) or an open-ender (8 outs) hits by the river about 1 time in 3. Bet or raise them in position when the opponent can fold; call when the price is right.[^2] On the turn, with one card to come, they hit only about 1 time in 5 or 6, so fold to big bets there.
 
 | Draw | Outs | By the river from the flop | On the next card |
 |---|---|---|---|

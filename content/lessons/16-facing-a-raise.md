@@ -16,7 +16,7 @@ When someone has raised before you, your hand needs to be better than if you wer
 
 **Sizes.** 3-bet to **3×** their raise when you are in position (on the button against a $2.50 open: $7.50) and **4×** when you are out of position (from the blinds: $10). Out of position you want to charge more, because you will play the rest of the hand without the last say.[^1]
 
-*These are baseline-lens charts: simplified teaching charts, not solver output. The TAG bot plays them.*
+*These are baseline-lens charts: simplified teaching charts, not solver output. The TAG bot plays them.*[^2]
 
 ## On the button against an early open
 

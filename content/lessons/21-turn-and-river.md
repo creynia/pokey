@@ -5,7 +5,7 @@ chapter: holdem-postflop
 summary: "Pots grow fast. Keep medium hands small, bet strong hands, and call rivers by price and by player."
 minutes: 9
 game: nlhe
-sources: [janda-applications, harrington-holdem]
+sources: [janda-applications, sklansky-tpfap]
 ---
 
 Each street the bets get bigger, because the pot is bigger. A half-pot bet on the flop, the turn and the river, each called, turns a $5 pot into $40: $5 → $10 → $20 → $40. So by the river, mistakes are expensive.
@@ -21,7 +21,7 @@ With a **medium hand** (one pair with a weak kicker), you usually want a small p
 A river call comes down to two questions.
 
 1. **The price.** A half-pot bet needs 25% equity, a pot-sized bet needs 33%.
-2. **The player.** Does this player bluff often enough? A **rock** betting big on the river is almost never bluffing: fold one pair. A **maniac** bluffs constantly: call with one pair, even with a weak kicker.
+2. **The player.** Does this player bluff often enough?[^2] A **rock** betting big on the river is almost never bluffing: fold one pair. A **maniac** bluffs constantly: call with one pair, even with a weak kicker.
 
 *Exploit lens. The price is baseline; the player is the exploit.*
 
