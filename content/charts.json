@@ -1,146 +1,146 @@
 {
   "hand-rankings": {
     "title": "Hand rankings",
-    "summary": "The nine poker hands, strongest first, with how often each one happens.",
+    "summary": "The nine hands, best to worst, and how often each one happens.",
     "howToRead": "Toggle between five cards dealt from the deck, the best five of seven in Hold'em, and the two Omaha games. The rarer a hand, the higher it ranks. Exact counts are shown for Hold'em; the Omaha columns come from exact enumeration too, and the footer says how each column was produced.",
     "lessonId": "hand-rankings",
     "deckId": "rank-hands"
   },
   "preflop-odds": {
-    "title": "How often you are dealt what",
-    "summary": "How often you are dealt pairs, suited cards and aces, and what the flop gives you.",
+    "title": "How often you are dealt…",
+    "summary": "Chances of pairs, suited cards, big hands and flops.",
     "howToRead": "Each row is an event and its chance, as \"1 in N\" and as a percentage. Switch between Hold'em and Omaha at the top. Exact fractions are shown for every row.",
     "lessonId": "starting-odds",
     "deckId": "odds-facts"
   },
   "outs-odds-nlhe": {
-    "title": "Outs to odds (Hold'em)",
-    "summary": "Your chance of hitting by the turn, by the river and with both cards to come, for every common number of outs.",
+    "title": "Outs to odds (Hold’em)",
+    "summary": "From 1 to 21 outs: the chance to hit on the turn, river or both.",
     "howToRead": "Find your number of outs. \"One card\" is the chance on the next card; \"both cards\" is the chance of hitting by the river when you see both for one price. Turn on the rules to compare the rule of 2, the rule of 4 and the corrected rule with the exact answer.",
     "lessonId": "rule-of-2-and-4",
     "deckId": "odds-quick"
   },
   "outs-odds-plo": {
     "title": "Outs to odds (Omaha)",
-    "summary": "The same table with the smaller number of unseen cards in four- and five-card Omaha.",
+    "summary": "The same table for Omaha, where fewer cards are unseen.",
     "howToRead": "Pick four-card or five-card Omaha. Omaha hands see more of the deck, so there are fewer unseen cards and each out is worth slightly more than in Hold'em. Wraps can have far more outs than any Hold'em draw.",
     "lessonId": "plo-outs-and-wraps",
     "deckId": "outs-plo"
   },
   "pot-odds": {
     "title": "Pot odds to equity needed",
-    "summary": "The share of the time a call must win to break even, for every common bet size.",
+    "summary": "The equity a call needs against each bet size, and a calculator.",
     "howToRead": "Type the pot and the bet to get the equity you need. The table underneath lists the usual bet sizes as a fraction of the pot. If your chance of winning is higher than the number shown, the call makes money on its own.",
     "lessonId": "pot-odds",
     "deckId": "pot-odds-quick"
   },
   "bet-size-math": {
     "title": "Bet sizes: bluffs and defence",
-    "summary": "What a bet size asks of the bluffer and of the defender.",
+    "summary": "How often a bluff must work and how often you must defend.",
     "howToRead": "Read it as the bettor to see how often a bluff must work to break even. Read it as the defender to see how much of your range must continue so that bluffs cannot profit automatically. Against players who rarely bluff, defend less; against players who bluff a lot, defend more.",
     "lessonId": "equity-and-ev",
     "deckId": "pot-odds-quick"
   },
   "pl-max": {
     "title": "Pot-limit maximum",
-    "summary": "The largest legal raise in pot-limit, with worked examples.",
+    "summary": "The biggest raise you can make, with worked examples and a calculator.",
     "howToRead": "Enter the pot, the bet you face and what you have already put in this round. The result is the biggest total you may raise to. It is the same calculation the Pot button uses at the table.",
     "lessonId": "betting-structures",
     "deckId": "pl-max"
   },
   "open-nlhe-utg": {
     "title": "Opening chart: UTG",
-    "summary": "Which hands to open-raise from the under the gun, as a simplified teaching chart.",
+    "summary": "Which hands to raise first in from under the gun.",
     "howToRead": "Each square is a starting hand: pairs on the diagonal, suited hands above it, offsuit hands below. A letter in each square shows the action, so colour is never the only clue. Tap a square for its hand, how many combinations it has and what to do. This is a simplified teaching chart for full-stack six-handed play, not solver output.",
     "lessonId": "opening-ranges",
     "deckId": "open-fold-nlhe"
   },
   "open-nlhe-hj": {
-    "title": "Opening chart: HJ",
-    "summary": "Which hands to open-raise from the hijack, as a simplified teaching chart.",
+    "title": "Opening chart: hijack",
+    "summary": "Which hands to raise first in from the hijack.",
     "howToRead": "Each square is a starting hand: pairs on the diagonal, suited hands above it, offsuit hands below. A letter in each square shows the action, so colour is never the only clue. Tap a square for its hand, how many combinations it has and what to do. This is a simplified teaching chart for full-stack six-handed play, not solver output.",
     "lessonId": "opening-ranges",
     "deckId": "open-fold-nlhe"
   },
   "open-nlhe-co": {
-    "title": "Opening chart: CO",
-    "summary": "Which hands to open-raise from the cutoff, as a simplified teaching chart.",
+    "title": "Opening chart: cutoff",
+    "summary": "Which hands to raise first in from the cutoff.",
     "howToRead": "Each square is a starting hand: pairs on the diagonal, suited hands above it, offsuit hands below. A letter in each square shows the action, so colour is never the only clue. Tap a square for its hand, how many combinations it has and what to do. This is a simplified teaching chart for full-stack six-handed play, not solver output.",
     "lessonId": "opening-ranges",
     "deckId": "open-fold-nlhe"
   },
   "open-nlhe-btn": {
-    "title": "Opening chart: BTN",
-    "summary": "Which hands to open-raise from the button, as a simplified teaching chart.",
+    "title": "Opening chart: button",
+    "summary": "Which hands to raise first in from the button.",
     "howToRead": "Each square is a starting hand: pairs on the diagonal, suited hands above it, offsuit hands below. A letter in each square shows the action, so colour is never the only clue. Tap a square for its hand, how many combinations it has and what to do. This is a simplified teaching chart for full-stack six-handed play, not solver output.",
     "lessonId": "opening-ranges",
     "deckId": "open-fold-nlhe"
   },
   "open-nlhe-sb": {
-    "title": "Opening chart: SB",
-    "summary": "Which hands to open-raise from the small blind, as a simplified teaching chart.",
+    "title": "Opening chart: small blind",
+    "summary": "Raise or fold from the small blind.",
     "howToRead": "Each square is a starting hand: pairs on the diagonal, suited hands above it, offsuit hands below. A letter in each square shows the action, so colour is never the only clue. Tap a square for its hand, how many combinations it has and what to do. This is a simplified teaching chart for full-stack six-handed play, not solver output.",
     "lessonId": "opening-ranges",
     "deckId": "open-fold-nlhe"
   },
   "defend-nlhe-bb-vs-btn": {
-    "title": "Big blind vs a button raise",
-    "summary": "Which hands the big blind should 3-bet, call or fold against a button open.",
+    "title": "Big blind vs a button open",
+    "summary": "3-bet, call or fold in the big blind.",
     "howToRead": "Letters in each square show the action: 3-bet, call or fold. The big blind closes the betting and gets a discount, so it calls more than any other seat. A simplified teaching chart, not solver output.",
     "lessonId": "facing-a-raise",
     "deckId": "defend-nlhe"
   },
   "defend-nlhe-btn-vs-open": {
-    "title": "Button vs an earlier raise",
-    "summary": "Which hands the button should 3-bet, call or fold against an open from an earlier seat.",
+    "title": "Button vs an open",
+    "summary": "3-bet, call or fold on the button against an earlier open.",
     "howToRead": "Letters in each square show the action. The button acts last after the flop, so it can call with more hands, but it still 3-bets its strongest hands and a few bluffs. A simplified teaching chart, not solver output.",
     "lessonId": "facing-a-raise",
     "deckId": "defend-nlhe"
   },
   "equity-169": {
-    "title": "Equity against one random hand",
-    "summary": "How every starting hand fares against a random hand, every starting-hand class.",
+    "title": "Equity against a random hand",
+    "summary": "All 169 starting hands, exact heads-up equity.",
     "howToRead": "Each square shows the hand's share of the pot against one random hand, run out to the river. Use it to feel the gap between strong and weak hands; it says nothing about how a hand plays against a real range. Switch to the sorted list to rank the hands.",
     "lessonId": "preflop-matchups",
     "deckId": "matchups"
   },
   "matchups-nlhe": {
     "title": "Classic preflop matchups",
-    "summary": "The matchups every player should know: pair over pair, domination, and the coin flips.",
+    "summary": "Coin flips, dominations and races, exact.",
     "howToRead": "Each card shows two hands and a bar with the first hand's equity. Look for the pattern, not the exact number: a pair against two overcards is close to a coin flip, and a dominated hand is a big underdog.",
     "lessonId": "preflop-matchups",
     "deckId": "matchups"
   },
   "plo-hand-classes": {
     "title": "Omaha hand classes",
-    "summary": "How classes of Omaha hands compare, and how often each suit pattern occurs.",
+    "summary": "How Omaha hands match up, and why equities run closer.",
     "howToRead": "The first section compares typical hands head to head. The second lists how often each suit pattern is dealt. Exact figures are marked as such; any simulated figure carries \"≈\" and its sample size.",
     "lessonId": "plo-starting-hands",
     "deckId": "open-fold-plo"
   },
   "plo-open-guide": {
     "title": "Omaha starting points",
-    "summary": "A simple points system for judging an Omaha starting hand.",
+    "summary": "A points guide to which Omaha hands to open.",
     "howToRead": "Add up the points for pairs, suited aces, connectedness and suits, then compare with the threshold for your seat. Switch between four- and five-card Omaha. Use \"score my hand\" to try your own cards. This is a rough guide, not solver output.",
     "lessonId": "plo-starting-hands",
     "deckId": "open-fold-plo"
   },
   "hilo-low-odds": {
     "title": "Hi-Lo: how often a low",
-    "summary": "How often a board allows a low and how often hands make one.",
+    "summary": "When a low is possible and how often your hand makes one.",
     "howToRead": "Each row is an event with its exact chance as \"1 in N\" and as a percentage. Boards need at least three different low ranks before any low is possible, and your own cards must supply the rest.",
     "lessonId": "hilo-rules",
     "deckId": "low-qualify"
   },
   "rake-cost": {
     "title": "What the rake costs",
-    "summary": "How much rake takes from a typical player, in big blinds per 100 hands and dollars per hour.",
+    "summary": "Rake in bb per 100 hands and dollars an hour, with a calculator.",
     "howToRead": "Enter the stakes, the rake percentage and cap, the average pot and how many hands you play. Two presets show a typical online and a typical live structure. The numbers are a model with stated assumptions, not a measurement.",
     "lessonId": "bankroll-and-rake"
   },
   "variance": {
     "title": "Win rate and swings",
-    "summary": "How far results can wander from your true win rate, and the risk of losing a bankroll.",
+    "summary": "How uncertain a win rate is, and the risk of going broke.",
     "howToRead": "Enter your win rate, the usual swing size and the number of hands to see a range that results almost always fall in. Then enter a bankroll to see the risk of ruin. This is a model that assumes steady play and normal swings.",
     "lessonId": "bankroll-and-rake"
   }
