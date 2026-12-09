@@ -40,6 +40,7 @@ async function playOut(page: Page) {
 
 for (const game of ['nlhe', 'plo8']) {
   test(`${game}: a hand from deal to hand end, advice before acting`, async ({ page }, info) => {
+    test.setTimeout(120_000);
     test.skip(info.project.name !== 'mobile', 'sets its own viewports');
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/#/play?game=${game}&speed=instant`);

@@ -41,6 +41,7 @@ export function Simulator(props: SimulatorOwnProps) {
   const { scene, settings, onEvent } = props;
   const fallback = useMemo(() => memoryHost(), []);
   const host = props.host ?? fallback;
+  const [sessionOpen, setSessionOpen] = useState(false);
   const [, bump] = useReducer((n: number) => n + 1, 0);
   const osReduced = usePrefersReducedMotion();
   const effective = useMemo(
@@ -350,22 +351,28 @@ export function Simulator(props: SimulatorOwnProps) {
         <Say text={heroTurn ? 'Your turn.' : null} dedupeKey="turn" />
       </TableFrame>
       {showSession ? (
-        <details class="sim-session-wrap" open={ctl.busted || ctl.needsRebuy}>
+        <details
+          class="sim-session-wrap"
+          open={sessionOpen || ctl.busted || ctl.needsRebuy}
+          onToggle={(e) => setSessionOpen(e.currentTarget.open)}
+        >
           <summary>
             Session and bankroll: {money(ctl.bankroll)}{' '}
             {ctl.stats.hands ? `· ${ctl.stats.hands} hands` : ''}
           </summary>
-          <SessionPanel
-            bankroll={ctl.bankroll}
-            stack={ctl.heroStack}
-            bb={ctl.bb}
-            buyIn={ctl.buyIn}
-            startBankroll={START_BANKROLL}
-            stats={ctl.stats}
-            onRebuy={() => ctl.rebuy()}
-            onTopUp={() => ctl.topUp()}
-            onResetBankroll={() => ctl.resetBankroll()}
-          />
+          {sessionOpen || ctl.busted || ctl.needsRebuy ? (
+            <SessionPanel
+              bankroll={ctl.bankroll}
+              stack={ctl.heroStack}
+              bb={ctl.bb}
+              buyIn={ctl.buyIn}
+              startBankroll={START_BANKROLL}
+              stats={ctl.stats}
+              onRebuy={() => ctl.rebuy()}
+              onTopUp={() => ctl.topUp()}
+              onResetBankroll={() => ctl.resetBankroll()}
+            />
+          ) : null}
         </details>
       ) : null}
     </div>
