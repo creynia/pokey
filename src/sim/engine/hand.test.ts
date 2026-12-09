@@ -16,7 +16,7 @@ import {
 import { dealDeck } from './deck';
 import { parseCard } from './cards';
 import { config } from './__tests__/helpers';
-import type { Action, GameId, HandState, RngState, SeatIndex, TableState } from './types';
+import type { Action, HandState, RngState, SeatIndex, TableState } from './types';
 
 function randomAction(h: HandState, rng: { n: (k: number) => number }): Action {
   const seat = h.round.toAct!;
