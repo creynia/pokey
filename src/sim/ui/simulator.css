@@ -55,3 +55,16 @@
   border-radius: 10px;
   background: var(--sim-card, rgba(127, 127, 127, 0.12));
 }
+
+/* Portrait: everything fits above the app's tab bar on a phone; the action row sticks above it. */
+.sim-root .sim-table-portrait .sim-felt {
+  max-height: calc(100svh - 540px);
+  min-height: 200px;
+}
+.sim-root .sim-table-portrait > .sim-actions {
+  position: sticky;
+  bottom: calc(60px + env(safe-area-inset-bottom));
+  z-index: 5;
+  padding: 6px 0;
+  background: var(--bg);
+}

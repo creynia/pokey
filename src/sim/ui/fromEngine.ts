@@ -55,7 +55,8 @@ export function tableViewFromHand(hand: HandState, o: ViewOptions): TableView {
       handName: shown ? describeHand({ value: shown.hi }) : undefined,
     };
   });
-  const pots = potsOf(hand.players);
+  // Layers only mean side pots once someone is all-in; mid-street commitments differ otherwise.
+  const pots = hand.players.some((p) => p.status === 'all-in') ? potsOf(hand.players) : [];
   const side = pots.slice(1).map((p) => p.amount);
   const pot = done
     ? 0
