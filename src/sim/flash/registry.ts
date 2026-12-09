@@ -39,7 +39,36 @@ const sampleDeck: DeckGenerator = {
   },
 };
 
-export const DECK_GENERATORS: readonly DeckGenerator[] = [sampleDeck];
+import { bestLow, lowQualify, scoopOrSplit } from './decks/hilo';
+import { nutsNlhe, nutsPlo } from './decks/nuts';
+import { oddsQuick, plMaxDeck, potOddsQuick } from './decks/numbers';
+import { outsNlhe, outsPlo } from './decks/outs';
+import { defendNlhe, openFoldNlhe, openFoldPlo } from './decks/preflop';
+import { handNames, rankHands } from './decks/rank';
+import { winnerNlhe, winnerPlo, winnerPlo5 } from './decks/winner';
+
+/** In the order of curriculum.md section 11 (the screens regroup them by game). */
+export const DECK_GENERATORS: readonly DeckGenerator[] = [
+  rankHands,
+  handNames,
+  winnerNlhe,
+  winnerPlo,
+  winnerPlo5,
+  nutsNlhe,
+  nutsPlo,
+  outsNlhe,
+  outsPlo,
+  oddsQuick,
+  potOddsQuick,
+  plMaxDeck,
+  openFoldNlhe,
+  defendNlhe,
+  openFoldPlo,
+  lowQualify,
+  bestLow,
+  scoopOrSplit,
+  sampleDeck,
+];
 export const GENERATED_DECK_IDS: readonly DeckId[] = DECK_GENERATORS.map((d) => d.id);
 export function getDeckGenerator(id: DeckId): DeckGenerator | undefined {
   return DECK_GENERATORS.find((d) => d.id === id);

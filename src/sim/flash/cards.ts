@@ -1,4 +1,5 @@
 import { getDeckGenerator, DECK_GENERATORS } from './registry';
+import type { TemplateDeck } from './decks/kit';
 import type { DeckSource } from './srs';
 import { staticSource } from './srs';
 import type { DeckId, FlashCard, FlashCode } from './types';
@@ -6,7 +7,8 @@ import type { DeckId, FlashCard, FlashCode } from './types';
 /** Every template of a generated deck, in the order new ones are introduced. */
 export function templatesOf(id: DeckId): FlashCode[] {
   const g = getDeckGenerator(id);
-  return g ? g.sample(0, 100_000) : [];
+  if (!g) return [];
+  return 'templates' in g ? (g as TemplateDeck).templates : g.sample(0, 100_000);
 }
 
 /** The deck sources the scheduler needs: generated decks plus the compiled static decks. */
