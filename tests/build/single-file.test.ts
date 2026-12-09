@@ -40,6 +40,10 @@ describe('finalize-single', () => {
   ])('rejects %s', (frag) => {
     expect(finalize(`<html><head>${frag}</head><body></body></html>`).ok).toBe(false);
   });
+  it('warns above the 800 kB target but still passes', () => {
+    const r = finalize(`<html><body><script>/*${'x'.repeat(850_000)}*/</script></body></html>`);
+    expect(r.ok).toBe(true);
+  });
   it('fails above the 1,100 kB hard limit and passes below it', () => {
     const body = (n: number) => `<html><body><script>/*${'x'.repeat(n)}*/</script></body></html>`;
     expect(finalize(body(1_099_000)).ok).toBe(true);
@@ -55,6 +59,10 @@ describe.skipIf(!existsSync('dist-single/pokey.html'))('dist-single/pokey.html',
   it('has no external script/link/manifest references', () => {
     expect(html).not.toMatch(/<script[^>]+\ssrc=/i);
     expect(html).not.toMatch(/<link[^>]+rel=["']?(manifest|apple-touch-icon|stylesheet)/i);
+  });
+  it('has the title and no manifest link, so it previews as a standalone artifact (6.8)', () => {
+    expect(html).toMatch(/<title>pokey<\/title>/);
+    expect(html).not.toContain('manifest.webmanifest');
   });
   it('does not register a service worker', () => {
     expect(html).not.toContain('serviceWorker.register');

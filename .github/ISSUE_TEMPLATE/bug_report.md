@@ -15,4 +15,4 @@ labels: bug
 
 **Where were you using it?** (Pages site / installed app / downloaded `pokey.html`; device and browser; the build code from Settings → About)
 
-**If it is a math, EV or payout bug:** the hand, the board, the bet, and the number you expected (with the source).
+**If it is a math, equity, odds or advice bug:** the game (NLHE, PLO4, PLO5, Hi-Lo), the hole cards, the board, the bets, and the number you expected (with the source). A hand id from History (`seed-handNo`) helps a lot.

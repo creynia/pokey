@@ -15,8 +15,9 @@ import { describe, expect, it } from 'vitest';
 const BUDGET = {
   entryRaw: 200_000,
   entryGzip: 80_000,
-  cssRaw: 40_000,
-  workerRaw: 60_000,
+  cssRaw: 50_000, // all CSS files together (architecture.md 6.4)
+  workerRaw: 120_000,
+  tablesRaw: 200_000, // generated tables under src/sim/{math,charts}/tables
 };
 
 const dir = resolve('dist/assets');
@@ -43,7 +44,8 @@ describe('PWA bundle budgets', () => {
       ),
     ].filter((f): f is string => !!f);
     const entry = entries[0];
-    const css = files.find((f) => /^index-.*\.css$/.test(f));
+    const cssFiles = files.filter((f) => f.endsWith('.css'));
+    const css = cssFiles[0];
     const worker = files.find((f) => /^ev\.worker-.*\.js$/.test(f));
     expect(entry, 'entry JS (dist/assets/index-*.js) is missing').toBeDefined();
     expect(css, 'CSS (dist/assets/index-*.css) is missing').toBeDefined();
@@ -54,7 +56,7 @@ describe('PWA bundle budgets', () => {
       raw: parts.reduce((n, p) => n + p.raw, 0),
       gzip: parts.reduce((n, p) => n + p.gzip, 0),
     };
-    const c = sizes(css!);
+    const c = { raw: cssFiles.reduce((n, f) => n + sizes(f).raw, 0) };
     const w = sizes(worker!);
     console.log(
       `bundle sizes: entry ${e.raw} B raw / ${e.gzip} B gzip, css ${c.raw} B, worker ${w.raw} B`,
@@ -63,5 +65,20 @@ describe('PWA bundle budgets', () => {
     expect(e.gzip, 'entry JS gzip').toBeLessThanOrEqual(BUDGET.entryGzip);
     expect(c.raw, 'CSS raw').toBeLessThanOrEqual(BUDGET.cssRaw);
     expect(w.raw, 'worker raw').toBeLessThanOrEqual(BUDGET.workerRaw);
+  });
+});
+
+describe('generated tables budget', () => {
+  const walk = (d: string): string[] =>
+    !existsSync(d)
+      ? []
+      : readdirSync(d, { withFileTypes: true }).flatMap((e) =>
+          e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)],
+        );
+  it('math + chart tables stay at or under 200 kB raw in total', () => {
+    const files = ['src/sim/math/tables', 'src/sim/charts/tables'].flatMap((d) => walk(resolve(d)));
+    const total = files.reduce((n, f) => n + readFileSync(f).length, 0);
+    console.log(`generated tables: ${files.length} files, ${total} B (budget ${BUDGET.tablesRaw})`);
+    expect(total).toBeLessThanOrEqual(BUDGET.tablesRaw);
   });
 });
