@@ -1,6 +1,11 @@
 export * from './types';
-import { todo } from '../engine/todo';
 import type { BotStyleId, BotsApi } from './types';
+import { STYLES } from './styles/data';
+import { classifyFull } from './classify';
+import { mixedTable } from './mixed';
+
+export { policyFor, decide } from './policy';
+export { mixedTable } from './mixed';
 
 /** Display names (U11). */
 export const BOT_STYLE_NAMES: Readonly<Record<BotStyleId, string>> = {
@@ -11,8 +16,9 @@ export const BOT_STYLE_NAMES: Readonly<Record<BotStyleId, string>> = {
   maniac: 'Maniac',
 };
 
-// WP0 stubs with the real signatures (simulator.md §4.1); the bots WP replaces every body.
-export const policyFor: BotsApi['policyFor'] = () => todo('bots', 'policyFor');
-export const decide: BotsApi['decide'] = () => todo('bots', 'decide');
-export const mixedTable: BotsApi['mixedTable'] = () => todo('bots', 'mixedTable');
-export const classify: BotsApi['classify'] = () => todo('bots', 'classify');
+export const BOT_STYLES: BotsApi['styles'] = STYLES;
+
+export const classify: BotsApi['classify'] = (game, view, hole) => {
+  const c = classifyFull(game, hole, view.hand.board);
+  return { made: c.made, draw: c.draw, low: c.low };
+};
