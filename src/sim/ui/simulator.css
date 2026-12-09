@@ -1,0 +1,57 @@
+/* Container-level styles of the Simulator (the table components live in sim.css). */
+.sim-root {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sim-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--sim-card, rgba(127, 127, 127, 0.12));
+  font-size: 0.85rem;
+  min-height: 48px;
+}
+.sim-strip-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.sim-strip-eq {
+  font-weight: 600;
+}
+.sim-strip-sub {
+  opacity: 0.85;
+  font-size: 0.8rem;
+}
+.sim-summary {
+  margin: 0;
+  padding: 8px 10px;
+  list-style: none;
+  border-radius: 10px;
+  background: var(--sim-card, rgba(127, 127, 127, 0.12));
+  font-size: 0.9rem;
+}
+.sim-summary li + li {
+  margin-top: 4px;
+}
+.sim-session-wrap summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+}
+.sim-replay-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sim-done {
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--sim-card, rgba(127, 127, 127, 0.12));
+}

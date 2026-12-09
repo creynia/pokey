@@ -562,31 +562,7 @@ export class TableDriver {
   adviceRequest(extraTo?: Cents): AdviceRequest | null {
     const h = this.table.hand;
     if (!h || h.phase === 'complete' || h.round.toAct !== this.hero) return null;
-    const l = legalActions(h, this.hero);
-    const cands: Action[] = [];
-    if (l.canFold) cands.push({ seat: this.hero, type: 'fold' });
-    if (l.canCheck) cands.push({ seat: this.hero, type: 'check' });
-    else if (l.call > 0) cands.push({ seat: this.hero, type: 'call' });
-    if (l.aggressive) {
-      const seen = new Set<Cents>();
-      const add = (to: Cents): void => {
-        if (seen.has(to) || to < l.aggressive!.minTo || to > l.aggressive!.maxTo) return;
-        seen.add(to);
-        cands.push({ seat: this.hero, type: l.aggressive!.type, to });
-      };
-      for (const p of sizePresets(h, this.hero)) add(p.to);
-      if (extraTo !== undefined) add(extraTo);
-    }
-    const styles: Partial<Record<SeatIndex, string>> = {};
-    for (const p of h.players)
-      if (p.seat !== this.hero) styles[p.seat] = this.styleOf(p.seat) ?? 'tag';
-    return {
-      hand: publicView(h, this.hero),
-      hero: this.hero,
-      styles,
-      candidates: cands,
-      seed: deriveSeed(this.seed, h.handNo, 0xad7, h.actions.length),
-    };
+    return adviceRequestFor(h, this.hero, (s) => this.styleOf(s), this.seed, extraTo);
   }
 
   // ---------- resume ----------
@@ -634,3 +610,38 @@ export class TableDriver {
 }
 
 const TIER_CODE = { best: 'b', close: 'c', small: 's', costly: 'm', blunder: 'x' } as const;
+
+/** Builds the advice request for `hand` as the hero sees it (live play and the replay's "What if"). */
+export function adviceRequestFor(
+  h: HandState,
+  hero: SeatIndex,
+  styleOf: (seat: SeatIndex) => string | null,
+  seed: number,
+  extraTo?: Cents,
+): AdviceRequest {
+  const l = legalActions(h, hero);
+  const cands: Action[] = [];
+  if (l.canFold) cands.push({ seat: hero, type: 'fold' });
+  if (l.canCheck) cands.push({ seat: hero, type: 'check' });
+  else if (l.call > 0) cands.push({ seat: hero, type: 'call' });
+  if (l.aggressive) {
+    const agg = l.aggressive;
+    const seen = new Set<Cents>();
+    const add = (to: Cents): void => {
+      if (seen.has(to) || to < agg.minTo || to > agg.maxTo) return;
+      seen.add(to);
+      cands.push({ seat: hero, type: agg.type, to });
+    };
+    for (const p of sizePresets(h, hero)) add(p.to);
+    if (extraTo !== undefined) add(extraTo);
+  }
+  const styles: Partial<Record<SeatIndex, string>> = {};
+  for (const p of h.players) if (p.seat !== hero) styles[p.seat] = styleOf(p.seat) ?? 'tag';
+  return {
+    hand: publicView(h, hero),
+    hero,
+    styles,
+    candidates: cands,
+    seed: deriveSeed(seed, h.handNo, 0xad7, h.actions.length),
+  };
+}

@@ -19,8 +19,7 @@ export function outcomeOf(hand: HandState, hero: SeatIndex): HandOutcome {
   const vpip = pre.some((a) => a.type === 'call' || a.type === 'bet' || a.type === 'raise');
   const pfr = pre.some((a) => a.type === 'bet' || a.type === 'raise');
   const showdown = !!hand.result?.showdown && me.status !== 'folded';
-  const wonShowdown =
-    showdown && !!hand.result?.awards.some((a) => a.winners.includes(hero));
+  const wonShowdown = showdown && !!hand.result?.awards.some((a) => a.winners.includes(hero));
   return { net, vpip, pfr, showdown, wonShowdown };
 }
 

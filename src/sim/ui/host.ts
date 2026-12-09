@@ -1,6 +1,7 @@
 // What the simulator needs from its host (R11): storage, bankroll and the worker. `src/sim` never
 // touches storage itself; the app implements this over its Store, tests use `memoryHost()`.
 import type { Cents, GameId, HandRecord, PlayStats } from '../engine/types';
+import type { TablePresetId } from '../bots/types';
 import type { DecisionTier } from '../math/types';
 import type { EvClient } from '../worker/protocol';
 
@@ -36,6 +37,8 @@ export interface SimHost {
   clearTable(): void;
   history(): HistoryItem[];
   pushHistory(item: HistoryItem): void;
+  /** The table preset for bot seats (settings); `mixed` when absent. */
+  botPreset?(): TablePresetId;
   /** Anonymous event counts (`play-session/<game>`), once per table per visit. */
   track?(event: string): void;
 }
