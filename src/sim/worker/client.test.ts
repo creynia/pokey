@@ -2,12 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { createEvClient } from './client';
 import type { EquityRequest } from '../math/types';
 import type { Transport } from './transport';
+import { comboIndex } from '../math/combos';
 
+// Ace-king vs a single combo on the turn: exact, so it yields progress and finishes at once.
+const oppWeights = new Float64Array(1326);
+oppWeights[comboIndex(0, 5)] = 1;
 const req: EquityRequest = {
   game: 'nlhe',
   hero: [51, 46],
-  board: [],
-  opponents: [],
+  board: [8, 13, 22, 30],
+  opponents: [{ kind: 'holdem', weights: oppWeights }],
   seed: 1,
 };
 
