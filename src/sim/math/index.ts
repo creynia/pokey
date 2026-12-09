@@ -19,3 +19,4 @@ export { betterAlternative } from './alternatives';
 export type { Alternative } from './alternatives';
 export { vsRandomCounts, vsRandomEquity, vsRandomEquityNumber } from './vsRandom';
 export * from './preflop';
+export * from './draws';

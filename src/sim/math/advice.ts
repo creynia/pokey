@@ -24,7 +24,7 @@ import { div, frac, sub } from './fraction';
 import { buildHoldings } from './holdings';
 import { replayPublic } from './history';
 import { impliedOddsNeeded, potOddsOf } from './potOdds';
-import { oneCard, twoCards } from './outs';
+import { countDrawOuts } from './draws';
 import { buildRangesGen, type OppRange } from './rangeModel';
 import { isProvisional, tierOf } from './tiers';
 import type {
@@ -142,6 +142,7 @@ function* adviceInner(
     styles: req.styles,
     policyFor,
     seed: req.seed,
+    deadline: t0 + maxMs * 0.4,
   });
   const blocked = new Uint8Array(52);
   for (const c of pub.board) blocked[c] = 1;
@@ -160,12 +161,8 @@ function* adviceInner(
   const po = potOddsOf(legal.potIfCall, legal.call);
   const presets = sizePresets(pub, hero).map((p) => ({ preset: p.preset, to: p.to }));
 
-  // Implied odds only matter when drawing: at least four outs' worth of equity with cards to come.
-  const unseenN = 52 - pub.board.length - holeN;
-  const fourOutsEquity =
-    pub.board.length === 3
-      ? Number(twoCards(4, unseenN).num) / Number(twoCards(4, unseenN).den)
-      : Number(oneCard(4, unseenN).num) / Number(oneCard(4, unseenN).den);
+  // Implied odds only matter for a counted draw (at least four outs to a straight or better).
+  const drawOuts = countDrawOuts(game, pub.viewerHole, pub.board);
 
   const baseDone = (equity: EquityResult, opts: OptionAdvice[], done: boolean): Advice => {
     const required = po ? Number(po.required.num) / Number(po.required.den) : null;
@@ -185,14 +182,7 @@ function* adviceInner(
       done,
     };
     if (base.chartLine) advice.chartLine = base.chartLine;
-    if (
-      po &&
-      equity.equity.value < (required ?? 0) &&
-      equity.equity.value > 0 &&
-      pub.board.length >= 3 &&
-      pub.board.length < 5 &&
-      equity.equity.value >= fourOutsEquity
-    ) {
+    if (po && equity.equity.value < (required ?? 0) && equity.equity.value > 0 && drawOuts >= 4) {
       const x = impliedOddsNeeded(
         equity.equity.exact ?? approxFraction(equity.equity.value),
         legal.potIfCall,

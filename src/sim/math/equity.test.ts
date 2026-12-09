@@ -220,3 +220,18 @@ describe('multiway and Monte Carlo', () => {
     ).toThrow(/no holdings/);
   });
 });
+
+describe('incompatible ranges', () => {
+  it('report an unknown equity (infinite se, n = 0), never a certain 0%', () => {
+    const r = computeEquity({
+      game: 'nlhe',
+      hero: parseCards('As Ah'),
+      board: [],
+      opponents: [holdemRangeOf('Ks Kh'), holdemRangeOf('Ks Kh')],
+      seed: 1,
+      maxMs: 100,
+    });
+    expect(r.equity.n).toBe(0);
+    expect(r.equity.se).toBe(Infinity);
+  });
+});

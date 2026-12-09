@@ -62,6 +62,9 @@ const newAcc = (): Acc => ({
   low2: 0,
 });
 
+/** Longest stretch of sampling between yields (keeps worker slices short and cancellable). */
+const SLICE_MS = 200;
+
 function mcEstimate(sum: number, sum2: number, n: number, scale: number): Estimate {
   if (n === 0) return { value: 0, exact: null, se: 0, n: 0 };
   const mean = sum / n;
@@ -478,6 +481,19 @@ function* monteCarlo(
   const acc = newAcc();
   const snapshot = (): EquityResult => {
     const n = acc.n;
+    // No compatible sample at all (e.g. ranges that cannot coexist): the equity is unknown, not
+    // 0%. An infinite standard error says so and makes every dependent option provisional.
+    if (n === 0) {
+      const unknown: Estimate = { value: 0, exact: null, se: Infinity, n: 0 };
+      return {
+        equity: unknown,
+        hi: unknown,
+        lo: hiLo ? unknown : null,
+        scoop: hiLo ? unknown : null,
+        lowPossible: hiLo ? unknown : null,
+        method: 'mc',
+      };
+    }
     return {
       equity: mcEstimate(acc.eq, acc.eq2, n, 120),
       hi: mcEstimate(acc.hi, acc.hi2, n, 120),
@@ -529,13 +545,22 @@ function* monteCarlo(
 
   let stageEnd = firstN;
   let attempts = 0;
+  let lastYield = performance.now();
   for (;;) {
     while (acc.n < stageEnd && attempts < stageEnd * 4) {
       attempts++;
       sample();
-      if ((attempts & 63) === 0 && performance.now() - t0 > maxMs) {
-        stageEnd = acc.n;
-        break;
+      if ((attempts & 15) === 0) {
+        const now = performance.now();
+        if (now - t0 > maxMs) {
+          stageEnd = acc.n;
+          break;
+        }
+        if (now - lastYield > SLICE_MS) {
+          // keep worker slices short and cancellable even inside one stage
+          lastYield = now;
+          yield acc.n > 0 ? { done: acc.n, total: targetN, partial: snapshot() } : undefined;
+        }
       }
     }
     const done = acc.n >= targetN || performance.now() - t0 > maxMs || attempts >= targetN * 4;

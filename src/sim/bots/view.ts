@@ -9,6 +9,7 @@ import type {
   PublicPlayerState,
   SeatIndex,
 } from '../engine/types';
+import { seatPosition } from '../math/history';
 import type { Position } from './types';
 
 /** The engine's legalActions reads only chips and betting state, never hole cards or the runout. */
@@ -29,8 +30,6 @@ export function playerOf(hand: PublicHandState, seat: SeatIndex): PublicPlayerSt
   return p;
 }
 
-const EARLY: readonly Position[][] = [[], ['CO'], ['HJ', 'CO'], ['UTG', 'HJ', 'CO']];
-
 /** Position names of every occupied seat (decisions: fewer seats drop UTG first; heads-up button = SB). */
 const posCache = new WeakMap<PublicHandState, Map<SeatIndex, Position>>();
 export function positionOf(hand: PublicHandState, seat: SeatIndex): Position {
@@ -42,23 +41,9 @@ export function positionsOf(hand: PublicHandState): Map<SeatIndex, Position> {
   return c;
 }
 function computePositions(hand: PublicHandState): Map<SeatIndex, Position> {
-  const seats = hand.players.map((p) => p.seat);
+  // one shared helper (math's), so the baseline charts and the bots read positions identically
   const out = new Map<SeatIndex, Position>();
-  out.set(hand.bb, 'BB');
-  out.set(hand.sb, 'SB');
-  out.set(hand.button, 'BTN'); // heads-up: the button posts the small blind and opens like the button
-  // seats strictly between the big blind and the button, clockwise from the big blind
-  const n = seats.length;
-  const sorted = [...seats].sort((a, b) => a - b);
-  const startIdx = sorted.indexOf(hand.bb);
-  const mid: SeatIndex[] = [];
-  for (let k = 1; k < n; k++) {
-    const s = sorted[(startIdx + k) % n]!;
-    if (s === hand.button || s === hand.sb) break;
-    mid.push(s);
-  }
-  const names = EARLY[Math.min(3, mid.length)]!;
-  mid.forEach((s, i) => out.set(s, names[i + names.length - mid.length]!));
+  for (const p of hand.players) out.set(p.seat, seatPosition(hand, p.seat)!);
   return out;
 }
 

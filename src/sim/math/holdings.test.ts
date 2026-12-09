@@ -58,4 +58,12 @@ describe('drawJoint: multiway sampling is exact under card removal', () => {
     for (const c of counts.values()) expect(Math.abs(c - exp)).toBeLessThan(5 * Math.sqrt(exp));
     expect(counts.size).toBe(12);
   });
+  it('returns false instead of looping when the ranges cannot coexist', () => {
+    const none = new Uint8Array(52);
+    const one = buildHoldings(holdemRangeOf('As Ah'), none, 2);
+    const used = new Uint8Array(52);
+    const pick = new Int32Array(2);
+    const rng = new Prng(1);
+    expect(drawJoint([one, one], none, used, () => rng.next(), pick, 50)).toBe(false);
+  });
 });
