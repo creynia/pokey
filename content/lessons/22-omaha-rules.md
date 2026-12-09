@@ -68,7 +68,7 @@ seats:
   - {seat: 1, kind: bot, style: rock}
   - {seat: 2, kind: bot, style: tag}
 button: 0
-adviceMode: before
+adviceMode: never
 prelude:
   - {seat: 0, type: raise, to: 350}
   - {seat: 1, type: fold}
