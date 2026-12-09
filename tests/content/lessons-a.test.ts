@@ -493,7 +493,7 @@ describe('pinned numbers', () => {
     expect(3258 + 38).toBe(3296);
     expect(pct(q(1904, 19600), 2)).toBe('9.71');
     expect(pct(q(3296, 19600), 2)).toBe('16.82');
-    for (const id of IDS) expect(text(id), id).not.toMatch(/1881|3258|9\.6%|16\.6%/);
+    for (const id of IDS) expect(text(id), id).not.toMatch(/1881|3258|(?<![\d.])9\.6%|(?<![\d.])16\.6%/);
   });
   it('lessons 7 and 8: the example hands are what the copy says', () => {
     // Pure text checks: the evaluator lands with the engine WP; the examples were verified
