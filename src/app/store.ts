@@ -4,6 +4,8 @@ import {
   decodeImportFull,
   HISTORY_KEY,
   MAX_RECENT_CHARTS,
+  START_BANKROLL_CENTS,
+  emptyPlayStats,
   defaultPersisted,
   encodeExport,
   loadDetailed,
@@ -13,6 +15,7 @@ import {
   type Settings,
   type StorageLike,
 } from './storage';
+import type { GameId } from '../sim/engine/types';
 import type { ContentBundle } from '../content/types';
 import type { FlashState } from '../sim/flash/types';
 
@@ -181,6 +184,15 @@ export class Store {
     } catch {
       /* best effort */
     }
+  }
+
+  /** R12: a busted hero starts over at the default bankroll; the reset is counted, never hidden. */
+  resetBankroll(game: GameId) {
+    const stats = this.data.play.stats[game] ?? emptyPlayStats();
+    this.setPlay({
+      bankrollCents: { ...this.data.play.bankrollCents, [game]: START_BANKROLL_CENTS },
+      stats: { ...this.data.play.stats, [game]: { ...stats, resets: stats.resets + 1 } },
+    });
   }
 
   updateSettings(patch: Partial<Settings>) {

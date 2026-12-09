@@ -119,6 +119,8 @@ export interface PersistedV1 {
 }
 
 export const MAX_RECENT_CHARTS = 5;
+/** The hero's starting bankroll per game: $1,000 (simulator.md S4). */
+export const START_BANKROLL_CENTS = 100_000;
 
 export function defaultPersisted(): PersistedV1 {
   return {
@@ -417,4 +419,23 @@ export function decodeImportFull(code: string): ImportResult | null {
 
 export function decodeImport(code: string): PersistedV1 | null {
   return decodeImportFull(code)?.data ?? null;
+}
+
+/** What an import code holds, for the confirm step ("23 lessons, 410 cards, settings"). */
+export function summarizeImport(r: ImportResult): string {
+  const lessons = Object.values(r.data.lessons).filter((l) => l.completedAt).length;
+  const cards = Object.values(r.data.flash.decks).reduce(
+    (n, d) => n + Object.keys(d.items).length,
+    0,
+  );
+  const hands = Object.values(r.data.play.stats).reduce((n, st) => n + (st?.hands ?? 0), 0);
+  const parts = [
+    `${lessons} ${lessons === 1 ? 'lesson' : 'lessons'} done`,
+    `${cards} ${cards === 1 ? 'card' : 'cards'} learned or in review`,
+    `${hands} ${hands === 1 ? 'hand' : 'hands'} played`,
+    'settings',
+  ];
+  if (r.history)
+    parts.push(`${r.history.length} saved ${r.history.length === 1 ? 'hand' : 'hands'}`);
+  return parts.join(', ');
 }
