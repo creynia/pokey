@@ -1,12 +1,13 @@
 export type * from './types';
 import { todo } from '../engine/todo';
 import type { GameId } from '../engine/types';
-import type { ChartData, ChartDef, ChartId } from './types';
+import type { ChartData, ChartDef, ChartGroup, ChartId } from './types';
+import { ALL_DEFS } from './defs/all';
 
 /**
- * WP0 registry: one `sample-*` entry so the content tests and placeholder screens have something
- * to resolve. The study WP adds every chart from curriculum.md under `defs/` and removes nothing
- * (the sample stays for the compiler tests, architecture.md §5.5).
+ * The chart registry: every chart of curriculum.md section 6 (ids per decisions R17), plus the
+ * `sample-chart` the content tests rely on (architecture 5.5). Everything is exact or a labelled
+ * precomputed simulation; nothing here runs Monte Carlo.
  */
 const sampleChart: ChartDef = {
   id: 'sample-chart',
@@ -25,7 +26,7 @@ const sampleChart: ChartDef = {
   }),
 };
 
-export const CHARTS: readonly ChartDef[] = [sampleChart];
+export const CHARTS: readonly ChartDef[] = [...ALL_DEFS, sampleChart];
 export const CHART_IDS: readonly ChartId[] = CHARTS.map((c) => c.id);
 export function getChart(id: ChartId): ChartDef | undefined {
   return CHARTS.find((c) => c.id === id);
@@ -40,3 +41,7 @@ export function chartData(
   if (!def) return todo('study', `unknown chart "${id}"`);
   return def.data(game, params);
 }
+
+export { CHART_META, CHART_GROUP_TITLES, CHART_GROUP_ORDER } from './meta';
+export type { ChartMeta } from './meta';
+export type { ChartGroup };
