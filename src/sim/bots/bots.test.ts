@@ -7,12 +7,24 @@ import { BOT_STYLE_IDS, mixedTable } from './index';
 import type { BotStyleId } from './types';
 import { measure } from './stats';
 
+/** The big fuzz sizes run with SLOW_TESTS=1 (CI nightly); the default sizes keep `npm test` fast. */
+const SLOW = !!process.env.SLOW_TESTS;
 const ALL: BotStyleId[] = ['rock', 'station', 'tag', 'lag', 'maniac', 'tag'];
 
 describe('legality and determinism', () => {
   for (const game of GAME_IDS) {
     it(`${game}: every option in every distribution is legal and sums to 1`, () => {
-      const hands = game === 'nlhe' ? 2000 : game === 'plo4' ? 400 : 200;
+      const hands = SLOW
+        ? game === 'nlhe'
+          ? 2000
+          : game === 'plo4'
+            ? 400
+            : 200
+        : game === 'nlhe'
+          ? 300
+          : game === 'plo4'
+            ? 60
+            : 40;
       let n = 0;
       playBots(game, ALL, 7, hands, (d: Decision) => {
         const sum = d.dist.options.reduce((a, o) => a + o.p, 0);
@@ -54,7 +66,7 @@ describe('mixed table', () => {
 
 describe('style statistics (all-bot tables through the real engine)', () => {
   it('NLHE: preflop looseness is ordered and each style behaves like itself', () => {
-    const m = measure('nlhe', ALL, 11, 1500);
+    const m = measure('nlhe', ALL, 11, SLOW ? 1500 : 1000);
     const s = (id: BotStyleId) => m.get(id)!;
     expect(s('maniac').vpip).toBeGreaterThan(s('lag').vpip);
     expect(s('lag').vpip).toBeGreaterThan(s('tag').vpip);
@@ -74,7 +86,7 @@ describe('style statistics (all-bot tables through the real engine)', () => {
     expect(s('station').aggression).toBeLessThan(s('tag').aggression);
   }, 300000);
   it('PLO4: preflop looseness is ordered', () => {
-    const m = measure('plo4', ALL, 5, 150);
+    const m = measure('plo4', ALL, 5, SLOW ? 150 : 100);
     const v = (id: BotStyleId) => m.get(id)!.vpip;
     expect(v('maniac')).toBeGreaterThan(v('tag'));
     expect(v('lag')).toBeGreaterThan(v('rock'));

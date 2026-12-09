@@ -10,15 +10,19 @@ import { buildDistribution } from './dist';
 import { holdemPreflop, omahaPreflop } from './preflop';
 import { postflopIntent } from './postflop';
 import { STYLES } from './styles/data';
-import type { BotDecision, BotStyleId, BotsApi } from './types';
+import type { BotDecision, BotStyle, BotStyleId, BotsApi } from './types';
 import { legalOf } from './view';
+
+/** Unknown style strings (the engine's TableConfig.style is a plain string) play as the TAG. */
+export const styleOf = (id: string): BotStyle =>
+  Object.prototype.hasOwnProperty.call(STYLES, id) ? STYLES[id as BotStyleId] : STYLES.tag;
 
 export function distributionFor(
   styleId: BotStyleId,
   view: BotView,
   hole: readonly Card[],
 ): ActionDistribution {
-  const style = STYLES[styleId];
+  const style = styleOf(styleId);
   const hand = view.hand;
   const seat: SeatIndex = view.seat;
   const game: GameId = view.game;
