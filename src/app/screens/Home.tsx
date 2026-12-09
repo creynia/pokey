@@ -1,10 +1,9 @@
-import { useState } from 'preact/hooks';
 import { Link } from '../components/Link';
 import { OfflineLink } from '../components/OfflineLink';
 import { InstallButton } from '../components/InstallButton';
 import { ProgressRing } from '../components/ProgressRing';
 import { useProvidedContent, useStore } from '../context';
-import { dueSummary, isBusted, localDay, quickPlayLine } from '../dashboard';
+import { dueSummary, localDay, quickPlayAction, quickPlayLine } from '../dashboard';
 import { useRouteContent } from '../lazy';
 import { nextLesson, overallProgress } from '../store';
 import type { Settings } from '../settings';
@@ -26,7 +25,8 @@ const isHilo = (g: GameId) => g === 'plo8' || g === 'plo5-8';
 function GamePicker() {
   const store = useStore();
   const game = store.settings.game;
-  const [hiloOpen, setHiloOpen] = useState(isHilo(game));
+  // Open while a Hi-Lo game is current, or after tapping Hi-Lo (which selects PLO8 at once).
+  const hiloOpen = isHilo(game);
   return (
     <section class="card" aria-label="Game">
       <h2>Game</h2>
@@ -41,10 +41,8 @@ function GamePicker() {
               aria-pressed={on}
               onClick={() => {
                 if (p.id === 'hilo') {
-                  setHiloOpen(true);
                   if (!isHilo(game)) store.updateSettings({ game: 'plo8' });
                 } else {
-                  setHiloOpen(false);
                   store.updateSettings({ game: p.id });
                 }
               }}
@@ -86,7 +84,7 @@ export function Home() {
   const started =
     !!content && (done > 0 || content.lessons.some((l) => store.status(l.id) === 'progress'));
   const due = dueSummary(store.flash, content, localDay());
-  const busted = isBusted(store.play, s.game, s.stakes);
+  const action = quickPlayAction(store.play, s.game, s.stakes, store.heroStackCents());
   const recent = store.snapshot.recentCharts;
   return (
     <div class="page home">
@@ -157,8 +155,8 @@ export function Home() {
         <p class="muted" data-testid="quick-play-line">
           {quickPlayLine(store.play, s.game, s.stakes)}
         </p>
-        <Link to="/play" class="btn">
-          {busted ? 'Rebuy to play' : 'Play a hand'}
+        <Link to={action.to} class="btn">
+          {action.label}
         </Link>
       </section>
 

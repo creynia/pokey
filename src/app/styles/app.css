@@ -1108,3 +1108,7 @@ html[data-route='play'] body {
 .deck-sample {
   margin: 0.8rem 0;
 }
+.form .field {
+  display: grid;
+  gap: 0.25rem;
+}

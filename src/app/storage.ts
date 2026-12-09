@@ -14,6 +14,7 @@ import {
 } from './settingValues';
 import { DEFAULT_SETTINGS } from './settings';
 import type { Settings } from './settings';
+import { CHIP_UNIT } from '../sim/engine/types';
 import type { GameId, PlayStats, VerdictCode } from '../sim/engine/types';
 import type { Box, DeckState, FlashState, SrsItem } from '../sim/flash/types';
 
@@ -256,7 +257,7 @@ function sanitizePlay(raw: unknown): PersistedV1['play'] {
   if (!isObj(raw)) return out;
   for (const g of GAME_ID_VALUES) {
     const b = isObj(raw.bankrollCents) ? num(raw.bankrollCents[g]) : undefined;
-    if (b !== undefined) out.bankrollCents[g] = clampInt(b, 0, 1_000_000_000, 0);
+    if (b !== undefined) out.bankrollCents[g] = snapToUnit(clampInt(b, 0, 1_000_000_000, 0));
     if (isObj(raw.stats) && raw.stats[g] !== undefined) {
       out.stats[g] = sanitizePlayStats(raw.stats[g]);
     }
@@ -289,8 +290,8 @@ function sanitizeV1(raw: Record<string, unknown>): PersistedV1 {
       const p: LessonProgress = { quizzes: {}, scenes: {} };
       const s = num(v.startedAt);
       const c = num(v.completedAt);
-      if (s !== undefined) p.startedAt = s;
-      if (c !== undefined) p.completedAt = c;
+      if (s !== undefined && s >= 0) p.startedAt = s;
+      if (c !== undefined && c >= 0) p.completedAt = c;
       if (isObj(v.quizzes))
         for (const [qid, q] of safeEntries(v.quizzes))
           if (isObj(q))
@@ -392,6 +393,12 @@ export interface ImportResult {
 }
 
 const MAX_HISTORY = 50;
+/** Bankrolls are whole chip units (R1). */
+const snapToUnit = (cents: number) => Math.floor(cents / CHIP_UNIT) * CHIP_UNIT;
+/** R10: a hand record id is `${seed}-${handNo}`. Anything else in an imported history is dropped. */
+const HAND_ID = /^\d+-\d+$/;
+const cleanHistory = (h: unknown[]): unknown[] =>
+  h.filter((r) => isObj(r) && typeof r.id === 'string' && HAND_ID.test(r.id)).slice(0, MAX_HISTORY);
 
 export function encodeExport(data: PersistedV1, history?: unknown[]): string {
   const payload = history ? { ...data, history: history.slice(0, MAX_HISTORY) } : data;
@@ -411,9 +418,24 @@ export function decodeImportFull(code: string): ImportResult | null {
     const data = sanitize(raw);
     if (!data) return null;
     const h = isObj(raw) ? raw.history : undefined;
-    return Array.isArray(h) ? { data, history: h.slice(0, MAX_HISTORY) } : { data };
+    return Array.isArray(h) ? { data, history: cleanHistory(h) } : { data };
   } catch {
     return null;
+  }
+}
+
+/** True when a code is well formed but written by a newer pokey (so the message can say so). */
+export function isNewerCode(code: string): boolean {
+  try {
+    const t = code.trim();
+    if (!t.startsWith(EXPORT_PREFIX)) return false;
+    const bin = atob(t.slice(EXPORT_PREFIX.length));
+    const raw: unknown = JSON.parse(
+      new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))),
+    );
+    return isObj(raw) && typeof raw.version === 'number' && raw.version > 1;
+  } catch {
+    return false;
   }
 }
 
@@ -435,7 +457,10 @@ export function summarizeImport(r: ImportResult): string {
     `${hands} ${hands === 1 ? 'hand' : 'hands'} played`,
     'settings',
   ];
-  if (r.history)
-    parts.push(`${r.history.length} saved ${r.history.length === 1 ? 'hand' : 'hands'}`);
+  parts.push(
+    r.history
+      ? `${r.history.length} saved ${r.history.length === 1 ? 'hand' : 'hands'}`
+      : 'hand history cleared',
+  );
   return parts.join(', ');
 }
