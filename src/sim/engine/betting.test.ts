@@ -144,7 +144,7 @@ describe('validation', () => {
       code: 'raise-without-bet',
     });
     expect(validateAction(f, { seat: 9 as 0, type: 'check' })).toMatchObject({
-      code: 'unknown-seat',
+      code: 'not-your-turn',
     });
   });
   it('rejects after the hand ends', () => {

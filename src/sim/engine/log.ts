@@ -55,18 +55,19 @@ const TOKEN_TYPE: Record<string, ActionType> = {
 };
 
 /** Parses the token list (street bars ignored); each token is applied for whoever is to act. */
-export function decodeActions(text: string): { type: ActionType; to?: Cents }[] {
-  const out: { type: ActionType; to?: Cents }[] = [];
-  for (const tok of text.split(/[\s|]+/).filter(Boolean)) {
-    const type = TOKEN_TYPE[tok.charAt(0)];
-    if (!type) throw new Error(`Bad action token "${tok}"`);
-    if (type === 'bet' || type === 'raise') {
-      const to = Number(tok.slice(1));
-      if (!Number.isInteger(to)) throw new Error(`Bad action token "${tok}"`);
-      out.push({ type, to });
-    } else if (tok.length !== 1) throw new Error(`Bad action token "${tok}"`);
-    else out.push({ type });
-  }
+export function decodeActions(text: string): { type: ActionType; to?: Cents; street: number }[] {
+  const out: { type: ActionType; to?: Cents; street: number }[] = [];
+  for (const [street, seg] of text.split('|').entries())
+    for (const tok of seg.split(/\s+/).filter(Boolean)) {
+      const type = TOKEN_TYPE[tok.charAt(0)];
+      if (!type) throw new Error(`Bad action token "${tok}"`);
+      if (type === 'bet' || type === 'raise') {
+        const to = Number(tok.slice(1));
+        if (!Number.isInteger(to)) throw new Error(`Bad action token "${tok}"`);
+        out.push({ type, to, street });
+      } else if (tok.length !== 1) throw new Error(`Bad action token "${tok}"`);
+      else out.push({ type, street });
+    }
   return out;
 }
 
@@ -109,6 +110,8 @@ export function replaySteps(record: HandRecord): { states: HandState[]; events: 
   for (const tok of decodeActions(record.actions)) {
     const seat = hand.round.toAct;
     if (seat === null) throw new Error('Replay: action after the hand ended');
+    if (STREET_ORDER.indexOf(hand.round.street) !== tok.street)
+      throw new Error(`Replay: action on the wrong street (segment ${tok.street + 1})`);
     const action: Action = {
       seat,
       type: tok.type,

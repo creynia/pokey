@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { MemoryStorage, STORAGE_KEY, emptyFlash, load } from '../../src/app/storage';
+import { MemoryStorage, STORAGE_KEY, emptyFlash, encodeExport, load } from '../../src/app/storage';
 import { Store, nextLesson, overallProgress } from '../../src/app/store';
 import type { ContentBundle } from '../../src/content/types';
 
@@ -107,5 +107,102 @@ describe('Store', () => {
     s.clearTable();
     expect(mem.getItem('pokey:table:v1')).toBeNull();
     expect(mem.getItem('pokey:history:v1')).toBe('[]');
+  });
+});
+
+describe('recent charts and history export', () => {
+  it('noteChart keeps five, newest first, no repeats, and survives a reload', () => {
+    const m = new MemoryStorage();
+    const s = new Store(m, 0);
+    for (const id of ['a', 'b', 'c', 'd', 'e', 'f', 'c']) s.noteChart(id);
+    expect(s.snapshot.recentCharts).toEqual(['c', 'f', 'e', 'd', 'b']);
+    s.flush();
+    expect(load(m).recentCharts).toEqual(['c', 'f', 'e', 'd', 'b']);
+  });
+  it('drops junk recent ids when loading', () => {
+    const m = new MemoryStorage();
+    m.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ version: 1, recentCharts: ['ok-1', 'Bad Id', 7, 'ok-1', '__proto__'] }),
+    );
+    expect(load(m).recentCharts).toEqual(['ok-1']);
+  });
+  it('exports history only on request and restores it on import', () => {
+    const m = new MemoryStorage();
+    m.setItem('pokey:history:v1', JSON.stringify([{ id: '1-1' }, { id: '1-2' }]));
+    const s = new Store(m, 0);
+    expect(s.exportCode()).not.toBe(s.exportCode({ history: true }));
+    const other = new MemoryStorage();
+    const t = new Store(other, 0);
+    expect(t.importCode(s.exportCode({ history: true }))).toBe(true);
+    expect(JSON.parse(other.getItem('pokey:history:v1')!)).toEqual([{ id: '1-1' }, { id: '1-2' }]);
+    const plain = new MemoryStorage();
+    expect(new Store(plain, 0).importCode(s.exportCode())).toBe(true);
+    expect(plain.getItem('pokey:history:v1')).toBeNull();
+  });
+});
+
+describe('whole-data operations', () => {
+  const seeded = () => {
+    const m = new MemoryStorage();
+    m.setItem('pokey:table:v1', '{"x":1}');
+    m.setItem('pokey:history:v1', JSON.stringify([{ id: '1-1' }]));
+    return m;
+  };
+  it('import replaces everything: table cleared, history cleared unless the code has one', () => {
+    const src = new Store(new MemoryStorage(), 0);
+    const m = seeded();
+    const s = new Store(m, 0);
+    expect(s.importCode(src.exportCode())).toBe(true);
+    expect(m.getItem('pokey:table:v1')).toBeNull();
+    expect(m.getItem('pokey:history:v1')).toBeNull();
+  });
+  it('reset and reset-everything clear the table and history; resetBankroll clears the table', () => {
+    for (const all of [false, true]) {
+      const m = seeded();
+      new Store(m, 0).reset(all);
+      expect(m.getItem('pokey:table:v1')).toBeNull();
+      expect(m.getItem('pokey:history:v1')).toBeNull();
+    }
+    const m = seeded();
+    new Store(m, 0).resetBankroll('nlhe');
+    expect(m.getItem('pokey:table:v1')).toBeNull();
+    expect(m.getItem('pokey:history:v1')).not.toBeNull();
+  });
+  it('imported history keeps only R10 ids, at most 50', () => {
+    const m = new MemoryStorage();
+    const s = new Store(m, 0);
+    const many = Array.from({ length: 60 }, (_, i) => ({ id: `7-${i + 1}` }));
+    const code = encodeExport(s.snapshot, [...many, { id: 'bad' }, { id: 5 }, 'x']);
+    new Store(m, 0).importCode(code);
+    const kept = JSON.parse(m.getItem('pokey:history:v1')!) as { id: string }[];
+    expect(kept).toHaveLength(50);
+    expect(kept.every((r) => /^\d+-\d+$/.test(r.id))).toBe(true);
+  });
+  it('flush writes only when something changed (a stale tab never overwrites newer data)', () => {
+    const m = new MemoryStorage();
+    const s = new Store(m, 0);
+    s.flush();
+    expect(m.getItem(STORAGE_KEY)).toBeNull();
+    s.updateSettings({ theme: 'dark' });
+    s.flush();
+    const mine = m.getItem(STORAGE_KEY)!;
+    m.setItem(STORAGE_KEY, mine.replace('"dark"', '"light"')); // another tab wrote
+    s.flush();
+    expect(m.getItem(STORAGE_KEY)).toContain('"light"');
+  });
+  it('snaps bankrolls to the chip unit and drops negative timestamps', () => {
+    const m = new MemoryStorage();
+    m.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        play: { bankrollCents: { nlhe: 1003 } },
+        lessons: { a: { startedAt: -5, completedAt: -1, quizzes: {}, scenes: {} } },
+      }),
+    );
+    const d = load(m);
+    expect(d.play.bankrollCents.nlhe).toBe(1000);
+    expect(d.lessons['a']).toEqual({ quizzes: {}, scenes: {} });
   });
 });
