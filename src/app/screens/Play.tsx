@@ -1,46 +1,91 @@
-import { useMemo } from 'preact/hooks';
-import { BOT_STYLES, GAMES, Simulator } from '../../sim';
-import type { BotStyleId, GameId, SimOptions } from '../../sim';
-import { useStore } from '../context';
-import { appSimHost } from '../simHost';
-import { simSettings } from '../theme';
-import { HandReplayScreen } from './HandReplayScreen';
+import { useEffect, useState } from 'preact/hooks';
+import type { ComponentType } from 'preact';
 import { Link } from '../components/Link';
 
-const SPEEDS = ['instant', 'fast', 'normal'] as const;
-
-/** `?game= ?seed= ?bots= ?hole= ?board= ?speed=` deep links (a spot table, not saved); `?hand=<id>` replays. */
-export function optionsFromQuery(q: URLSearchParams): SimOptions | undefined {
-  const o: SimOptions = {};
-  const game = q.get('game');
-  if (game && game in GAMES) o.game = game as GameId;
-  const seed = q.get('seed');
-  if (seed && /^\d+$/.test(seed)) o.seed = Number(seed) >>> 0;
-  const bots = (q.get('bots') ?? '').split(',').filter((b) => b in BOT_STYLES);
-  if (bots.length) o.bots = bots as BotStyleId[];
-  const hole = q.get('hole');
-  if (hole) o.hole = hole.match(/.{2}/g) ?? [];
-  const board = q.get('board');
-  if (board) o.board = board.match(/.{2}/g) ?? [];
-  const speed = q.get('speed');
-  if (speed && (SPEEDS as readonly string[]).includes(speed))
-    o.speed = speed as (typeof SPEEDS)[number];
-  return Object.keys(o).length ? o : undefined;
+/**
+ * `#/play`: a light shell that paints the table frame and the Deal button first. The simulator
+ * (engine, bots, controller, worker host) loads right after that first paint, or at once on
+ * Deal; nothing from storage (history, the saved table) is read until it has. `?hand=<id>` shows
+ * the replay instead.
+ */
+type TableProps = { query: URLSearchParams; autoDeal?: boolean };
+let loaded: ComponentType<TableProps> | undefined;
+let loading: Promise<ComponentType<TableProps>> | undefined;
+function loadTable(): Promise<ComponentType<TableProps>> {
+  loading ??= import('./PlayTable').then(
+    (m) => (loaded = m.PlayTable),
+    (err: unknown) => {
+      loading = undefined;
+      throw err;
+    },
+  );
+  return loading;
 }
 
 export function Play({ query }: { query: URLSearchParams }) {
-  const store = useStore();
-  const host = useMemo(() => appSimHost(store), [store]);
   const hand = query.get('hand');
-  if (hand) return <HandReplayScreen id={hand} back="/play" />;
-  const options = optionsFromQuery(query);
+  const [Table, setTable] = useState<ComponentType<TableProps> | undefined>(() => loaded);
+  const [dealt, setDealt] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [Replay, setReplay] = useState<ComponentType<{ id: string; back?: string }> | undefined>();
+
+  useEffect(() => {
+    if (hand) {
+      void import('./HandReplayScreen').then((m) => setReplay(() => m.HandReplayScreen));
+      return;
+    }
+    if (Table) return;
+    // After the first paint: a timeout lets the shell render before the simulator chunk starts.
+    const t = setTimeout(() => {
+      loadTable().then(
+        (c) => setTable(() => c),
+        () => setFailed(true),
+      );
+    }, 0);
+    return () => clearTimeout(t);
+  }, [hand, Table]);
+
+  if (hand) return Replay ? <Replay id={hand} back="/play" /> : <div class="page" />;
   return (
     <div class="page page-wide page-play">
       <h1 class="sr">Table</h1>
-      <Simulator settings={simSettings(store.settings)} host={host} options={options} />
-      <p class="play-links">
-        <Link to="/play/history">Hand history</Link>
-      </p>
+      {Table ? (
+        <Table query={query} autoDeal={dealt} />
+      ) : (
+        <div class="play-shell" data-testid="play-shell">
+          <p class="play-shell-status" role="status">
+            {failed
+              ? 'The table could not load. Check your connection and retry.'
+              : 'Press Deal to start'}
+          </p>
+          <div class="play-shell-felt" aria-hidden="true" />
+          <div class="play-shell-actions">
+            <button
+              type="button"
+              class="play-shell-deal"
+              disabled={failed}
+              onClick={() => {
+                setDealt(true);
+                loadTable().then(
+                  (c) => setTable(() => c),
+                  () => setFailed(true),
+                );
+              }}
+            >
+              Deal
+            </button>
+            {failed ? (
+              <button type="button" onClick={() => location.reload()}>
+                Retry
+              </button>
+            ) : null}
+          </div>
+          <p class="play-shell-session">Session and bankroll</p>
+          <p class="play-links">
+            <Link to="/play/history">Hand history</Link>
+          </p>
+        </div>
+      )}
     </div>
   );
 }

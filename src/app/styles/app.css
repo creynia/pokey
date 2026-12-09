@@ -1112,3 +1112,45 @@ html[data-route='play'] body {
   display: grid;
   gap: 0.25rem;
 }
+
+/* The Play route's shell: the table frame and Deal button, painted before the simulator loads. */
+.play-shell {
+  max-width: 42rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: calc(100svh - 190px);
+}
+.play-shell-status {
+  margin: 0;
+  padding: 8px 0;
+  color: var(--muted);
+}
+.play-shell-felt {
+  flex: 1 1 auto;
+  min-height: 240px;
+  border-radius: 150px;
+  background: var(--felt);
+}
+.play-shell-actions {
+  display: flex;
+  gap: 8px;
+}
+.play-shell-deal {
+  flex: 1;
+  min-height: 56px;
+  font: inherit;
+  font-weight: 700;
+  border-radius: 14px;
+  border: 0;
+  color: #fff;
+  background: var(--felt);
+}
+.play-shell-session {
+  margin: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+}

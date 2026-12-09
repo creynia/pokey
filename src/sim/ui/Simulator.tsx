@@ -25,7 +25,7 @@ import type { SimOptions } from './controller';
 import { START_BANKROLL, memoryHost } from './host';
 import type { SimHost } from './host';
 import { lowText, resultLines } from './resultSummary';
-import { evText, money } from './text';
+import { evText } from './text';
 import type { SimulatorProps } from './types';
 import type { PresetKey } from './sizing';
 import { useSheetFocus } from './advice/useSheetFocus';
@@ -35,6 +35,8 @@ export interface SimulatorOwnProps extends SimulatorProps {
   host?: SimHost;
   /** `?seed= ?bots= ?hole= ?board= ?game= ?speed=` deep-link overrides (spot tables, not saved). */
   options?: SimOptions;
+  /** Deal the first hand as soon as the table is up (the shell's Deal button was tapped). */
+  autoDeal?: boolean;
 }
 
 export function Simulator(props: SimulatorOwnProps) {
@@ -67,6 +69,7 @@ export function Simulator(props: SimulatorOwnProps) {
   useEffect(() => {
     const off = ctl.subscribe(() => bump(0));
     ctl.start();
+    if (props.autoDeal && ctl.free && !ctl.driver.handInProgress && !ctl.needsRebuy) ctl.next();
     return () => {
       off();
       ctl.dispose();
@@ -362,10 +365,7 @@ export function Simulator(props: SimulatorOwnProps) {
           open={sessionOpen || ctl.busted || ctl.needsRebuy}
           onToggle={(e) => setSessionOpen(e.currentTarget.open)}
         >
-          <summary>
-            Session and bankroll: {money(ctl.bankroll)}{' '}
-            {ctl.stats.hands ? `· ${ctl.stats.hands} hands` : ''}
-          </summary>
+          <summary>Session and bankroll</summary>
           {sessionOpen || ctl.busted || ctl.needsRebuy ? (
             <SessionPanel
               bankroll={ctl.bankroll}
