@@ -4,6 +4,7 @@
 //   &speed=normal|fast|instant  &seed=11  &why=1  &tiers=1
 // Everything is real: hands come from the engine, advice from the math module's advice job
 // (run in-thread), replay frames from replaySteps. Only the lifetime stats are a fixture.
+import { winnersText } from './text';
 import { render } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { ActionBar, HandEndBar } from './ActionBar';
@@ -53,7 +54,16 @@ function Table({ sheet }: { sheet?: 'advice' | 'blunder' }) {
     () => sampleHand(game, showdown ? 'complete' : 'flop', Number(q.get('seed') ?? 11), facing),
     [],
   );
-  const view = tableViewFromHand(hand, { hero: 0, seats: SEAT_INFO });
+  const view0 = tableViewFromHand(hand, { hero: 0, seats: SEAT_INFO });
+  const hlSeat = q.get('hl');
+  const view = hlSeat
+    ? {
+        ...view0,
+        seats: view0.seats.map((s) =>
+          String(s.seat) === hlSeat ? { ...s, highlighted: true } : s,
+        ),
+      }
+    : view0;
   const heroTurn = !showdown && hand.round.toAct === 0;
   const legal = heroTurn ? legalActions(hand, 0) : null;
   const agg = legal?.aggressive ?? null;
@@ -138,7 +148,7 @@ function Table({ sheet }: { sheet?: 'advice' | 'blunder' }) {
         onNext={() => undefined}
       />
     ) : null;
-  const won = view.seats.find((s) => s.won)?.wonLabel;
+  const won = winnersText(view.seats) || undefined;
   return (
     <TableFrame
       layout={layout}
@@ -179,10 +189,9 @@ function Table({ sheet }: { sheet?: 'advice' | 'blunder' }) {
         )
       }
       sizing={sizing}
-      steps={layout === 'portrait' ? steps : null}
+      steps={steps}
       rail={
         <>
-          {layout === 'landscape' ? steps : null}
           {showdown && layout === 'landscape' && won ? (
             <Toasts inline items={[{ id: '1', text: won, tone: 'win' }]} />
           ) : null}

@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { GAME_IDS } from '../engine/types';
-import { replaySteps, legalActions, sizePresets } from '../engine';
+import {
+  applyAction,
+  createTable,
+  legalActions,
+  replaySteps,
+  sizePresets,
+  startHand,
+  totalPot,
+} from '../engine';
 import { createEvClient } from '../worker';
 import { adviceRequestFor } from './adviceRequest';
 import { replayFramesFromRecord, tableViewFromHand } from './fromEngine';
-import { SEAT_INFO, sampleHand, sampleRecord } from './sampleHand';
+import { SEAT_INFO, sampleConfig, sampleHand, sampleRecord } from './sampleHand';
 
 describe('tableViewFromHand (real engine)', () => {
   it('maps every game at every street: six seats, hero cards face up, others as backs', () => {
@@ -90,4 +98,41 @@ describe('tableViewFromHand (real engine)', () => {
     expect(advice.done).toBe(true);
     expect(advice.options.length).toBeGreaterThan(1);
   }, 60000);
+});
+
+describe('pots and bets on the all-in street', () => {
+  it('pots plus bets equal the money in at every action (three uneven all-ins)', () => {
+    const t = createTable({ ...sampleConfig('nlhe'), botTopUpTo: 0 }, 7);
+    t.stacks = { 0: 10000, 1: 1500, 2: 4000, 3: 7000, 4: 10000, 5: 10000 };
+    let h = startHand(t).table.hand!;
+    let i = 0;
+    let sawSide = false;
+    for (;;) {
+      const v = tableViewFromHand(h, { hero: 0, seats: SEAT_INFO });
+      const bets = v.seats.reduce((s, x) => s + x.bet, 0);
+      const shown = v.pot + (v.sidePots ?? []).reduce((a, b) => a + b, 0) + bets;
+      expect(shown, `step ${i}`).toBe(totalPot(h.players));
+      if ((v.sidePots ?? []).length > 0) sawSide = true;
+      if (h.phase === 'complete' || h.round.toAct === null || i++ > 40) break;
+      const s = h.round.toAct;
+      const l = legalActions(h, s);
+      const a =
+        [1, 2, 3].includes(s) && l.aggressive && h.phase === 'preflop'
+          ? { seat: s, type: l.aggressive.type, to: l.aggressive.maxTo }
+          : s === 5
+            ? { seat: s, type: 'fold' as const }
+            : l.canCheck
+              ? { seat: s, type: 'check' as const }
+              : { seat: s, type: 'call' as const };
+      h = applyAction(h, a).hand;
+    }
+    expect(sawSide).toBe(true);
+  });
+  it('an uncalled shove is a bet, not a side pot', () => {
+    const t = createTable({ ...sampleConfig('nlhe'), botTopUpTo: 0 }, 3);
+    t.stacks = { 0: 10000, 1: 10000, 2: 10000, 3: 10000, 4: 10000, 5: 1500 };
+    const h = startHand(t).table.hand!;
+    const v = tableViewFromHand(h, { hero: 0, seats: SEAT_INFO });
+    expect(v.sidePots).toBeUndefined();
+  });
 });

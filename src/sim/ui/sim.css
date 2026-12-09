@@ -86,11 +86,12 @@
   gap: 8px;
   padding: 8px;
   min-height: 0;
-  overflow: hidden;
+  overflow-y: auto;
   background: var(--surface);
   border-left: 1px solid var(--sim-border);
 }
 .sim-rail-actions,
+.sim-rail .sim-steps,
 .sim-rail .sim-status {
   flex: none;
 }
@@ -1072,7 +1073,7 @@ div.sim-opt-btn {
   pointer-events: auto;
 }
 .sim-table-portrait.has-steps .sim-felt {
-  max-height: calc(100svh - 336px - 120px);
+  max-height: calc(100svh - 336px - 200px);
 }
 .sim-table-portrait.has-steps .sim-steps {
   padding: 6px 10px;
@@ -1084,4 +1085,16 @@ div.sim-opt-btn {
 :root[data-motion='reduce'] .sim-spinner,
 :root[data-motion='reduce'] .sim-toast {
   animation: none;
+}
+
+.sim-seat-highlight rect {
+  fill: none;
+  stroke: var(--sim-hl);
+  stroke-width: 2.5;
+  stroke-dasharray: 7 4;
+}
+.sim-seat-highlight rect.is-inner {
+  stroke: #fff;
+  stroke-width: 1.5;
+  stroke-dasharray: 2 3;
 }

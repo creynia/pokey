@@ -32,6 +32,8 @@ export interface SeatView {
   handName?: string;
   /** Hi-lo games: the current best low, 'Low: 7-5-3-2-A'. */
   lowName?: string;
+  /** A lesson scene points at this seat: drawn with a double dashed outline and named in the label. */
+  highlighted?: boolean;
   /** 'Won $9 (high)', 'Won $4 (low)', 'Won $13 (both)'. */
   wonLabel?: string;
 }

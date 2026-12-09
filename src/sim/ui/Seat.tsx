@@ -82,9 +82,18 @@ export function Seat({ seat: s, layout, fourColor, timing, onSelect }: SeatProps
     }
   }
 
+  // The badge sits on the edge away from the revealed cards (the top seat reveals below).
+  const pillTop = where === 'below' ? top - 8 : top + h - 4;
   const interactive = !!onSelect;
   const body = (
     <>
+      {s.highlighted ? (
+        // A lesson highlight: a double dashed outline, so it never depends on colour alone.
+        <g aria-hidden="true" class="sim-seat-highlight">
+          <rect x={left - 5} y={top - 5} width={w + 10} height={h + 10} rx={14} />
+          <rect x={left - 2} y={top - 2} width={w + 4} height={h + 4} rx={11} class="is-inner" />
+        </g>
+      ) : null}
       {interactive ? (
         // A tap target of at least 44 CSS px even when the felt is scaled down to 0.75.
         <rect x={left} y={top - 8} width={w} height={h + 16} fill="transparent" />
@@ -102,7 +111,9 @@ export function Seat({ seat: s, layout, fourColor, timing, onSelect }: SeatProps
         y={top + 16}
         text-anchor="middle"
         class={`sim-plate-name${say ? ' is-say' : ''}`}
-        {...(say && say.length > 13 ? { textLength: w - 8, lengthAdjust: 'spacingAndGlyphs' } : {})}
+        {...(say && say.length > 11
+          ? { textLength: w - 16, lengthAdjust: 'spacingAndGlyphs' }
+          : {})}
       >
         {clip(say ?? s.name, 16)}
       </text>{' '}
@@ -113,13 +124,13 @@ export function Seat({ seat: s, layout, fourColor, timing, onSelect }: SeatProps
         <g aria-hidden="true">
           <rect
             x={left + 4}
-            y={top + h - 7}
+            y={pillTop}
             width={Math.min(w - 8, s.style.length * 5.2 + 10)}
-            height={13}
-            rx={6.5}
+            height={12}
+            rx={6}
             class="sim-style-pill"
           />
-          <text x={left + 9} y={top + h + 3} class="sim-style-text">
+          <text x={left + 9} y={pillTop + 8.5} class="sim-style-text">
             {s.style}
           </text>
         </g>

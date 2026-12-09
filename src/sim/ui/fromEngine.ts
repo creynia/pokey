@@ -72,7 +72,6 @@ export function tableViewFromHand(hand: HandState, o: ViewOptions): TableView {
       else if (a.half === 'lo') cur.lo = true;
       else cur.whole = true;
     });
-  const streetBets = hand.players.reduce((s, p) => s + p.committedStreet, 0);
   const done = hand.phase === 'complete';
   const acting = o.acting === undefined ? hand.round.toAct : o.acting;
   const hiLo = GAMES[hand.game].hiLo;
@@ -126,15 +125,15 @@ export function tableViewFromHand(hand: HandState, o: ViewOptions): TableView {
       lowName,
     };
   });
-  const pots = potsOf(hand.players);
-  // Uneven live bets also split by contribution; a side pot exists only once someone is all-in.
-  const anyAllIn = hand.players.some((p) => p.status === 'all-in');
-  const side = anyAllIn ? pots.slice(1).map((p) => p.amount) : [];
-  const pot = done
-    ? 0
-    : side.length > 0
-      ? (pots[0]?.amount ?? 0)
-      : totalPot(hand.players) - streetBets;
+  // This street's bets are drawn in front of the seats, so the pots hold earlier streets only
+  // (committedHand - committedStreet); a side pot exists only where an earlier all-in caps a level.
+  const settled = hand.players.map((p) => ({
+    ...p,
+    committedHand: p.committedHand - p.committedStreet,
+  }));
+  const pots = potsOf(settled);
+  const side = pots.slice(1).map((p) => p.amount);
+  const pot = done ? 0 : side.length > 0 ? (pots[0]?.amount ?? 0) : totalPot(settled);
   return {
     game: hand.game,
     seats,

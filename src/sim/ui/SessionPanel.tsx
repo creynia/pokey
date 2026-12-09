@@ -110,7 +110,7 @@ export function SessionPanel({
           ) : null}
           {stack >= bb && stack < buyIn && bankroll >= BUST_BANKROLL_BB * bb ? (
             <button type="button" class="sim-btn" onClick={onTopUp}>
-              Top up to {money(buyIn)}
+              Top up to {money(Math.min(buyIn, stack + bankroll))}
             </button>
           ) : null}
         </div>

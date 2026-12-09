@@ -58,12 +58,10 @@ export function TableFrame({
         <div class="sim-table-felt">{felt}</div>
         <aside class="sim-rail" aria-label="Controls">
           {status}
+          {steps}
           <div class="sim-rail-actions">{actions}</div>
           {sizing}
-          <div class="sim-rail-body">
-            {steps}
-            {rail}
-          </div>
+          <div class="sim-rail-body">{rail}</div>
           {children}
         </aside>
       </div>
