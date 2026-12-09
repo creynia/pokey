@@ -12,9 +12,11 @@ export const OG_IMAGE = `${ORIGIN}/assets/og/${APP}.jpg`;
 export const COUNT_URL = 'https://creynia.goatcounter.com/count';
 export const PERSON_ID = `${ORIGIN}/#creynia`;
 export const WEBSITE_ID = `${ORIGIN}/#website`;
+/** The sibling "Know the Odds" apps, cross-linked in every static page footer. */
 export const OTHER_APPS = [
   { app: 'crappy', game: 'Craps' },
   { app: 'baccaratton', game: 'Baccarat' },
+  { app: 'holdumb', game: "Ultimate Texas Hold'em" },
   { app: 'spinner', game: 'Roulette' },
 ] as const;
 
@@ -173,12 +175,14 @@ td.num,th.num{text-align:right}
 table.grid{display:table;table-layout:fixed;width:100%;max-width:34rem;font-size:clamp(.62rem,2.6vw,.85rem);margin:0}
 table.grid th,table.grid td{padding:.2rem 0;text-align:center;border-color:#24102d}
 table.grid th{background:var(--bg2);color:var(--muted)}
-table.grid td.bet{background:#1f7a4d;color:#fff;font-weight:700}
-table.grid td.chk{background:#3a2147;color:#a98bbd}
+table.grid td.bet,table.grid td.t-raise,table.grid td.t-open,table.grid td.t-bet,table.grid td.t-3bet{background:#1f7a4d;color:#fff;font-weight:700}
+table.grid td.t-call{background:#2f5f8f;color:#fff}
+table.grid td.chk,table.grid td.t-fold{background:#3a2147;color:#a98bbd}
 table.grid td.hl{outline:2px solid var(--accent);outline-offset:-2px}
 .legend{font-size:.9rem;color:var(--muted)}
 .sw{display:inline-block;width:1.6em;text-align:center;border-radius:3px;margin-right:.3em}
-.sw.bet{background:#1f7a4d;color:#fff}.sw.chk{background:#3a2147;color:#a98bbd}
+.sw.bet,.sw.t-raise,.sw.t-open,.sw.t-bet,.sw.t-3bet{background:#1f7a4d;color:#fff}.sw.t-call{background:#2f5f8f;color:#fff}.sw.chk,.sw.t-fold{background:#3a2147;color:#a98bbd}
+.legend{list-style:none;padding:0}.legend li{margin:.25rem 0}.sw{width:auto;padding:0 .5em}
 .vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 dl.gloss dt{font-weight:700;font-size:1.1rem;margin-top:1.4rem;scroll-margin-top:1rem}
 dl.gloss dd{margin:.25rem 0 0}
@@ -200,6 +204,9 @@ footer a{color:var(--muted)}
 `
   .trim()
   .replace(/\n/g, '');
+
+export const ctaBox = (href: string, label: string, note = 'Free, play money, works offline.') =>
+  `<div class="cta-box"><a class="cta" href="${href}">${esc(label)}</a><p class="meta">${esc(note)}</p></div>`;
 
 export interface PageInput {
   /** dist-relative directory, e.g. 'learn/welcome/' */

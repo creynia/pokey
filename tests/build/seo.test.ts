@@ -4,6 +4,7 @@ import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LESSON_SEO, generateSite, relatedDirs } from '../../build/seo/pages';
 import { BASE_URL, isStaticPath } from '../../build/seo/site';
+import { publishedCharts } from '../../build/seo/charts';
 import { buildContent } from '../../src/content/load';
 
 const root = process.cwd();
@@ -15,7 +16,8 @@ describe('static SEO pages (generated)', () => {
   it('has a page for every shipped lesson, plus the index and reference pages', () => {
     const dirs = site.pages.map((p) => p.dir);
     for (const l of content.lessons) expect(dirs).toContain(`learn/${l.id}/`);
-    for (const d of ['learn/', 'glossary/']) expect(dirs).toContain(d);
+    for (const d of ['learn/', 'charts/', 'glossary/']) expect(dirs).toContain(d);
+    for (const c of publishedCharts()) expect(dirs).toContain(`charts/${c.id}/`);
     expect(new Set(dirs).size).toBe(dirs.length);
     expect(dirs.every((d) => d.endsWith('/') && isStaticPath(d))).toBe(true);
   });
@@ -81,7 +83,7 @@ describe('static SEO pages (generated)', () => {
 
 describe('Related blocks', () => {
   const dirs = new Set(site.pages.map((p) => p.dir));
-  const hubs = new Set(['learn/', 'glossary/']);
+  const hubs = new Set(['learn/', 'charts/', 'glossary/']);
   it.each(site.pages.map((p) => [p.dir, p] as const))('%s', (dir, p) => {
     const rel = relatedDirs(content, dir);
     if (hubs.has(dir)) {
