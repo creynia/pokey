@@ -175,3 +175,22 @@ describe('Settings', () => {
     expect(btn(el, 'Check for updates')).toBeTruthy();
   });
 });
+
+describe('Lesson deck block', () => {
+  it('embeds ungraded sample cards with a reveal, and links to the study session', async () => {
+    const withDeck = content.lessons.find((l) =>
+      l.blocks.some((b) => b.kind === 'deck' && b.deck.embed),
+    );
+    if (!withDeck) return;
+    const { el, store } = await mount(`#/learn/${withDeck.id}`);
+    const samples = el.querySelectorAll('[data-testid="deck-sample"]');
+    expect(samples.length).toBeGreaterThan(0);
+    const before = JSON.stringify(store.flash);
+    await act(() => btn(el, 'Show answer').click());
+    expect(el.querySelector('.deck-answer')).not.toBeNull();
+    expect(JSON.stringify(store.flash)).toBe(before); // never stored
+    expect(el.querySelector('a[href^="#/practice/cards/study?deck="]')?.textContent).toMatch(
+      /\(\d+ due\)/,
+    );
+  });
+});

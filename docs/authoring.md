@@ -77,6 +77,17 @@ fences or containers are errors.
   `plo5-8`). `board` is three to five cards. No card may repeat. `game` defaults to the lesson's.
 - Quote option strings that contain `:` or start with `{{`.
 
+## How the app shows it
+
+- **Chapters.** A chapter's optional `game` (`holdem`, `omaha`, `both`) drives the All / Hold'em /
+  Omaha chips on Learn: a chapter with no `game`, or `both`, shows under every filter.
+- **Deck blocks.** `embed: n` draws `n` sample cards that are not graded and not stored (a "Show
+  answer" button reveals the answer); below them a "Practise: <deck> (n due)" link opens the study
+  session for that deck. Without `embed` only the link shows.
+- **Scenes** render in a lazy slot: the simulator loads when the scene scrolls near the screen,
+  and the app saves step and scene completion from the simulator's events.
+- **Charts** use the same renderer as `#/practice/charts/<id>`.
+
 ## Progress
 
 All lessons are open. Completion, quiz results and scene progress are stored in `localStorage`
