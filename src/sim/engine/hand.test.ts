@@ -4,7 +4,7 @@ vi.setConfig({ testTimeout: 120_000 });
 import { applyAction, legalActions, presetTo, validateAction } from './betting';
 import { GAME_IDS } from './types';
 import { deriveSeed, nextU32, seedRng } from './rng';
-import { createTable, settleTable, startHand } from './table';
+import { createTable, dealHandState, settleTable, startHand } from './table';
 import {
   decodeActions,
   encodeActions,
@@ -16,7 +16,7 @@ import {
 import { dealDeck } from './deck';
 import { parseCard } from './cards';
 import { config } from './__tests__/helpers';
-import type { Action, GameId, HandState, RngState, SeatIndex, TableState } from './types';
+import type { Action, HandState, RngState, SeatIndex, TableState } from './types';
 
 function randomAction(h: HandState, rng: { n: (k: number) => number }): Action {
   const seat = h.round.toAct!;
@@ -192,5 +192,49 @@ describe('showdowns and results', () => {
     expect(events.filter((e) => e.type === 'street')).toHaveLength(3);
     expect(hand.result!.awards[0]!.winners).toHaveLength(2);
     expect(hand.result!.net).toEqual({ 0: 0, 1: 0 });
+  });
+});
+
+describe('random stacks: side pots, short blinds, uneven all-ins', () => {
+  for (const game of GAME_IDS) {
+    it(`${game}: 500 hands with random stacks keep every invariant`, () => {
+      const rng = rngOf(deriveSeed(5, game.length));
+      for (let n = 1; n <= 500; n++) {
+        const count = 2 + rng.n(5);
+        const seats = ([0, 1, 2, 3, 4, 5] as SeatIndex[]).slice(0, count);
+        const stacks: Partial<Record<SeatIndex, number>> = {};
+        for (const s of seats) stacks[s] = (1 + rng.n(400)) * 5;
+        const cfg = config(game, seats);
+        let h = dealHandState(cfg, 9, n, seats[rng.n(count)]!, stacks).hand;
+        const total = Object.values(stacks).reduce((a, b) => a + b, 0);
+        for (let i = 0; i < 300 && h.phase !== 'complete'; i++) {
+          const a = randomAction(h, rng);
+          expect(validateAction(h, a)).toEqual({ ok: true });
+          h = applyAction(h, a).hand;
+        }
+        expect(h.phase).toBe('complete');
+        expect(h.players.reduce((s, p) => s + p.stack, 0)).toBe(total);
+        const r = h.result!;
+        const awarded = r.awards.reduce((s, a) => s + a.amount, 0);
+        const pot = h.players.reduce((s, p) => s + p.committedHand, 0);
+        expect(awarded).toBe(pot);
+        for (const a of r.awards) expect(a.shares.reduce((x, y) => x + y, 0)).toBe(a.amount);
+        const rec = handRecordOf(cfg, 9, h);
+        expect(JSON.stringify(replayHand(rec).hand)).toBe(JSON.stringify(h));
+      }
+    });
+  }
+});
+
+describe('export text', () => {
+  it('writes header, seats, streets and summary in dollars', () => {
+    const t = { ...createTable(config('plo8', [0, 1, 2]), 12), button: 0 as SeatIndex };
+    const h = startHand(t).table.hand!;
+    const rec = { ...handRecordOf(t.config, 12, h), actions: 'r350 f f' };
+    const text = exportText(rec);
+    expect(text).toMatch(/^pokey Hand #12-1: PLO Hi-Lo \(\$0\.50\/\$1\)/);
+    expect(text).toContain('raises to $3.50');
+    expect(text).toContain('Uncalled bet');
+    expect(text).toMatch(/\+\$1\.50/);
   });
 });
