@@ -1,4 +1,4 @@
-import { Say } from '../../sim';
+import { Say } from '../../sim/ui/announcer';
 import { useState } from 'preact/hooks';
 import { InstallButton } from '../components/InstallButton';
 import { Link } from '../components/Link';

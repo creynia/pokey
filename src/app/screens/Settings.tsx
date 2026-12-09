@@ -1,4 +1,4 @@
-import { Say } from '../../sim';
+import { Say } from '../../sim/ui/announcer';
 import { useEffect, useState } from 'preact/hooks';
 import { Link } from '../components/Link';
 import { useStore } from '../context';

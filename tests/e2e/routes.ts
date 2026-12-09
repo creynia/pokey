@@ -30,3 +30,12 @@ export const VIEWPORTS = [
   { name: 'short-landscape', width: 667, height: 375 },
   { name: 'small-phone', width: 360, height: 640 },
 ] as const;
+// study WP: real chart and deck ids
+export const STUDY_ROUTES = [
+  '/practice/charts/preflop-odds',
+  '/practice/charts/equity-169',
+  '/practice/charts/open-nlhe-btn',
+  '/practice/charts/pot-odds',
+  '/practice/cards/rank-hands',
+  '/practice/cards/study?deck=rank-hands',
+] as const;

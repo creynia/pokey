@@ -5,6 +5,7 @@
 // study WP's real one: nothing here names a chart id.
 import { CHARTS } from '../../src/sim/charts';
 import type { ChartCell, ChartData, ChartDef, ChartGroup, Exactness } from '../../src/sim/charts';
+import { cardFace, cardsHtml, parseGroup, splitInline } from '../../src/content/cards';
 import { GAMES } from '../../src/sim/engine';
 import type { GameId } from '../../src/sim/engine';
 import type { ContentBundle } from '../../src/content/types';
@@ -101,11 +102,27 @@ export function chartVariants(def: ChartDef): Variant[] {
 
 // ---------- rendering one ChartData ----------
 
+/** `{{As Kd}}` card tokens as accessible HTML (the lessons' rendering), other text escaped. */
+const richHtml = (text: string) =>
+  splitInline(text)
+    .map((x) => (x.t === 'text' ? esc(x.text) : cardsHtml(x.codes)))
+    .join('');
+/** The same text as plain characters: 'A♠ K♦' (markdown, attributes, llms.txt). */
+export const plainText = (text: string) =>
+  text.replace(/\{\{([^{}]*)\}\}/g, (_m, codes: string) =>
+    parseGroup(codes)
+      .map((c) => {
+        const f = cardFace(c);
+        return f.rank + f.glyph.replace('\uFE0E', '');
+      })
+      .join(' '),
+  );
+
 const cellHtml = (c: ChartCell | undefined, tag: 'td' | 'th' = 'td') => {
   if (!c) return `<${tag}></${tag}>`;
   const num = c.value !== undefined && /^[\s\d.,%+\-−:/x×]*$/.test(c.text) ? ' class="num"' : '';
-  const title = c.label ? ` title="${esc(c.label)}"` : '';
-  return `<${tag}${num}${title}>${esc(c.text)}</${tag}>`;
+  const title = c.label ? ` title="${esc(plainText(c.label))}"` : '';
+  return `<${tag}${num}${title}>${richHtml(c.text)}</${tag}>`;
 };
 
 /** 13x13 grid key for a rank pair: pairs on the diagonal, suited above it, offsuit below. */
@@ -121,7 +138,7 @@ const toneClass = (tone: string | undefined) =>
 export function chartDataHtml(data: ChartData, caption: string): string {
   const badge = `<p class="meta"><strong>${esc(exactnessText(data.exactness))}</strong>${data.note ? ` ${esc(data.note)}` : ''}</p>`;
   if (data.kind === 'table') {
-    const head = data.columns.map((c) => `<th scope="col">${esc(c)}</th>`).join('');
+    const head = data.columns.map((c) => `<th scope="col">${richHtml(c)}</th>`).join('');
     const rows = data.rows
       .map(
         (r) =>
@@ -137,8 +154,8 @@ export function chartDataHtml(data: ChartData, caption: string): string {
         .map((_c, c) => {
           const key = gridKey(r, c);
           const cell = data.cells[key];
-          const title = ` title="${esc(cell?.label ?? key)}"`;
-          return `<td${toneClass(cell?.tone)}${title}>${esc(cell?.text ?? '')}</td>`;
+          const title = ` title="${esc(plainText(cell?.label ?? key))}"`;
+          return `<td${toneClass(cell?.tone)}${title}>${richHtml(cell?.text ?? '')}</td>`;
         })
         .join('');
       return `<tr><th scope="row">${rr}</th>${tds}</tr>`;
@@ -150,7 +167,7 @@ export function chartDataHtml(data: ChartData, caption: string): string {
   return `${badge}<div class="grid-wrap"><table class="grid"><caption class="vh">${esc(caption)}. Pairs on the diagonal, suited hands above it, offsuit below.</caption><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table></div>${legend}`;
 }
 
-const mdCell = (c: ChartCell | undefined) => (c?.text ?? '').replace(/\|/g, '\\|');
+const mdCell = (c: ChartCell | undefined) => plainText(c?.text ?? '').replace(/\|/g, '\\|');
 
 export function chartDataMarkdown(data: ChartData): string {
   const note = `${exactnessText(data.exactness)}${data.note ? ` ${data.note}` : ''}`;

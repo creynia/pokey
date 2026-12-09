@@ -1,4 +1,4 @@
-import { useAnnounceFrom } from '../../sim';
+import { useAnnounceFrom } from '../../sim/ui/announcer';
 import { useRef, useState } from 'preact/hooks';
 import type { Quiz as QuizData } from '../../content/types';
 import { Cards, InlineText } from './Cards';

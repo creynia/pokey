@@ -1,0 +1,558 @@
+/* OWNER: study WP. Charts, decks and flashcards. Imported by the study components. */
+
+/* ---------- badges, lists ---------- */
+.badge-exact {
+  border-color: var(--tier-best);
+  color: var(--tier-best);
+}
+.badge-sim {
+  border-color: var(--tier-small);
+  color: var(--tier-small);
+}
+.badge-model {
+  border-color: var(--tier-close);
+  color: var(--tier-close);
+}
+.chart-list,
+.deck-list {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0;
+  list-style: none;
+}
+.chart-list .card {
+  display: block;
+  margin: 0;
+}
+.chart-games,
+.chart-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.8rem;
+  margin: 0.4rem 0;
+}
+.btn-sub {
+  font-size: 0.9em;
+  min-height: 44px;
+}
+.chart-badge {
+  margin: 0.25rem 0;
+}
+.chart-note,
+.how-to-read {
+  margin: 0.6rem 0;
+}
+
+/* ---------- chart view ---------- */
+.chart-view {
+  min-width: 0;
+  max-width: 100%;
+}
+.chart-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  -webkit-overflow-scrolling: touch;
+}
+.chart-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  min-width: 100%;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.chart-table th,
+.chart-table td {
+  padding: 0.45rem 0.6rem;
+  text-align: right;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+}
+.chart-table thead th {
+  background: var(--surface-2);
+  text-align: right;
+  font-weight: 700;
+}
+.chart-table tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+  text-align: left;
+  font-weight: 600;
+  box-shadow: 1px 0 0 var(--border);
+}
+.chart-table thead th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  text-align: left;
+}
+.chart-table tr:last-child > * {
+  border-bottom: 0;
+}
+
+/* ---------- 13x13 grid ---------- */
+.grid13-wrap {
+  max-width: 100%;
+}
+.grid13 {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 1px;
+  width: 100%;
+  max-width: 560px;
+  margin: 0.4rem auto;
+  container-type: inline-size;
+}
+.g13-head,
+.g13-corner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.g13-cell {
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  font: inherit;
+  font-size: clamp(0.5rem, 2.6cqw, 0.8rem);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text);
+  background: var(--surface-2);
+  cursor: pointer;
+  overflow: hidden;
+}
+.g13-hl {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+}
+.g13-sel {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+  z-index: 1;
+}
+.g13-detail {
+  min-height: 2.6em;
+  margin: 0.4rem 0;
+  font-weight: 600;
+}
+.g13-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  padding: 0;
+  margin: 0.4rem 0;
+  list-style: none;
+  font-size: 0.85rem;
+}
+.g13-key {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 3px;
+  vertical-align: -0.1rem;
+}
+
+/* tones (cells, table cells, legend keys) */
+.tone-raise {
+  background: #2f8f5b;
+  color: #fff;
+}
+.tone-3bet {
+  background: #b5321f;
+  color: #fff;
+}
+.tone-call {
+  background: #2d7bb6;
+  color: #fff;
+}
+.tone-fold {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.tone-none {
+  background: var(--surface-2);
+}
+.tone-heat-0 {
+  background: #eef3f8;
+  color: #1b2430;
+}
+.tone-heat-1 {
+  background: #d9e6f2;
+  color: #1b2430;
+}
+.tone-heat-2 {
+  background: #bfd6ea;
+  color: #1b2430;
+}
+.tone-heat-3 {
+  background: #a0c2e0;
+  color: #1b2430;
+}
+.tone-heat-4 {
+  background: #82addb;
+  color: #1b2430;
+}
+.tone-heat-5 {
+  background: #6797cf;
+  color: #1b2430;
+}
+.tone-heat-6 {
+  background: #4f82bf;
+  color: #fff;
+}
+.tone-heat-7 {
+  background: #3b6da6;
+  color: #fff;
+}
+.tone-heat-8 {
+  background: #2b588c;
+  color: #fff;
+}
+.tone-heat-9 {
+  background: #1d4472;
+  color: #fff;
+}
+.chart-table .tone-raise,
+.chart-table .tone-3bet,
+.chart-table .tone-call {
+  font-weight: 700;
+}
+
+/* ---------- calculators ---------- */
+.chart-tool {
+  margin: 0.8rem 0;
+}
+.tool-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: end;
+}
+.tool-field {
+  display: grid;
+  gap: 0.2rem;
+  flex: 1 1 8rem;
+  min-width: 0;
+  font-size: 0.9rem;
+}
+.tool-field input,
+.tool-field select {
+  min-height: 44px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.3rem 0.5rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 8px;
+}
+.tool-out {
+  margin: 0.6rem 0 0;
+  font-weight: 600;
+}
+
+/* ---------- deck list / detail ---------- */
+.deck-row {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin: 0;
+}
+.deck-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.deck-text {
+  min-width: 0;
+}
+.deck-ring {
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+}
+.deck-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.8rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.deck-include {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  min-width: 44px;
+}
+.deck-include input {
+  width: 22px;
+  height: 22px;
+}
+.deck-stepper,
+.fc-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.deck-stepper .btn,
+.fc-stepper .btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+.deck-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.box-hist {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.4rem;
+  align-items: end;
+  height: 7rem;
+  margin: 0.6rem 0;
+}
+.box-hist > * {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  height: 100%;
+  gap: 0.2rem;
+}
+.box-bar {
+  width: 100%;
+  min-height: 2px;
+  background: var(--focus);
+  border-radius: 4px 4px 0 0;
+}
+.box-n {
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.box-l {
+  font-size: 0.75rem;
+}
+
+/* ---------- study session ---------- */
+.study-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.5rem;
+}
+.study-progress {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+}
+.study-end {
+  min-height: 44px;
+}
+.study-h {
+  margin: 0.4rem 0;
+  font-size: 1.1rem;
+}
+.study-score {
+  text-align: center;
+}
+
+/* ---------- flashcard ---------- */
+.flash-card {
+  display: grid;
+  gap: 0.8rem;
+  margin: 0.4rem 0;
+}
+.fc-prompt {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0;
+}
+.fc-hand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.2rem 0;
+}
+.fc-hand-label {
+  min-width: 3.2rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.fc-pos {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.fc-controls {
+  display: grid;
+  gap: 0.6rem;
+  align-content: start;
+}
+.fc-choices {
+  display: grid;
+  gap: 0.5rem;
+}
+.fc-choice {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 48px;
+  text-align: left;
+}
+.fc-key {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+.fc-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.fc-mark {
+  flex: 0 0 auto;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.fc-right {
+  border-color: var(--good);
+  box-shadow: inset 0 0 0 2px var(--good);
+}
+.fc-wrong {
+  border-color: var(--bad);
+  box-shadow: inset 0 0 0 2px var(--bad);
+}
+.fc-choice[aria-pressed='true'] {
+  border-color: var(--focus);
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
+.fc-hint {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.fc-number {
+  display: grid;
+  gap: 0.6rem;
+}
+.fc-input {
+  min-height: 48px;
+  width: 7rem;
+  text-align: center;
+  font: inherit;
+  font-size: 1.2rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 8px;
+}
+.fc-reveal,
+.fc-grade {
+  display: grid;
+  gap: 0.5rem;
+}
+.fc-grade {
+  grid-template-columns: 1fr 1fr;
+}
+.fc-back {
+  margin: 0;
+}
+.fc-result {
+  display: grid;
+  gap: 0.5rem;
+}
+.fc-verdict {
+  margin: 0;
+  font-weight: 700;
+}
+.fc-verdict.fc-right {
+  color: var(--good);
+  box-shadow: none;
+}
+.fc-verdict.fc-wrong {
+  color: var(--bad);
+  box-shadow: none;
+}
+.fc-explain {
+  margin: 0;
+}
+.fc-next {
+  width: 100%;
+}
+
+/* phones in landscape: prompt left, controls right */
+@media (orientation: landscape) and (max-height: 480px) {
+  .flash-card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 0.6rem 1rem;
+  }
+  .flash-card > .fc-result {
+    grid-column: 1 / -1;
+  }
+  .fc-choices {
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
+  }
+}
+
+/* answered choices stay readable: only the choices that are neither right nor picked dim a little */
+.fc-choice:disabled {
+  opacity: 1;
+}
+.fc-choice:disabled:not(.fc-right):not(.fc-wrong) {
+  opacity: 0.75;
+}
+.chart-list .tile > strong,
+.chart-list .tile > span,
+.deck-text > strong,
+.deck-text > span {
+  display: block;
+}
+.how-to-read > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.flash-card {
+  grid-template-columns: minmax(0, 1fr);
+}
+.fc-prompt,
+.fc-text,
+.fc-controls {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fc-prompt .cards,
+.fc-hand .cards {
+  display: inline-flex;
+  flex-wrap: wrap;
+}
+.chart-view[aria-busy='true'] {
+  min-height: 14rem;
+}
