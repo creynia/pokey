@@ -35,7 +35,7 @@ The architecture map is in [`docs/design/architecture.md`](docs/design/architect
 
 ## Writing a lesson
 
-Lessons are Markdown files under `content/`. (format: `docs/design/architecture.md` §3; a full guide, `docs/authoring.md`, is coming).
+Lessons are Markdown files under `content/lessons/`, with chapters, glossary, sources, charts and decks in the JSON and YAML files next to them. The format and the checks that guard it are in [`docs/authoring.md`](docs/authoring.md) and `content/README.md`. Every number in a lesson is exact or labelled as simulated, and money is integer cents on the 5¢ chip unit.
 
 ## End-to-end tests locally
 
@@ -51,7 +51,7 @@ npm run test:e2e
 
 ## Ideas to pick up
 
-Deferred, self-contained ideas are collected in [`docs/chips.md`](docs/chips.md). Open an issue or PR and link it there when you start one.
+Deferred, self-contained ideas (auto-play, tournaments, a rake setting and more) are collected in [`docs/chips.md`](docs/chips.md). Open an issue or PR and link it there when you start one.
 
 ## Pull requests
 
@@ -63,3 +63,5 @@ Deferred, self-contained ideas are collected in [`docs/chips.md`](docs/chips.md)
 
 - A GitHub Pages deploy can time out in "updating_pages", and the next one then fails with "deployment in progress". This is a GitHub-side flake: re-run the failed job from the Actions tab.
 - The offline file has a target of 800 kB and fails the build above 1,100 kB; `npm run build:single` fails above that and on any external reference.
+- The `lighthouse` job (mobile budgets on Home, Play, a chart and a lesson) is non-blocking for now.
+- Every push to `main` refreshes the rolling `latest-build` prerelease with `pokey.html`, and tags matching `v*` publish a versioned release.

@@ -1,22 +1,22 @@
-# Weekly npm and GitHub Actions updates (I045). Playwright is pinned on purpose: a bump changes
-# the package, the overrides and the CI browser cache together, so it is
-# never automatic. See CONTRIBUTING.md, "Playwright version".
+# Monthly, small batches, no majors until the app is 1.0. Playwright is pinned on purpose: a bump
+# changes the package, the overrides and the CI browser cache together, so it is never automatic
+# (CONTRIBUTING.md, "Playwright version"). @types/node tracks .nvmrc.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: '/'
     schedule:
-      interval: weekly
+      interval: monthly
+    open-pull-requests-limit: 3
     groups:
-      dev-tooling:
-        patterns:
-          - 'eslint*'
-          - 'typescript-eslint'
-          - '@eslint/*'
-          - 'prettier'
-          - 'typescript'
-          - 'vitest'
+      npm:
+        patterns: ['*']
+        update-types: [minor, patch]
     ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
       - dependency-name: '@playwright/test'
       - dependency-name: 'playwright-core'
       # Ignored with the other Playwright packages: its version must match the same container.
@@ -24,8 +24,8 @@ updates:
   - package-ecosystem: github-actions
     directory: '/'
     schedule:
-      interval: weekly
+      interval: monthly
+    open-pull-requests-limit: 3
     groups:
       actions:
-        patterns:
-          - '*'
+        patterns: ['*']

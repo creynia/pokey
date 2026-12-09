@@ -32,8 +32,12 @@ const CACHE = PREFIX + __VERSION__;
 const urls = __PRECACHE__.map((p) => new URL(p, sw.location.href).href);
 const indexUrl = new URL('./index.html', sw.location.href).href;
 const scope = new URL('./', sw.location.href);
-// Static pages with no app screen of their own: offline, open the lesson that covers them.
-const OFFLINE_SCREEN: Record<string, string> = { 'house-edge/': 'learn/edge-vs-risk/' };
+
+/** The app route that shows the same thing as a static page ('charts/outs/' -> '#/practice/charts/outs'). */
+function appRoute(rel: string): string {
+  const r = rel.replace(/\/$/, '');
+  return '#/' + (r === 'charts' || r.startsWith('charts/') ? 'practice/' + r : r);
+}
 
 /** 'learn/welcome/' for a static page under the app root, else null. */
 function staticPath(url: URL): string | null {
@@ -80,14 +84,13 @@ sw.addEventListener('fetch', (event) => {
   if (url.origin !== new URL(sw.location.href).origin) return;
 
   // Static pages (learn/<id>/ etc.) always come from the network, never the app shell. Offline,
-  // a navigation goes to the same screen in the app instead (learn/<id>/ -> ./#/learn/<id>).
+  // a navigation goes to the same screen in the app instead (learn/<id>/ -> ./#/learn/<id>, charts/<id>/ -> ./#/practice/charts/<id>).
   const rel = staticPath(url);
   if (rel !== null) {
     event.respondWith(
       fetch(req).catch((err: unknown) => {
         if (req.mode === 'navigate' && rel.endsWith('/')) {
-          const target = OFFLINE_SCREEN[rel] ?? rel;
-          return Response.redirect(scope.href + '#/' + target.replace(/\/$/, ''), 302);
+          return Response.redirect(scope.href + appRoute(rel), 302);
         }
         throw err;
       }),

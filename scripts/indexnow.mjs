@@ -5,6 +5,11 @@ import { readFileSync } from 'node:fs';
 const KEY = 'a02c23620b24433ba3470d53547479ec';
 const file = process.argv[2] ?? 'dist/sitemap.xml';
 const urlList = [...readFileSync(file, 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+const placeholders = urlList.filter((u) => /\/(sample-|_sample)/.test(u));
+if (placeholders.length) {
+  console.error(`IndexNow: refusing to submit placeholder URLs:\n  ${placeholders.join('\n  ')}`);
+  process.exit(1);
+}
 if (urlList.length === 0) throw new Error(`no <loc> URLs in ${file}`);
 
 const res = await fetch('https://api.indexnow.org/indexnow', {
