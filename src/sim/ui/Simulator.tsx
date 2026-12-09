@@ -258,6 +258,12 @@ export function Simulator(props: SimulatorOwnProps) {
       />
     ) : null;
 
+  if (lines.length && ctl.notReady)
+    lines.push(
+      ctl.notReady === 1
+        ? 'Advice was not ready for one of your decisions, so it has no verdict.'
+        : `Advice was not ready for ${ctl.notReady} of your decisions, so they have no verdict.`,
+    );
   const summary = lines.length ? (
     <ul class="sim-summary" data-testid="hand-summary" aria-label="Hand result">
       {lines.map((l, i) => (

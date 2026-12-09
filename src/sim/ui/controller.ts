@@ -31,7 +31,7 @@ import type { SimHost } from './host';
 import { newSeed, freeConfig, parseTableSnapshot, stylesFor } from './persist';
 import type { TableSnapshot } from './persist';
 import { MIN_BUY_IN_BB } from '../engine/games';
-import { money, optionLabel, TIER_LABEL, bbText } from './text';
+import { money, optionLabel, TIER_LABEL, bbText, winnersText } from './text';
 import type { ToastItem } from './Toasts';
 import { BOT_DELAY_MS } from './animation';
 import type { Speed, SeatView, TableView } from './view';
@@ -123,6 +123,8 @@ export class TableController {
   bankroll: Cents;
   lastRecord: HandRecord | null = null;
   seatSheet: SeatIndex | null = null;
+  /** Hero decisions this hand that were made before the advice was ready. */
+  notReady = 0;
   private onChange: () => void = () => undefined;
   private timer: unknown = null;
   private adviceTimer: unknown = null;
@@ -334,13 +336,22 @@ export class TableController {
   view(): TableView {
     const h = this.hand;
     const seats = this.seatInfo();
-    if (h)
-      return tableViewFromHand(h, {
+    if (h) {
+      const v = tableViewFromHand(h, {
         hero: this.driver.hero,
         seats,
         actions: this.labels,
         revealAll: !!this.scene?.revealBots,
       });
+      const hl = this.step?.highlight?.filter((x) => x.startsWith('seat-'));
+      if (!hl?.length) return v;
+      return {
+        ...v,
+        seats: v.seats.map((st) =>
+          hl.includes(`seat-${st.seat}`) ? { ...st, highlighted: true } : st,
+        ),
+      };
+    }
     const views: SeatView[] = this.driver.config.seats.map((s) => ({
       seat: s.seat,
       name: s.name,
@@ -391,6 +402,9 @@ export class TableController {
   resultText(h: HandState): string {
     const r = h.result;
     if (!r) return 'Hand over';
+    const seatsNow = this.view().seats;
+    const who = winnersText(seatsNow);
+    if (who) return who;
     const net = r.net[this.driver.hero] ?? 0;
     if (net > 0) return `You win ${money(net)}`;
     if (net < 0) return `You lose ${money(-net)}`;
@@ -617,8 +631,12 @@ export class TableController {
     const d = this.driver;
     const o = this.adviceFor(option);
     const best = this.advice?.advice ? bestOption(this.advice.advice) : undefined;
-    const tier = this.adviceMode === 'never' ? undefined : o?.tier;
-    const regret = o && best ? Math.max(0, best.ev.value - o.ev.value) : (o?.regret.value ?? 0);
+    // A tap that committed before the estimate settled gets no verdict, now or later.
+    const ready = !!o && !o.provisional && !!this.advice?.advice?.done;
+    if (this.adviceMode !== 'never' && !ready && !this.advice?.error) this.notReady += 1;
+    const tier = this.adviceMode === 'never' || !ready ? undefined : o?.tier;
+    const regret =
+      ready && o ? (best ? Math.max(0, best.ev.value - o.ev.value) : o.regret.value) : 0;
     const advice = this.advice?.advice;
     const r = d.heroAct(
       { type: option.type, to: option.to },
@@ -634,7 +652,7 @@ export class TableController {
     this.advice = null;
     this.raiseTo = 0;
     this.apply(r.events);
-    if (this.adviceMode === 'after' && o && advice) {
+    if (this.adviceMode === 'after' && ready && o && advice) {
       const b = best ? optionLabel(best.option, undefined, true) : '';
       this.toast(
         `${optionLabel(option, undefined, true)}: ${TIER_LABEL[o.tier]}${
@@ -687,6 +705,7 @@ export class TableController {
     const d = this.driver;
     if (d.handInProgress) return;
     if (this.needsRebuy) return;
+    this.notReady = 0;
     this.reviewing = false;
     this.apply(d.nextHand());
     if (!this.tracked && this.free && !this.ephemeral) {
