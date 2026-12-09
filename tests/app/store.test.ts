@@ -108,6 +108,21 @@ describe('Store', () => {
     expect(mem.getItem('pokey:table:v1')).toBeNull();
     expect(mem.getItem('pokey:history:v1')).toBe('[]');
   });
+  it("discardTable credits the saved stack back to that game's bankroll, then drops the table", () => {
+    const mem = new MemoryStorage();
+    mem.setItem('pokey:table:v1', JSON.stringify({ v: 1, game: 'plo8', hero: 7_550 }));
+    mem.setItem('pokey:history:v1', '[]');
+    const s = new Store(mem, 0);
+    s.setPlay({ ...s.play, bankrollCents: { plo8: 80_000 } });
+    s.discardTable();
+    expect(s.play.bankrollCents.plo8).toBe(87_550);
+    expect(mem.getItem('pokey:table:v1')).toBeNull();
+    expect(mem.getItem('pokey:history:v1')).toBe('[]');
+    expect(load(mem).play.bankrollCents.plo8).toBe(87_550);
+    // nothing saved: nothing credited
+    s.discardTable();
+    expect(s.play.bankrollCents.plo8).toBe(87_550);
+  });
 });
 
 describe('recent charts and history export', () => {

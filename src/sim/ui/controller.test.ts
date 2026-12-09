@@ -74,11 +74,12 @@ function make(over: Partial<SimSettings> = {}, init: Partial<ControllerInit> = {
 }
 
 /** Plays the current hand: the hero calls or checks, folding to anything over a bet if `fold`. */
-function playHand(ctl: TableController, fold = false): void {
+function playHand(ctl: TableController, fold = false, shove = false): void {
   for (let i = 0; i < 200 && ctl.driver.handInProgress; i++) {
     if (ctl.driver.heroTurn) {
       const l = ctl.driver.legal()!;
-      ctl.act(l.canCheck ? 'check' : fold ? 'fold' : 'call');
+      if (shove && l.aggressive) ctl.act(l.aggressive.type, l.aggressive.maxTo);
+      else ctl.act(l.canCheck ? 'check' : fold ? 'fold' : 'call');
     } else ctl.pump();
   }
   expect(ctl.driver.handInProgress).toBe(false);
@@ -202,12 +203,19 @@ describe('TableController: chips', () => {
   });
 
   /** Plays `hands` hands with random top-ups, rebuys, resets and reloads; returns the first broken invariant. */
-  function conservation(seed: number, hands = 20): string | null {
+  function conservation(
+    seed: number,
+    hands = 20,
+  ): { fail: string | null; resets: number; rebuys: number; topUps: number } {
+    const count = { resets: 0, rebuys: 0, topUps: 0 };
     let r = seed * 2654435761 + 1;
     const rnd = () => (r = (r * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
     let s2 = seed + 1;
     const newSeed = () => (s2 = (s2 * 1664525 + 1013904223) >>> 0);
     const host = memoryHost({ ev: silentEv });
+    // About two buy-ins, so shoving hands bust the hero within a few hands
+    const START = 25000;
+    host.setBankroll('nlhe', START);
     const mk = () => {
       const c = new TableController({ settings: settings(), host, newSeed });
       c.subscribe(() => undefined);
@@ -215,37 +223,46 @@ describe('TableController: chips', () => {
       return c;
     };
     let ctl = mk();
+    let base = START;
     let netBase = 0; // a reset gives a fresh $1,000 and drops whatever dust was left on the table
     const check = (where: string): string | null => {
       const stats = host.stats('nlhe');
       const have = host.bankroll('nlhe') + ctl.driver.heroTotal;
-      const want = START_BANKROLL + stats.netCents - netBase;
+      const want = base + stats.netCents - netBase;
       return have === want ? null : `seed ${seed} ${where}: ${have} != ${want}`;
     };
     for (let h = 0; h < hands; h++) {
       if (ctl.needsRebuy) {
         if (ctl.busted) {
           ctl.resetBankroll();
+          count.resets++;
+          base = START_BANKROLL;
           netBase = host.stats('nlhe').netCents;
-        } else ctl.rebuy();
-      } else if (rnd() < 0.4) ctl.topUp();
+        } else {
+          ctl.rebuy();
+          count.rebuys++;
+        }
+      } else if (rnd() < 0.4 && ctl.canTopUp) {
+        ctl.topUp();
+        count.topUps++;
+      }
       let bad = check('after top-up/rebuy/reset');
-      if (bad) return bad;
+      if (bad) return { fail: bad, ...count };
       if (rnd() < 0.3) ctl = mk(); // between hands, right after a top-up or rebuy
       bad = check('after reload');
-      if (bad) return bad;
+      if (bad) return { fail: bad, ...count };
       ctl.next();
       if (!ctl.driver.handInProgress) continue;
       if (rnd() < 0.2) ctl = mk(); // mid-hand
-      playHand(ctl, rnd() < 0.5);
+      playHand(ctl, rnd() < 0.5, rnd() < 0.5);
       if (rnd() < 0.3) ctl = mk(); // hand finished, not yet dealt again
       bad = check('after hand');
-      if (bad) return bad;
+      if (bad) return { fail: bad, ...count };
     }
-    return null;
+    return { fail: null, ...count };
   }
 
-  it('a reset saves its new table: a reload afterwards keeps the buy-in (regression: seed 17)', () => {
+  it('a reset saves its new table: a reload afterwards keeps the buy-in (regression)', () => {
     const { ctl, host } = make();
     ctl.next();
     playHand(ctl);
@@ -257,11 +274,19 @@ describe('TableController: chips', () => {
 
   it('bankroll plus the hero stack follows the results exactly, over many seeds', () => {
     const bad: string[] = [];
+    const total = { resets: 0, rebuys: 0, topUps: 0 };
     for (let seed = 0; seed < 40; seed++) {
-      const f = conservation(seed);
-      if (f) bad.push(f);
+      const r = conservation(seed);
+      if (r.fail) bad.push(r.fail);
+      total.resets += r.resets;
+      total.rebuys += r.rebuys;
+      total.topUps += r.topUps;
     }
     expect(bad).toEqual([]);
+    // the property must provably exercise every chip path
+    expect(total.resets).toBeGreaterThan(0);
+    expect(total.rebuys).toBeGreaterThan(0);
+    expect(total.topUps).toBeGreaterThan(0);
   }, 60000);
 });
 

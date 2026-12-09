@@ -180,6 +180,26 @@ export class Store {
     this.commit({ ...this.data, play: next });
   }
 
+  /**
+   * Cashes the saved table's chips back into its game's bankroll, then drops it (the error screen's
+   * "reset the table"): clearing alone would lose the hero's stack.
+   */
+  discardTable() {
+    const t = this.readTable() as { game?: unknown; hero?: unknown } | null;
+    const game = t?.game as GameId | undefined;
+    const hero = t?.hero;
+    if (game && typeof hero === 'number' && Number.isFinite(hero) && hero > 0) {
+      const have = this.data.play.bankrollCents[game] ?? START_BANKROLL_CENTS;
+      // table first, then the bankroll: a crash in between can lose chips but never duplicate them
+      this.clearTable();
+      this.setPlay({
+        ...this.data.play,
+        bankrollCents: { ...this.data.play.bankrollCents, [game]: have + hero },
+      });
+    } else this.clearTable();
+    this.flush();
+  }
+
   /** Drops the table snapshot (the error screen's "reset the table"); everything else stays. */
   clearTable() {
     this.removeKey(TABLE_KEY);
