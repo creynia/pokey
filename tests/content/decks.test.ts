@@ -334,7 +334,7 @@ describe('hi-lo decks', () => {
         const [a, b] = card.prompt.hole!.map(cards) as [Card[], Card[]];
         const la = lowOf(a, board);
         const lb = lowOf(b, board);
-        const want = !la && !lb ? 'Nobody' : la && !lb ? 'Hand A' : !la ? 'Hand B' : cmpArr(la!, lb!) < 0 ? 'Hand A' : cmpArr(la!, lb!) > 0 ? 'Hand B' : 'A tie';
+        const want = !la && !lb ? 'Nobody' : la && !lb ? 'Hand A' : !la ? 'Hand B' : cmpArr(la, lb!) < 0 ? 'Hand A' : cmpArr(la, lb!) > 0 ? 'Hand B' : 'A tie';
         expect(choiceOf(card)).toBe(want);
       }
     }
