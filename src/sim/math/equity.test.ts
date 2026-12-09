@@ -7,12 +7,12 @@ import { computeEquity } from './equity';
 import { allHoldemCombos, holdemRangeOf, particlesOf } from './testkit';
 import type { EquityResult, Range } from './types';
 
-/** The full-preflop Omaha enumerations take about 3 minutes: run with SLOW_TESTS=1 (verified green). */
+/** The full-preflop Omaha enumerations take about 3 minutes: run with SLOW_TESTS=1 (verified green); the default suite keeps each test under about 2 s. */
 const SLOW = !!process.env.SLOW_TESTS;
 const BIG = { exactBudget: 1e12 };
 function hu(game: GameId, hero: string, villain: string, board = '', opts = BIG): EquityResult {
   const holeN = game === 'nlhe' ? 2 : game.startsWith('plo5') ? 5 : 4;
-  const opp: Range = holeN === 2 ? holdemRangeOf(villain) : particlesOf(holeN as 4 | 5, [villain]);
+  const opp: Range = holeN === 2 ? holdemRangeOf(villain) : particlesOf(holeN, [villain]);
   return computeEquity(
     { game, hero: parseCards(hero), board: parseCards(board), opponents: [opp], seed: 1 },
     opts,
@@ -25,8 +25,10 @@ const exactIs = (r: EquityResult, n: number, d: number) => {
 };
 
 describe("Hold'em exact pins (simulator 3.3, curriculum section 10)", () => {
-  it('preflop matchups, every board of C(48,5)', { timeout: 120000 }, () => {
+  it('preflop AA v KK, every board of C(48,5)', { timeout: 60000 }, () => {
     exactIs(hu('nlhe', 'As Ah', 'Kd Kc'), 29603, 36432);
+  });
+  it.skipIf(!SLOW)('preflop matchups, all pinned pairs', { timeout: 120000 }, () => {
     exactIs(hu('nlhe', 'As Ks', 'Qh Qd'), 197833, 428076);
     exactIs(hu('nlhe', 'As Kd', '2h 2c'), 201023, 428076);
     exactIs(hu('nlhe', 'Ks Kh', 'Ad Kc'), 299687, 428076);

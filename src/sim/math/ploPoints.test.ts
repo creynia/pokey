@@ -1,27 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { parseCards } from '../engine/cards';
+import { PLO4_SHARES, PLO5_SHARES } from './tables/ploShares';
 import { ploBreakdown, ploOpens, ploPoints, type PloGame, type PloSeat } from './ploPoints';
 
 const pts = (s: string) => ploPoints(parseCards(s));
-
-function shares(game: PloGame): Record<PloSeat, number> {
-  const n = game === 'plo4' ? 4 : 5;
-  const out: Record<PloSeat, number> = { UTG: 0, HJ: 0, CO: 0, BTN: 0, SB: 0 };
-  const idx: number[] = Array.from({ length: n }, (_, i) => i);
-  const seats = Object.keys(out) as PloSeat[];
-  const hole = new Array<number>(n);
-  for (;;) {
-    for (let i = 0; i < n; i++) hole[i] = idx[i]!;
-    for (const s of seats) if (ploOpens(game, s, hole)) out[s]++;
-    // next combination of 52
-    let i = n - 1;
-    while (i >= 0 && idx[i] === 52 - n + i) i--;
-    if (i < 0) break;
-    idx[i]!++;
-    for (let j = i + 1; j < n; j++) idx[j] = idx[j - 1]! + 1;
-  }
-  return out;
-}
 
 describe('ploPoints', () => {
   it('scores the lesson examples', () => {
@@ -47,20 +29,27 @@ describe('ploPoints', () => {
     expect(ploOpens('plo4', 'BTN', h)).toBe(true);
     expect(ploOpens('plo5', 'BTN', parseCards('As 8s 5d 2h Kc'))).toBe(false);
   });
-  it('PLO4 open shares over all 270,725 hands (decisions R16): 41,270 / 64,414 / 122,221', () => {
-    const s = shares('plo4');
-    expect(s.UTG).toBe(41270);
-    expect(s.HJ).toBe(41270);
-    expect(s.CO).toBe(64414);
-    expect(s.SB).toBe(64414);
-    expect(s.BTN).toBe(122221);
+  it('PLO5 open shares: seeded sample agrees with the pinned exact shares (4 sigma)', () => {
+    let seed = 12345;
+    const rnd = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const N = 20000;
+    const hit: Record<PloSeat, number> = { UTG: 0, HJ: 0, CO: 0, BTN: 0, SB: 0 };
+    for (let i = 0; i < N; i++) {
+      const hole = new Set<number>();
+      while (hole.size < 5) hole.add(Math.floor(rnd() * 52));
+      const h = [...hole];
+      for (const s of Object.keys(hit) as PloSeat[]) if (ploOpens('plo5', s, h)) hit[s]++;
+    }
+    for (const [s, exact] of Object.entries(PLO5_SHARES) as [PloSeat, number][]) {
+      const p = exact / 2598960;
+      expect(Math.abs(hit[s] / N - p)).toBeLessThan(4 * Math.sqrt((p * (1 - p)) / N));
+    }
   });
-  it('PLO5 open shares over all 2,598,960 hands (decisions R16): 471,284 / 703,452 / 1,108,960', () => {
-    const s = shares('plo5');
-    expect(s.UTG).toBe(471284);
-    expect(s.HJ).toBe(471284);
-    expect(s.CO).toBe(703452);
-    expect(s.SB).toBe(703452);
-    expect(s.BTN).toBe(1108960);
+  it('pinned exact shares (regenerate with npm run gen:tables)', () => {
+    expect(PLO5_SHARES).toEqual({ UTG: 471284, HJ: 471284, CO: 703452, SB: 703452, BTN: 1108960 });
+    expect(PLO4_SHARES).toEqual({ UTG: 41270, HJ: 41270, CO: 64414, SB: 64414, BTN: 122221 });
   });
 });

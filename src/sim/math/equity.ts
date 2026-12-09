@@ -2,7 +2,7 @@
 // and a standard error otherwise. Hero is always the first player; opponents are weighted ranges.
 // Hi-lo: `hi` + `lo` are the hero's expected pot share earned from each half (they sum to
 // `equity`); `scoop` is P(hero takes the whole pot); `lowPossible` is P(some live hand has a low).
-import { seedRng } from '../engine/rng';
+import { Prng } from './prng';
 import type { Job, Progress } from '../engine/job';
 import { frac } from './fraction';
 import { buildHoldings, pickIndex, type Holdings } from './holdings';
@@ -32,46 +32,6 @@ export interface EquityOptions {
 }
 const DEFAULT_MAX_MS = 1500;
 const DEFAULT_BUDGET = 4_000_000;
-
-class Prng {
-  private a: number;
-  private b: number;
-  private c: number;
-  private d: number;
-  constructor(seed: number) {
-    const s = seedRng(seed).s;
-    this.a = s[0];
-    this.b = s[1];
-    this.c = s[2];
-    this.d = s[3];
-  }
-  /** xoshiro128**, uniform u32. */
-  u32(): number {
-    const { a, b } = this;
-    const x = Math.imul(b, 5);
-    const r = Math.imul(((x << 7) | (x >>> 25)) >>> 0, 9) >>> 0;
-    const t = b << 9;
-    let c = this.c ^ a;
-    let d = this.d ^ b;
-    const nb = b ^ c;
-    const na = a ^ d;
-    c ^= t;
-    d = (d << 11) | (d >>> 21);
-    this.a = na >>> 0;
-    this.b = nb >>> 0;
-    this.c = c >>> 0;
-    this.d = d >>> 0;
-    return r;
-  }
-  /** Uniform in [0,1). */
-  next(): number {
-    return this.u32() / 4294967296;
-  }
-  below(n: number): number {
-    // n <= 52: modulo bias of 2^32 % n / 2^32 < 1.3e-8, negligible against MC error
-    return Math.floor(this.next() * n);
-  }
-}
 
 interface Acc {
   n: number;
@@ -615,3 +575,71 @@ export function computeEquity(req: EquityRequest, opts: EquityOptions = {}): Equ
 export const equityJob: Job<EquityRequest, EquityResult> = function* (req) {
   return yield* equityGen(req);
 };
+
+/**
+ * Heads-up only: each opponent holding's equity against the hero by `runs` random runouts of its
+ * own (stratified Monte Carlo; the advice's EV model uses it when exact enumeration is too big).
+ * `value` and `se` are indexed by range entry (combo index or particle index); entries that
+ * collide with known cards stay 0 with se 0.
+ */
+export function perHoldingMc(
+  req: EquityRequest,
+  runs: number,
+): { value: Float64Array; se: Float64Array } {
+  const p = prepare(req);
+  const { shape, hero, board, blocked, k } = p;
+  const opp = p.opps[0]!;
+  const { holeN, omaha, hiLo } = shape;
+  const rangeLen =
+    req.opponents[0]!.kind === 'holdem'
+      ? 1326
+      : (req.opponents[0] as { weights: Float64Array }).weights.length;
+  const value = new Float64Array(rangeLen);
+  const se = new Float64Array(rangeLen);
+  const rng = new Prng(req.seed ^ 0x9e3779b9);
+  const ctx = new BoardCtx(omaha);
+  const full = new Array<number>(5);
+  for (let i = 0; i < board.length; i++) full[i] = board[i]!;
+  const used = new Uint8Array(52);
+  const hi = new Int32Array(2);
+  const lo = new Int32Array(2).fill(NO_LOW);
+  const out: ShareOut = { eq: 0, hi: 0, lo: 0, scoop: 0, lowExists: 0 };
+  for (let h = 0; h < opp.n; h++) {
+    used.set(blocked);
+    for (let j = 0; j < holeN; j++) used[opp.cards[h * holeN + j]!] = 1;
+    let s = 0;
+    let s2 = 0;
+    for (let r = 0; r < runs; r++) {
+      const taken: number[] = [];
+      for (let j = 0; j < k; j++) {
+        let c = rng.below(52);
+        while (used[c]) c = rng.below(52);
+        used[c] = 1;
+        taken.push(c);
+        full[board.length + j] = c;
+      }
+      ctx.set(full);
+      if (omaha) {
+        hi[0] = omahaValue(ctx, hero, 0, holeN);
+        hi[1] = omahaValue(ctx, opp.cards, h * holeN, holeN);
+        if (hiLo) {
+          lo[0] = omahaLowValue(ctx, hero, 0, holeN);
+          lo[1] = omahaLowValue(ctx, opp.cards, h * holeN, holeN);
+        }
+      } else {
+        hi[0] = holdemValue(ctx, hero[0]!, hero[1]!);
+        hi[1] = holdemValue(ctx, opp.cards[h * 2]!, opp.cards[h * 2 + 1]!);
+      }
+      heroShare(hi, lo, 2, hiLo, out);
+      const x = out.eq / 120;
+      s += x;
+      s2 += x * x;
+      for (const c of taken) used[c] = 0;
+    }
+    const mean = s / runs;
+    const idx = opp.src[h]!;
+    value[idx] = mean;
+    se[idx] = Math.sqrt(Math.max(0, s2 / runs - mean * mean) / Math.max(1, runs - 1));
+  }
+  return { value, se };
+}
