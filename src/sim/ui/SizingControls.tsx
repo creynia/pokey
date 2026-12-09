@@ -3,15 +3,14 @@
 import { useId } from 'preact/hooks';
 import type { AggressiveOption, Cents } from '../engine/types';
 import { CHIP_UNIT } from '../engine/types';
-import { PRESET_LABEL, money } from './text';
-import { presetTargets, sliderStops } from './sizing';
-import type { PresetKey } from './sizing';
+import { PRESET_LABEL, PRESET_NAME, money } from './text';
+import { sliderStops } from './sizing';
+import type { PresetKey, PresetTarget } from './sizing';
 
 export interface SizingControlsProps {
   agg: AggressiveOption;
-  structure: 'no-limit' | 'pot-limit';
-  /** The amount to match now (0 when opening). */
-  currentBet: Cents;
+  /** Preset chips from the engine's `sizePresets(hand, seat)`; PL has no all-in chip because max is the pot. */
+  presets: readonly PresetTarget[];
   bb: Cents;
   value: Cents;
   onChange: (to: Cents) => void;
@@ -27,8 +26,7 @@ export interface SizingControlsProps {
 
 export function SizingControls({
   agg,
-  structure,
-  currentBet,
+  presets: allPresets,
   bb,
   value,
   onChange,
@@ -40,9 +38,7 @@ export function SizingControls({
   highlight,
 }: SizingControlsProps) {
   const id = useId();
-  const presets = presetTargets(structure, agg, currentBet, unit).filter(
-    (p) => !allowed || allowed.includes(p.key),
-  );
+  const presets = allPresets.filter((p) => !allowed || allowed.includes(p.preset));
   const stops = sliderStops(agg, bb, [value, ...presets.map((p) => p.to)], unit);
   let idx = stops.indexOf(value);
   if (idx < 0)
@@ -63,18 +59,20 @@ export function SizingControls({
       <div class="sim-presets" role="group" aria-label="Size presets">
         {presets.map((p) => (
           <button
-            key={p.key}
+            key={p.preset}
             type="button"
             class={`sim-chip${p.to === value ? ' is-selected' : ''}`}
             aria-pressed={p.to === value}
             disabled={disabled}
-            data-preset={p.key}
-            aria-label={`${p.key === 'all-in' ? 'All-in' : p.key === 'min' ? 'Minimum' : PRESET_LABEL[p.key] + (p.key === 'pot' ? '' : ' pot')}, ${money(p.to)}`}
+            data-preset={p.preset}
+            aria-label={`${PRESET_LABEL[p.preset]} ${money(p.to)}, ${PRESET_NAME[p.preset]}`}
             onClick={() => onChange(p.to)}
           >
-            <span class="sim-chip-label">{PRESET_LABEL[p.key]}</span>
+            <span class="sim-chip-label">{PRESET_LABEL[p.preset]}</span>
             <span class="sim-chip-sub">{money(p.to)}</span>
-            {evByPreset?.[p.key] ? <span class="sim-chip-ev">{evByPreset[p.key]}</span> : null}
+            {evByPreset?.[p.preset] ? (
+              <span class="sim-chip-ev">{evByPreset[p.preset]}</span>
+            ) : null}
           </button>
         ))}
       </div>

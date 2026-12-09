@@ -4,7 +4,9 @@ import type { ActionType, Cents, LegalActions, SeatIndex } from '../engine/types
 import type { DecisionTier, Estimate, OptionKey } from '../math/types';
 import type { SeatView } from './view';
 
-export const money = (c: Cents, sign = false): string => formatMoney(c, { sign });
+/** One minus style everywhere: U+2212 (formatMoney's ASCII hyphen is swapped). */
+export const money = (c: Cents, sign = false): string =>
+  formatMoney(c, { sign }).replace('-', '\u2212');
 
 /** Big blinds with one decimal, ASCII-safe sign: '+1.0 bb', '-2.5 bb'. */
 export function bbText(bb: number, sign = true): string {
@@ -12,11 +14,14 @@ export function bbText(bb: number, sign = true): string {
   const s = r < 0 ? '−' : sign && r > 0 ? '+' : '';
   return `${s}${Math.abs(r).toFixed(1)} bb`;
 }
-/** Estimate as bb with its error bar when simulated: '+1.0 bb ± 0.2'. */
+/** Estimate as bb; simulated ones carry their 95% range (two standard errors): '+1.0 bb ± 0.4'. */
 export function evText(e: Estimate): string {
   const base = bbText(e.value);
   return e.se > 0 ? `${base} ± ${(Math.round(e.se * 20) / 10).toFixed(1)}` : base;
 }
+/** Folding is worth exactly nothing by definition (simulator.md 3.5): no sign, no error bar. */
+export const evOptionText = (type: string, e: Estimate): string =>
+  type === 'fold' ? '0.0 bb' : evText(e);
 export const pct = (p: number, digits = 0): string => `${(p * 100).toFixed(digits)}%`;
 
 export const TIER_LABEL: Record<DecisionTier, string> = {
@@ -57,6 +62,15 @@ export const PRESET_LABEL = {
   pot: 'Pot',
   'all-in': 'All-in',
   custom: 'Custom',
+} as const;
+export const PRESET_NAME = {
+  min: 'minimum',
+  third: 'one third pot',
+  half: 'half pot',
+  'two-thirds': 'two thirds pot',
+  pot: 'pot',
+  'all-in': 'all-in',
+  custom: 'custom',
 } as const;
 const PRESET_WORDS = {
   min: 'min',
@@ -106,20 +120,36 @@ export function legalSummary(l: LegalActions): string {
   return parts.join(', ');
 }
 
-/** Accessible name of a seat plate (simulator.md 5.6). */
+/**
+ * Accessible name of a seat plate (simulator.md 5.6). It starts with the visible text in reading
+ * order (name or action, stack, style) so WCAG 2.5.3 label-in-name holds, then adds the rest.
+ */
 export function seatLabel(s: SeatView): string {
-  const bits = [`Seat ${s.seat + 1}`, s.name];
-  if (s.style) bits.push(s.style);
-  bits.push(money(s.stack));
+  const say = s.won ? (s.wonLabel ?? `Won ${money(s.won)}`) : (s.action ?? null);
+  // The visible words come first, space-separated, exactly as drawn (WCAG 2.5.3 label in name).
+  const shown = [say ?? s.name, s.status === 'all-in' && s.stack === 0 ? 'All-in' : money(s.stack)];
+  if (s.style) shown.push(s.style);
+  const bits = [shown.join(' ')];
+  if (say) bits.push(s.name);
+  bits.push(`seat ${s.seat + 1}`);
   if (s.button) bits.push('dealer button');
   if (s.status === 'folded') bits.push('folded');
   else if (s.status === 'all-in') bits.push('all in');
   else if (s.status === 'sitting-out') bits.push('sitting out');
-  if (s.action) bits.push(s.action);
   if (s.bet > 0) bits.push(`bet ${money(s.bet)}`);
-  if (s.won) bits.push(`won ${money(s.won)}`);
   if (s.acting) bits.push('to act');
+  if (s.handName) bits.push(s.handName);
   return bits.join(', ');
+}
+
+/** '7-5-3-2-A' from a packed LowValue (five nibbles, highest first, ace = 1). */
+export function lowText(v: number): string {
+  const out: string[] = [];
+  for (let shift = 16; shift >= 0; shift -= 4) {
+    const r = (v >> shift) & 0xf;
+    out.push(r === 1 ? 'A' : String(r));
+  }
+  return out.join('-');
 }
 
 export const seatIndexLabel = (i: SeatIndex): string => `Seat ${i + 1}`;

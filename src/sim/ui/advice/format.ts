@@ -8,7 +8,7 @@ import type {
   OptionAdvice,
   OptionKey,
 } from '../../math/types';
-import { bbText, evText, joinNames, money, optionLabel, pct, sameOption } from '../text';
+import { joinNames, money, optionLabel, pct, sameOption } from '../text';
 
 export interface AdviceOpponent {
   seat: SeatIndex;
@@ -30,6 +30,8 @@ export interface AdviceContext {
   opponents: readonly AdviceOpponent[];
   /** A check is free: folding then is always flagged. */
   canCheck?: boolean;
+  /** Heads-up: chips the opponent already has in front of them this street (for the EV formula). */
+  opponentCommitted?: Cents;
 }
 
 const num = (f: Fraction): number => Number(f.num) / Number(f.den);
@@ -123,51 +125,6 @@ export function findOption(a: Advice, o: OptionKey): OptionAdvice | undefined {
 export const bestOption = (a: Advice): OptionAdvice | undefined =>
   findOption(a, a.best) ?? [...a.options].sort((x, y) => y.ev.value - x.ev.value)[0];
 
-/** The better-alternative card text (simulator.md 3.7), or null for tiers best and close. */
-export function alternativeText(
-  a: Advice,
-  chosen: OptionAdvice,
-  ctx: AdviceContext,
-): { title: string; body: string } | null {
-  if (chosen.tier === 'best' || chosen.tier === 'close') return null;
-  const best = bestOption(a);
-  if (!best) return null;
-  const callAmt = ctx.toCall;
-  const bl = optionLabel(best.option, callAmt, true);
-  const gain = Math.max(0, best.ev.value - chosen.ev.value);
-  const need = a.potOdds ? pctFrac(a.potOdds.required, 0) : null;
-  const eq = pct(a.equity.equity.value);
-  const aggressive = (t: string) => t === 'bet' || t === 'raise';
-  if (chosen.option.type === 'fold' && ctx.canCheck) {
-    return {
-      title: 'Check instead: it is free.',
-      body: 'Folding when you can check costs you your share of the pot.',
-    };
-  }
-  if (aggressive(best.option.type) && aggressive(chosen.option.type)) {
-    return {
-      title: `${bl} instead of ${optionLabel(chosen.option, callAmt, true)}`,
-      body: `${evText(best.ev)} vs ${evText(chosen.ev)}: your action is right, the size isn't.`,
-    };
-  }
-  let body = `${bbText(gain, false)} better on average.`;
-  if (best.option.type === 'call' && need)
-    body = `Call is better by ${bbText(gain, false)}: you need ${need} and you have about ${eq}.`;
-  else if (best.option.type === 'fold' && need)
-    body = `Fold is better by ${bbText(gain, false)}: you need ${need} and have about ${eq}.`;
-  else if (best.option.type === 'check') body = `Check is better by ${bbText(gain, false)}.`;
-  else if (aggressive(best.option.type)) {
-    body = `${best.option.type === 'bet' ? 'Betting' : 'Raising'} is best, by ${bbText(gain, false)}.`;
-    const passive = a.options.find(
-      (o) =>
-        (o.option.type === 'call' || o.option.type === 'check') &&
-        (o.tier === 'close' || o.tier === 'best'),
-    );
-    if (passive) body += ` ${passive.option.type === 'call' ? 'Calling' : 'Checking'} is close.`;
-  }
-  return { title: `${bl} is better`, body };
-}
-
 /** A one-sentence verdict under the headline. */
 export const TIER_LINE: Record<DecisionTier, string> = {
   best: 'This is the best of your options on average.',
@@ -189,15 +146,19 @@ export function modelNote(o: OptionAdvice | undefined): string {
   return `${base} ${how}`;
 }
 
-/** 'EV ≈ 40% × 10 + 60% × (35% × 24 − 7)' with numbers in bb, or null when the option has no fold-equity data. */
+/**
+ * 'EV ≈ 40% × 24.5 + 60% × (35% × 84 − 35)' in bb, or null when the option has no fold-equity data
+ * or is a multiway rollout. The pot after a call is P + b' + c': b' = the hero's added chips,
+ * c' = what the opponent adds by calling (their call minus what they already have in).
+ */
 export function evFormula(o: OptionAdvice, ctx: AdviceContext): string | null {
   const f = o.foldEquity;
   if (!f || (o.option.type !== 'bet' && o.option.type !== 'raise') || o.option.to === undefined)
     return null;
+  if (o.model === 'rollout') return null;
   const bb = ctx.bb;
   const b = (o.option.to - ctx.heroCommitted) / bb;
+  const c = Math.max(0, o.option.to - (ctx.opponentCommitted ?? 0)) / bb;
   const pot = ctx.pot / bb;
-  const r1 = (x: number) => ratio1(x);
-  const potAfter = pot + 2 * b;
-  return `EV ≈ ${pct(f.allFold)} × ${r1(pot)} + ${pct(f.called)} × (${pct(f.equityWhenCalled)} × ${r1(potAfter)} − ${r1(b)})${f.raised > 0 ? ` (raises, ${pct(f.raised)}, are counted as calls)` : ''}`;
+  return `EV ≈ ${pct(f.allFold)} × ${ratio1(pot)} + ${pct(f.called + f.raised)} × (${pct(f.equityWhenCalled)} × ${ratio1(pot + b + c)} − ${ratio1(b)})`;
 }

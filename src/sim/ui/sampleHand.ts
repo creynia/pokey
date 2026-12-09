@@ -1,7 +1,22 @@
 // Real hands from the real engine for the gallery and the adapter tests: a six-seat table where
-// every bot calls or checks, except seat 4 which raises once preflop and bets the flop.
-import { STAKES, applyAction, createTable, legalActions, startHand } from '../engine';
-import type { Action, GameId, HandState, SeatIndex, TableConfig } from '../engine/types';
+// every bot calls or checks, except seat 4, which bets half the pot when it can.
+import {
+  STAKES,
+  applyAction,
+  createTable,
+  handRecordOf,
+  legalActions,
+  presetTo,
+  startHand,
+} from '../engine';
+import type {
+  Action,
+  GameId,
+  HandRecord,
+  HandState,
+  SeatIndex,
+  TableConfig,
+} from '../engine/types';
 import type { SeatInfo } from './fromEngine';
 
 export const SEAT_INFO: Record<SeatIndex, SeatInfo> = {
@@ -30,10 +45,28 @@ export function sampleConfig(game: GameId): TableConfig {
 
 export type Target = 'preflop' | 'flop' | 'turn' | 'river' | 'complete';
 
-/** Plays the table until it is the hero's turn on `target` (or the hand is complete). */
-export function sampleHand(game: GameId, target: Target, seed = 11): HandState {
+/**
+ * Plays the table until it is the hero's turn on `target` (or the hand is complete). With
+ * `facing`, seeds are tried until the hero faces a bet there (a real facing-a-raise spot).
+ */
+export function sampleHand(
+  game: GameId,
+  target: Target,
+  seed = 11,
+  facing = false,
+): { hand: HandState; seed: number } {
+  for (let s = seed; s < seed + 400; s++) {
+    const hand = play(game, target, s);
+    if (!facing || target === 'complete') return { hand, seed: s };
+    if (hand.phase === target && hand.round.toAct === 0 && legalActions(hand, 0).toCall > 0)
+      return { hand, seed: s };
+  }
+  throw new Error('no facing spot found');
+}
+
+function play(game: GameId, target: Target, seed: number): HandState {
   let hand = startHand(createTable(sampleConfig(game), seed)).table.hand!;
-  let raised = false;
+  let bet = false;
   for (let guard = 0; guard < 200; guard++) {
     if (hand.phase === 'complete') return hand;
     const seat = hand.round.toAct;
@@ -41,17 +74,20 @@ export function sampleHand(game: GameId, target: Target, seed = 11): HandState {
     if (seat === 0 && hand.phase === target) return hand;
     const l = legalActions(hand, seat);
     let a: Action;
-    if (!raised && seat === 4 && hand.phase === 'preflop' && l.aggressive) {
-      raised = true;
-      a = {
-        seat,
-        type: l.aggressive.type,
-        to: Math.min(l.aggressive.maxTo, hand.blindAmounts.bb * 3),
-      };
+    const to = seat === 4 && l.aggressive && !bet ? presetTo(hand, seat, 'half') : null;
+    if (to !== null && hand.phase !== 'preflop') {
+      bet = true;
+      a = { seat, type: l.aggressive!.type, to };
     } else if (l.canCheck) a = { seat, type: 'check' };
     else if (l.call > 0) a = { seat, type: 'call' };
     else a = { seat, type: 'fold' };
     hand = applyAction(hand, a).hand;
   }
   return hand;
+}
+
+/** The record of a played-out hand (hero checks and calls to the end), for replay frames. */
+export function sampleRecord(game: GameId, seed = 11): HandRecord {
+  const { hand } = sampleHand(game, 'complete', seed);
+  return handRecordOf(sampleConfig(game), seed, hand);
 }

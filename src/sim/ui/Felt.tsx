@@ -142,6 +142,23 @@ export function Felt({
         </g>
       ) : null}
 
+      {l.id === 'landscape' && hero && (hero.handName || hero.lowName) ? (
+        <text
+          class="sim-hero-felt-name"
+          text-anchor="end"
+          aria-hidden="true"
+          x={l.seats[0].x - 54}
+          y={l.seats[0].y - (hero.lowName ? 3 : -4)}
+        >
+          {hero.handName}
+          {hero.lowName ? (
+            <tspan x={l.seats[0].x - 54} dy="14">
+              {hero.lowName}
+            </tspan>
+          ) : null}
+        </text>
+      ) : null}
+
       {l.heroCards && hero?.cards?.length ? (
         <HeroCardsOnFelt
           cards={hero.cards}

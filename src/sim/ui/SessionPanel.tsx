@@ -17,6 +17,8 @@ export interface SessionPanelProps {
   bb: Cents;
   /** 100 bb. */
   buyIn: Cents;
+  /** What a reset restores (R12): the starting bankroll, 10 buy-ins by default. */
+  startBankroll?: Cents;
   stats: PlayStats;
   onRebuy?: () => void;
   onTopUp?: () => void;
@@ -30,6 +32,7 @@ export function SessionPanel({
   stack,
   bb,
   buyIn,
+  startBankroll = buyIn * 10,
   stats,
   onRebuy,
   onTopUp,
@@ -37,7 +40,8 @@ export function SessionPanel({
 }: SessionPanelProps) {
   const busted = isBusted(bankroll, stack, bb);
   const rebuy = Math.min(buyIn, bankroll);
-  const canRebuy = !busted && bankroll >= BUST_BANKROLL_BB * bb && stack < buyIn;
+  // Rebuy is for an empty stack (under one big blind); a short stack tops up instead.
+  const canRebuy = !busted && bankroll >= BUST_BANKROLL_BB * bb && stack < bb;
   const regretPer100 = stats.hands > 0 ? stats.regretCbb / stats.hands : 0;
   const tiers = Object.entries(VERDICT_TIER) as ['b' | 'c' | 's' | 'm' | 'x', DecisionTier][];
   return (
@@ -92,7 +96,7 @@ export function SessionPanel({
       {busted ? (
         <div class="sim-busted" role="alert" data-testid="busted">
           <strong>Busted.</strong> Your bankroll is below {BUST_BANKROLL_BB} big blinds. Reset it to{' '}
-          {money(buyIn)} and start over.
+          {money(startBankroll)} and start over.
           <button type="button" class="sim-btn sim-btn-primary" onClick={onResetBankroll}>
             Reset bankroll
           </button>
@@ -104,7 +108,7 @@ export function SessionPanel({
               Rebuy {money(rebuy)}
             </button>
           ) : null}
-          {stack > 0 && stack < buyIn && bankroll >= BUST_BANKROLL_BB * bb ? (
+          {stack >= bb && stack < buyIn && bankroll >= BUST_BANKROLL_BB * bb ? (
             <button type="button" class="sim-btn" onClick={onTopUp}>
               Top up to {money(buyIn)}
             </button>

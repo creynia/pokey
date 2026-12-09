@@ -33,6 +33,8 @@ export interface TableFrameProps {
   hero?: ComponentChildren;
   actions: ComponentChildren;
   sizing?: ComponentChildren;
+  /** Lesson step panel: above the felt in portrait (visible without scrolling), in the rail in landscape. */
+  steps?: ComponentChildren;
   /** Landscape rail extras: compact advice, step panel, toasts. */
   rail?: ComponentChildren;
   /** Overlays (the advice sheet, toasts). */
@@ -46,6 +48,7 @@ export function TableFrame({
   hero,
   actions,
   sizing,
+  steps,
   rail,
   children,
 }: TableFrameProps) {
@@ -57,14 +60,18 @@ export function TableFrame({
           {status}
           <div class="sim-rail-actions">{actions}</div>
           {sizing}
-          <div class="sim-rail-body">{rail}</div>
+          <div class="sim-rail-body">
+            {steps}
+            {rail}
+          </div>
           {children}
         </aside>
       </div>
     );
   return (
-    <div class="sim-table sim-table-portrait" data-layout="portrait">
+    <div class={`sim-table sim-table-portrait${steps ? ' has-steps' : ''}`} data-layout="portrait">
       {status}
+      {steps}
       <div class="sim-table-felt">{felt}</div>
       {hero}
       {actions}

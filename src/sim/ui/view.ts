@@ -28,8 +28,12 @@ export interface SeatView {
   action?: string;
   /** Pot share won at this hand's end. */
   won?: Cents;
-  /** 'Two pair, kings and sevens' after a showdown. */
+  /** The seat's current best hand, 'Two pair, kings and sevens' (hero: on every street; others: at showdown). */
   handName?: string;
+  /** Hi-lo games: the current best low, 'Low: 7-5-3-2-A'. */
+  lowName?: string;
+  /** 'Won $9 (high)', 'Won $4 (low)', 'Won $13 (both)'. */
+  wonLabel?: string;
 }
 
 export interface TableView {

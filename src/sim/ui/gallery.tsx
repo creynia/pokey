@@ -1,13 +1,17 @@
 // Dev-only gallery of the table UI. `npm run dev`, open /src/sim/ui/gallery.html
-//   ?scene=table|facing|advice|blunder|showdown|history|replay|session|steps  &game=nlhe|plo4|plo5|plo8|plo5-8
-//   &view=portrait|landscape  &theme=dark|light  &four=1  &long=1  &speed=normal|fast|instant
-// Tables come from the REAL engine (sampleHand); only the advice numbers are fixtures until the math lands.
+//   ?scene=table|facing|advice|blunder|showdown|steps|history|replay|session|busted
+//   &game=nlhe|plo4|plo5|plo8|plo5-8  &view=portrait|landscape  &theme=dark|light  &four=1
+//   &speed=normal|fast|instant  &seed=11  &why=1  &tiers=1
+// Everything is real: hands come from the engine, advice from the math module's advice job
+// (run in-thread), replay frames from replaySteps. Only the lifetime stats are a fixture.
 import { render } from 'preact';
-import { useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { ActionBar, HandEndBar } from './ActionBar';
+import type { ActionSlot } from './ActionBar';
 import { AdviceSheet } from './AdviceSheet';
 import { Felt } from './Felt';
 import { HandHistory } from './HandHistory';
+import type { HistoryEntry } from './HandHistory';
 import { HeroHand } from './HeroHand';
 import { ReplayView } from './ReplayView';
 import { SessionPanel } from './SessionPanel';
@@ -16,12 +20,14 @@ import { StatusBar } from './StatusBar';
 import { StepPanel } from './StepPanel';
 import { TableFrame, useLayout } from './TableFrame';
 import { Toasts } from './Toasts';
-import { ADVICE_CTX, STATS, adviceFixture, historyFixture, replayFixture } from './fixtures';
-import { tableViewFromHand } from './fromEngine';
-import { SEAT_INFO, sampleHand } from './sampleHand';
-import type { GameId } from '../engine/types';
-import type { OptionKey } from '../math/types';
-import { GAMES, legalActions, totalPot } from '../engine';
+import { STATS } from './fixtures';
+import { replayFramesFromRecord, tableViewFromHand } from './fromEngine';
+import { SEAT_INFO, sampleHand, sampleRecord } from './sampleHand';
+import { adviceRequestFor } from './adviceRequest';
+import { cardCode, handRecordId, legalActions, sizePresets, totalPot } from '../engine';
+import type { GameId, SeatIndex } from '../engine/types';
+import type { Advice, OptionKey } from '../math/types';
+import { createEvClient } from '../worker';
 
 const q = new URLSearchParams(location.search);
 if (q.get('theme')) document.documentElement.dataset.theme = q.get('theme')!;
@@ -30,37 +36,109 @@ const game = (q.get('game') ?? 'nlhe') as GameId;
 const fourColor = q.get('four') === '1';
 const speed = (q.get('speed') ?? 'instant') as 'normal' | 'fast' | 'instant';
 const viewPref = (q.get('view') as 'portrait' | 'landscape' | null) ?? 'auto';
+const client = createEvClient({ mode: 'inthread' });
+const STYLE_IDS: Partial<Record<SeatIndex, string>> = {
+  1: 'rock',
+  2: 'tag',
+  3: 'maniac',
+  4: 'station',
+  5: 'lag',
+};
 
 function Table({ sheet }: { sheet?: 'advice' | 'blunder' }) {
   const layout = useLayout(viewPref);
   const showdown = scene === 'showdown';
-  const hand = sampleHand(game, showdown ? 'complete' : 'flop', Number(q.get('seed') ?? 11));
-  const view = tableViewFromHand(hand, {
-    hero: 0,
-    seats: SEAT_INFO,
-    actions: { 4: 'Raise to $3' },
-  });
-  const legal = showdown || hand.round.toAct !== 0 ? null : legalActions(hand, 0);
+  const facing = scene !== 'table' && !showdown && scene !== 'steps';
+  const { hand, seed } = useMemo(
+    () => sampleHand(game, showdown ? 'complete' : 'flop', Number(q.get('seed') ?? 11), facing),
+    [],
+  );
+  const view = tableViewFromHand(hand, { hero: 0, seats: SEAT_INFO });
+  const heroTurn = !showdown && hand.round.toAct === 0;
+  const legal = heroTurn ? legalActions(hand, 0) : null;
   const agg = legal?.aggressive ?? null;
-  const structure = GAMES[game].structure;
   const [to, setTo] = useState(agg?.minTo ?? 0);
-  const [sel, setSel] = useState<OptionKey>({ type: 'call' });
+  const [advice, setAdvice] = useState<Advice | null>(null);
+  const [sel, setSel] = useState<OptionKey | null>(null);
+  useEffect(() => {
+    if (!heroTurn) return;
+    const ac = new AbortController();
+    void client
+      .run('advice', adviceRequestFor(hand, 0, STYLE_IDS, seed), {
+        signal: ac.signal,
+        onProgress: (_p, partial) => partial && setAdvice(partial as Advice),
+      })
+      .then(setAdvice)
+      .catch(() => undefined);
+    return () => ac.abort();
+  }, []);
+  const worst = [...(advice?.options ?? [])].sort((a, b) => a.ev.value - b.ev.value)[0]?.option;
+  const selected: OptionKey =
+    sel ??
+    (sheet === 'blunder'
+      ? (worst ?? { type: 'fold' })
+      : (advice?.best ?? { type: legal?.canCheck ? 'check' : 'call' }));
   const hero = view.seats.find((s) => s.hero)!;
-  const advice = adviceFixture({}, sheet === 'blunder' ? 'blunder' : 'best');
-  const ctx = { ...ADVICE_CTX, game, pot: totalPot(hand.players), toCall: legal?.toCall ?? 0 };
+  const opponents = view.seats
+    .filter((s) => !s.hero && s.status !== 'folded')
+    .map((s) => ({ seat: s.seat, name: s.name, style: s.style }));
+  const hp = hand.players.find((p) => p.seat === 0)!;
+  const ctx = {
+    game,
+    bb: hand.blindAmounts.bb,
+    pot: totalPot(hand.players),
+    toCall: legal?.toCall ?? 0,
+    heroCommitted: hp.committedStreet,
+    opponents,
+    canCheck: legal?.canCheck,
+    opponentCommitted: Math.max(
+      ...hand.players.filter((p) => p.seat !== 0).map((p) => p.committedStreet),
+    ),
+  };
   const rail = layout === 'landscape' ? 'rail' : 'bar';
-  const sizing = agg ? (
-    <SizingControls
-      agg={agg}
-      structure={structure}
-      currentBet={hand.round.currentBet}
-      bb={hand.blindAmounts.bb}
-      value={to}
-      onChange={setTo}
-      layout={rail}
-      unit={hand.chipUnit}
-    />
-  ) : null;
+  const tiers: Partial<Record<ActionSlot, Advice['options'][number]['tier']>> = {};
+  if (q.get('tiers') && advice) {
+    for (const o of advice.options) {
+      const slot: ActionSlot =
+        o.option.type === 'fold'
+          ? 'fold'
+          : o.option.type === 'bet' || o.option.type === 'raise'
+            ? 'aggressive'
+            : 'passive';
+      if (!tiers[slot]) tiers[slot] = o.tier;
+    }
+  }
+  const sizing =
+    agg && legal ? (
+      <SizingControls
+        agg={agg}
+        presets={sizePresets(hand, 0)}
+        bb={hand.blindAmounts.bb}
+        value={to}
+        onChange={setTo}
+        layout={rail}
+        unit={hand.chipUnit}
+      />
+    ) : null;
+  const holeText = (hero.cards ?? []).map(cardCode).join(' ');
+  const steps =
+    scene === 'steps' ? (
+      <StepPanel
+        text={
+          'The pot is **$' +
+          (totalPot(hand.players) / 100).toFixed(2) +
+          '**. You hold {{' +
+          holeText +
+          '}}.'
+        }
+        index={2}
+        total={5}
+        hint="Count your outs."
+        done
+        onNext={() => undefined}
+      />
+    ) : null;
+  const won = view.seats.find((s) => s.won)?.wonLabel;
   return (
     <TableFrame
       layout={layout}
@@ -69,7 +147,7 @@ function Table({ sheet }: { sheet?: 'advice' | 'blunder' }) {
           game={game}
           handNo={hand.handNo}
           street={hand.phase}
-          text={showdown ? 'Hand over' : 'Your turn'}
+          text={showdown ? (won ?? 'Hand over') : heroTurn ? 'Your turn' : 'Waiting'}
           stakes="$0.50 / $1"
         />
       }
@@ -87,7 +165,7 @@ function Table({ sheet }: { sheet?: 'advice' | 'blunder' }) {
           cards={hero.cards ?? []}
           plays={hero.plays}
           handName={hero.handName}
-          lowName={GAMES[game].hiLo ? 'Low: 7-5-3-2-A' : undefined}
+          lowName={hero.lowName}
           fourColor={fourColor}
           speed={speed}
           compact
@@ -97,36 +175,25 @@ function Table({ sheet }: { sheet?: 'advice' | 'blunder' }) {
         showdown ? (
           <HandEndBar layout={rail} canReview canTopUp onNext={() => undefined} />
         ) : (
-          <ActionBar
-            legal={legal}
-            raiseTo={to}
-            layout={rail}
-            tiers={
-              q.get('tiers') ? { fold: 'small', passive: 'best', aggressive: 'close' } : undefined
-            }
-          />
+          <ActionBar legal={legal} raiseTo={to} layout={rail} tiers={tiers} />
         )
       }
       sizing={sizing}
+      steps={layout === 'portrait' ? steps : null}
       rail={
-        scene === 'steps' ? (
-          <StepPanel
-            text="Pot is **$14.50**. You hold {{Ah Kd}}."
-            index={2}
-            total={5}
-            hint="Count your outs."
-            math="9 outs x 4 = 36%"
-            done
-            onNext={() => undefined}
-          />
-        ) : null
+        <>
+          {layout === 'landscape' ? steps : null}
+          {showdown && layout === 'landscape' && won ? (
+            <Toasts inline items={[{ id: '1', text: won, tone: 'win' }]} />
+          ) : null}
+        </>
       }
     >
       {sheet ? (
         <AdviceSheet
           advice={advice}
           context={ctx}
-          selected={sheet === 'blunder' ? { type: 'fold' } : sel}
+          selected={selected}
           onSelect={setSel}
           onConfirm={() => undefined}
           onCancel={() => undefined}
@@ -134,21 +201,38 @@ function Table({ sheet }: { sheet?: 'advice' | 'blunder' }) {
           whyOpen={q.get('why') === '1'}
         />
       ) : null}
-      {showdown ? <Toasts items={[{ id: '1', text: 'Hand over.', tone: 'win' }]} /> : null}
     </TableFrame>
   );
 }
 
 function Panels() {
-  const [i, setI] = useState(2);
+  const [i, setI] = useState(-1);
+  const games: GameId[] = ['nlhe', 'plo4', 'plo5', 'plo8', 'plo5-8'];
+  const entries: HistoryEntry[] = useMemo(
+    () =>
+      games.map((g, k) => {
+        const { hand, seed } = sampleHand(g, 'complete', 20 + k);
+        const hole = hand.players.find((p) => p.seat === 0)!.hole;
+        return {
+          id: handRecordId(seed, hand.handNo),
+          handNo: 10 - k,
+          game: g,
+          hole,
+          net: hand.result?.net[0] ?? 0,
+          worst: (['best', 'costly', undefined, 'close', 'blunder'] as const)[k],
+        };
+      }),
+    [],
+  );
+  const frames = useMemo(
+    () => replayFramesFromRecord(sampleRecord(game, 11), { hero: 0, seats: SEAT_INFO }),
+    [],
+  );
+  const idx = i < 0 ? frames.length - 1 : i;
   return (
     <main style="padding:8px;display:flex;flex-direction:column;gap:16px">
       {scene === 'history' ? (
-        <HandHistory
-          entries={historyFixture()}
-          fourColor={fourColor}
-          onExportAll={() => undefined}
-        />
+        <HandHistory entries={entries} fourColor={fourColor} onExportAll={() => undefined} />
       ) : null}
       {scene === 'session' ? (
         <SessionPanel
@@ -157,7 +241,6 @@ function Panels() {
           bb={100}
           buyIn={10000}
           stats={STATS}
-          onRebuy={() => undefined}
           onTopUp={() => undefined}
         />
       ) : null}
@@ -173,12 +256,11 @@ function Panels() {
       ) : null}
       {scene === 'replay' ? (
         <ReplayView
-          title="Hand #10"
-          frames={replayFixture()}
-          index={i}
+          title="Hand #1"
+          frames={frames}
+          index={idx}
           onIndex={setI}
           fourColor={fourColor}
-          onWhatIf={() => undefined}
           onCopy={() => undefined}
         />
       ) : null}

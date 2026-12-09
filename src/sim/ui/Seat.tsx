@@ -29,7 +29,7 @@ export function Seat({ seat: s, layout, fourColor, timing, onSelect }: SeatProps
   const n = s.holeCount;
   const where = layout.reveal[s.seat];
   const showFaces = !s.hero || layout.id === 'landscape' ? faces : null; // the hero's own row is drawn by HeroHand/Felt
-  const say = s.won ? `Won ${money(s.won)}` : s.action ? s.action.replace(' to ', ' ') : null;
+  const say = s.won ? (s.wonLabel ?? `Won ${money(s.won)}`) : (s.action ?? null);
   const playsSet = s.plays ? new Set(s.plays) : null;
 
   const cards: preact.JSX.Element[] = [];
@@ -85,7 +85,10 @@ export function Seat({ seat: s, layout, fourColor, timing, onSelect }: SeatProps
   const interactive = !!onSelect;
   const body = (
     <>
-      {cards}
+      {interactive ? (
+        // A tap target of at least 44 CSS px even when the felt is scaled down to 0.75.
+        <rect x={left} y={top - 8} width={w} height={h + 16} fill="transparent" />
+      ) : null}
       <rect
         x={left}
         y={top}
@@ -99,12 +102,13 @@ export function Seat({ seat: s, layout, fourColor, timing, onSelect }: SeatProps
         y={top + 16}
         text-anchor="middle"
         class={`sim-plate-name${say ? ' is-say' : ''}`}
+        {...(say && say.length > 13 ? { textLength: w - 8, lengthAdjust: 'spacingAndGlyphs' } : {})}
       >
-        {clip(say ?? s.name, 14)}
-      </text>
+        {clip(say ?? s.name, 16)}
+      </text>{' '}
       <text x={c.x} y={top + 35} text-anchor="middle" class="sim-plate-stack">
         {s.status === 'all-in' && s.stack === 0 ? 'All-in' : money(s.stack)}
-      </text>
+      </text>{' '}
       {s.style ? (
         <g aria-hidden="true">
           <rect
@@ -122,26 +126,30 @@ export function Seat({ seat: s, layout, fourColor, timing, onSelect }: SeatProps
       ) : null}
     </>
   );
+  // The cards sit beside the plate, not inside the labelled control: their glyph text is not part
+  // of the button's visible text (WCAG 2.5.3).
   return (
-    <g
-      class={`sim-seat sim-seat-${s.seat}${interactive ? ' sim-hit' : ''}`}
-      data-seat={s.seat}
-      {...(interactive
-        ? {
-            role: 'button',
-            tabIndex: 0,
-            onClick: () => onSelect?.(s),
-            onKeyDown: (e: KeyboardEvent) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                onSelect?.(s);
-              }
-            },
-          }
-        : { role: 'group' })}
-      aria-label={seatLabel(s)}
-    >
-      {body}
+    <g class={`sim-seat sim-seat-${s.seat}`} data-seat={s.seat}>
+      {cards}
+      <g
+        class={interactive ? 'sim-hit' : undefined}
+        {...(interactive
+          ? {
+              role: 'button',
+              tabIndex: 0,
+              onClick: () => onSelect?.(s),
+              onKeyDown: (e: KeyboardEvent) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onSelect?.(s);
+                }
+              },
+            }
+          : { role: 'group' })}
+        aria-label={seatLabel(s)}
+      >
+        {body}
+      </g>
     </g>
   );
 }
