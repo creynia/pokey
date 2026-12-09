@@ -6,6 +6,7 @@ import type { ChartCell, ChartData, ChartDef, Exactness } from '../../sim/charts
 import type { GameId } from '../../sim/engine/types';
 import { GAMES } from '../../sim/engine/games';
 import { InlineText } from './Cards';
+import { ChartLoadFailed } from './ChartLoadFailed';
 import { CHARTS_WITH_TOOLS } from './chartToolIds';
 
 /** Charts that are models (stated assumptions), not counts or simulations. */
@@ -162,18 +163,31 @@ function LazyTool({ id, game }: { id: string; game: GameId }) {
 export function ChartView(props: ChartViewProps) {
   // undefined: still loading; null: no such chart
   const [def, setDef] = useState<ChartDef | null | undefined>(undefined);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const id = props.chart.id;
   useEffect(() => {
     let live = true;
     setDef(undefined);
-    void loadChartDef(id).then((d) => live && setDef(d ?? null));
+    setFailed(false);
+    loadChartDef(id).then(
+      (d) => live && setDef(d ?? null),
+      () => live && setFailed(true),
+    );
     return () => {
       live = false;
     };
-  }, [id]);
+  }, [id, attempt]);
+  if (failed) return <ChartLoadFailed id={id} onRetry={() => setAttempt((n) => n + 1)} />;
   if (def === undefined)
     return (
-      <div class="chart-view" data-testid="chart-view" data-chart={id} aria-busy="true">
+      <div
+        class="chart-view"
+        data-testid="chart-view"
+        data-chart={id}
+        aria-busy="true"
+        style={{ minHeight: '14rem' }}
+      >
         <p class="muted">Loading chart…</p>
       </div>
     );

@@ -61,3 +61,33 @@ test('tap targets on the chart controls are at least 44px', async ({ page }) => 
     expect(b!.height).toBeGreaterThanOrEqual(43.5);
   }
 });
+
+test.describe('a failed chart chunk', () => {
+  test.use({ serviceWorkers: 'block' });
+  for (const [label, pattern, path] of [
+    [
+      'definitions',
+      /\/assets\/(sim-)?(outs|pot|ranges)-[^/]*\.js$/,
+      '/practice/charts/outs-odds-nlhe',
+    ],
+    ['view', /\/assets\/(sim-)?ChartView-[^/]*\.js$/, '/practice/charts/outs-odds-nlhe'],
+  ] as const) {
+    test(`${label}: shows a retry, and Retry renders the chart once the network is back`, async ({
+      page,
+    }) => {
+      let blocked = true;
+      await page.route(pattern, (route) => (blocked ? route.abort('failed') : route.continue()));
+      await page.goto(`/#${path}`);
+      const failed = page.getByTestId('chart-failed');
+      await expect(failed).toBeVisible();
+      await expect(failed).toContainText("Couldn't load this page");
+      const retry = failed.getByRole('button', { name: 'Retry' });
+      const box = await retry.boundingBox();
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+      blocked = false;
+      await retry.click();
+      await expect(page.getByTestId('chart-failed')).toHaveCount(0);
+      await expect(page.locator('.chart-scroll table')).toBeVisible();
+    });
+  }
+});

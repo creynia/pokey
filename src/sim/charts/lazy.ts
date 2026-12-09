@@ -89,5 +89,7 @@ export function loadChartDef(id: string): Promise<ChartDef | undefined> {
     ? LOADERS[mod]!().then((defs) => defs.find((d) => d.id === id))
     : Promise.resolve(undefined);
   cache.set(id, p);
+  // A failed fetch must not stick: drop it so the next call (Retry) tries the network again.
+  p.catch(() => cache.delete(id));
   return p;
 }

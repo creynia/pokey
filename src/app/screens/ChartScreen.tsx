@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { CHART_META } from '../../sim/charts/meta';
 import { CHART_INDEX } from '../../sim/charts/lazy';
 import type { GameId } from '../../sim/engine/types';
+import { ChartLoadFailed } from '../components/ChartLoadFailed';
 import { Html } from '../components/Html';
 import { Link } from '../components/Link';
 import { PracticeTabs } from '../components/PracticeTabs';
@@ -17,13 +18,23 @@ export function ChartScreen({ id, query }: { id: string; query: URLSearchParams 
   // The lesson copy (title, how to read, links) is not needed for the first paint: fetch it once
   // the chart page has painted, so the content chunk stays off the critical path to LCP.
   const [painted, setPainted] = useState(false);
+  const [viewFailed, setViewFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [View, setView] = useState<typeof import('../components/ChartView').ChartView | null>(null);
   useEffect(() => {
     const raf = requestAnimationFrame(() => requestAnimationFrame(() => setPainted(true)));
     // the chart itself loads after the page frame is up, so the heading and summary paint first
-    void import('../components/ChartView').then((m) => setView(() => m.ChartView));
-    return () => cancelAnimationFrame(raf);
-  }, []);
+    let live = true;
+    setViewFailed(false);
+    import('../components/ChartView').then(
+      (m) => live && setView(() => m.ChartView),
+      () => live && setViewFailed(true),
+    );
+    return () => {
+      live = false;
+      cancelAnimationFrame(raf);
+    };
+  }, [attempt]);
   const content = useRouteContent(useProvidedContent(), painted);
   const def = CHART_INDEX.find((c) => c.id === id);
   const store = useStore();
@@ -71,6 +82,8 @@ export function ChartScreen({ id, query }: { id: string; query: URLSearchParams 
           onChange={onChange}
           tools
         />
+      ) : viewFailed ? (
+        <ChartLoadFailed id={id} onRetry={() => setAttempt((n) => n + 1)} />
       ) : (
         <div
           class="chart-view"
