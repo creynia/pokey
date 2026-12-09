@@ -1,9 +1,15 @@
 import { useEffect } from 'preact/hooks';
+import { dueCountFromState, localDay } from '../../sim/flash';
 import { useStore } from '../context';
 
-/** `#/practice` goes to the last Practice sub-tab (default: Charts until cards can be due). */
+/**
+ * `#/practice` goes to the sub-tab used last. With no history it opens Flashcards when cards are
+ * due (the Leitner review is the thing that expires), else Charts.
+ */
 export function Practice() {
-  const tab = useStore().settings.practiceTab ?? 'charts';
+  const store = useStore();
+  const last = store.settings.practiceTab;
+  const tab = last ?? (dueCountFromState(store.flash, localDay()).due > 0 ? 'cards' : 'charts');
   useEffect(() => {
     location.replace(`#/practice/${tab}`);
   }, [tab]);

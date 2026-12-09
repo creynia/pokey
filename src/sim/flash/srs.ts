@@ -200,11 +200,7 @@ export interface DeckProgress {
   fresh: number;
 }
 
-export function deckProgress(
-  state: FlashState,
-  src: DeckSource,
-  today: number,
-): DeckProgress {
+export function deckProgress(state: FlashState, src: DeckSource, today: number): DeckProgress {
   const deck = state.decks[src.id] ?? emptyDeckState();
   const codes = src.codes();
   const known = new Set(codes);
@@ -249,4 +245,20 @@ export function dueToday(
 export function staticSource(id: DeckId, cards: readonly FlashCard[]): DeckSource {
   const codes = cards.map((c) => c.code);
   return { id, codes: () => codes };
+}
+
+/**
+ * Registry-free due count for Home and the Practice redirect: items already scheduled and due,
+ * across included decks. (New cards need the deck registry; `dueToday` adds them.)
+ */
+export function dueCountFromState(
+  state: FlashState,
+  today: number,
+): { due: number; streak: number } {
+  let due = 0;
+  for (const deck of Object.values(state.decks)) {
+    if (!deck.include) continue;
+    for (const item of Object.values(deck.items)) if (item.due <= today) due++;
+  }
+  return { due, streak: streakNow(state, today) };
 }
