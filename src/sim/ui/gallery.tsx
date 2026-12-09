@@ -53,7 +53,16 @@ function Table({ sheet }: { sheet?: 'advice' | 'blunder' }) {
     () => sampleHand(game, showdown ? 'complete' : 'flop', Number(q.get('seed') ?? 11), facing),
     [],
   );
-  const view = tableViewFromHand(hand, { hero: 0, seats: SEAT_INFO });
+  const view0 = tableViewFromHand(hand, { hero: 0, seats: SEAT_INFO });
+  const hlSeat = q.get('hl');
+  const view = hlSeat
+    ? {
+        ...view0,
+        seats: view0.seats.map((s) =>
+          String(s.seat) === hlSeat ? { ...s, highlighted: true } : s,
+        ),
+      }
+    : view0;
   const heroTurn = !showdown && hand.round.toAct === 0;
   const legal = heroTurn ? legalActions(hand, 0) : null;
   const agg = legal?.aggressive ?? null;

@@ -138,6 +138,7 @@ export function seatLabel(s: SeatView): string {
   else if (s.status === 'sitting-out') bits.push('sitting out');
   if (s.bet > 0) bits.push(`bet ${money(s.bet)}`);
   if (s.acting) bits.push('to act');
+  if (s.highlighted) bits.push('highlighted');
   if (s.handName) bits.push(s.handName);
   return bits.join(', ');
 }

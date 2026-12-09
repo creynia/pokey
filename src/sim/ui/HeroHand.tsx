@@ -67,12 +67,12 @@ export function HeroHand({
       </p>
       <svg
         class="sim-hero-cards"
-        viewBox={`0 0 ${total} ${h}`}
-        width={total}
-        height={h}
+        viewBox={`-2 -2 ${total + 4} ${h + 4}`}
+        width={total + 4}
+        height={h + 4}
         role="group"
         aria-label="Your cards"
-        style={`max-width:100%;aspect-ratio:${total}/${h}`}
+        style={`max-width:100%;aspect-ratio:${total + 4}/${h + 4}`}
       >
         {cards.map((cd, i) => (
           <Card

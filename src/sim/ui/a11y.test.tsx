@@ -42,6 +42,18 @@ describe('axe over the real states', () => {
       }
     }
   }, 60000);
+  it('a highlighted seat is announced and has a non-colour outline', async () => {
+    const v = view('plo5', 'flop');
+    const seats = v.seats.map((s) => (s.seat === 2 ? { ...s, highlighted: true } : s));
+    const { container } = render(
+      <Felt view={{ ...v, seats }} layout="portrait" onSeat={() => undefined} />,
+    );
+    expect(container.querySelectorAll('.sim-seat-highlight rect')).toHaveLength(2);
+    expect(
+      container.querySelector('.sim-seat-2 [role=button]')!.getAttribute('aria-label'),
+    ).toMatch(/, highlighted/);
+    expect(await violations(container)).toEqual([]);
+  }, 30000);
   it('advice sheet, history, range grid, session, toasts', async () => {
     const a = adviceFixture();
     const { container } = render(
