@@ -2,12 +2,17 @@ import { Say } from '../../sim';
 import { useEffect, useState } from 'preact/hooks';
 import { Link } from '../components/Link';
 import { useStore } from '../context';
-import { decodeImport } from '../storage';
+import { decodeImportFull, isNewerCode, summarizeImport } from '../storage';
+import type { ImportResult } from '../storage';
+import { bankrollCents, money } from '../dashboard';
+import { UPDATE_MESSAGE, checkForUpdates } from '../update';
+import type { UpdateCheck } from '../update';
 import type { Settings as SettingsData } from '../settings';
 import { effectivePacing } from '../theme';
 import { storageState, type StorageState } from '../persist';
 import {
   BOT_PRESETS,
+  BOT_STYLES,
   FLASH_SESSION_SIZES,
   GAME_ID_VALUES,
   PACINGS,
@@ -36,6 +41,14 @@ const PACING_LABEL: Record<SettingsData['pacing'], string> = {
   normal: 'Normal (about 0.6 s per bot action)',
   fast: 'Fast',
   instant: 'Instant',
+};
+
+const STYLE_LABEL: Record<SettingsData['bots'][number], string> = {
+  rock: 'Rock',
+  station: 'Calling Station',
+  tag: 'TAG',
+  lag: 'LAG',
+  maniac: 'Maniac',
 };
 
 const ADVICE_OPTIONS: readonly Choice<SettingsData['adviceMode']>[] = [
@@ -119,8 +132,14 @@ export function Settings() {
   const s = store.settings;
   const [code, setCode] = useState('');
   const [msg, setMsg] = useState('');
-  const [confirmReset, setConfirmReset] = useState(false);
-  const [confirmImport, setConfirmImport] = useState(false);
+  const [confirmReset, setConfirmReset] = useState<false | 'progress' | 'all'>(false);
+  const [pending, setPending] = useState<ImportResult | null>(null);
+  const [withHistory, setWithHistory] = useState(false);
+  const [confirmBank, setConfirmBank] = useState(false);
+  const [updateMsg, setUpdateMsg] = useState('');
+  const [checking, setChecking] = useState(false);
+  const confirmImport = pending !== null;
+  const stats = store.play.stats[s.game];
   const forcedInstant = effectivePacing(s) === 'instant' && s.pacing !== 'instant';
   const set = (p: Partial<SettingsData>) => store.updateSettings(p);
   // 'pending' keeps the line's height reserved until the check resolves (no layout shift).
@@ -137,9 +156,10 @@ export function Settings() {
 
       <section class="card form" aria-label="Table">
         <h2>Table</h2>
-        <label>
-          Game
+        <div class="field">
+          <label for="sel-1">Game</label>
           <select
+            id="sel-1"
             value={s.game}
             onChange={(e) => set({ game: e.currentTarget.value as SettingsData['game'] })}
           >
@@ -149,10 +169,11 @@ export function Settings() {
               </option>
             ))}
           </select>
-        </label>
-        <label>
-          Stakes
+        </div>
+        <div class="field">
+          <label for="sel-2">Stakes</label>
           <select
+            id="sel-2"
             value={s.stakes}
             onChange={(e) => set({ stakes: e.currentTarget.value as SettingsData['stakes'] })}
           >
@@ -162,10 +183,11 @@ export function Settings() {
               </option>
             ))}
           </select>
-        </label>
-        <label>
-          Bots
+        </div>
+        <div class="field">
+          <label for="sel-3">Bots</label>
           <select
+            id="sel-3"
             value={s.botPreset}
             onChange={(e) => set({ botPreset: e.currentTarget.value as SettingsData['botPreset'] })}
           >
@@ -175,7 +197,28 @@ export function Settings() {
               </option>
             ))}
           </select>
-        </label>
+        </div>
+        {s.botPreset === 'custom' &&
+          s.bots.map((b, i) => (
+            <div key={i} class="field">
+              <label for={`seat-${i}`}>Seat {i + 1} style</label>
+              <select
+                id={`seat-${i}`}
+                value={b}
+                onChange={(e) =>
+                  set({
+                    bots: s.bots.map((x, j) => (j === i ? (e.currentTarget.value as typeof b) : x)),
+                  })
+                }
+              >
+                {BOT_STYLES.map((st) => (
+                  <option key={st} value={st}>
+                    {STYLE_LABEL[st]}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ))}
         <Radios
           legend="Show advice"
           name="advice-mode"
@@ -190,9 +233,10 @@ export function Settings() {
           options={CONFIRM_OPTIONS}
           onChange={(v) => set({ confirmOn: v })}
         />
-        <label>
-          Bot pace
+        <div class="field">
+          <label for="sel-5">Bot pace</label>
           <select
+            id="sel-5"
             value={forcedInstant ? 'instant' : s.pacing}
             disabled={forcedInstant}
             onChange={(e) => set({ pacing: e.currentTarget.value as SettingsData['pacing'] })}
@@ -203,14 +247,48 @@ export function Settings() {
               </option>
             ))}
           </select>
-        </label>
+        </div>
+        <div class="bankroll" data-testid="bankroll">
+          <p>
+            <strong>Bankroll ({GAME_LABEL[s.game]}):</strong>{' '}
+            <span data-testid="bankroll-amount">{money(bankrollCents(store.play, s.game))}</span>
+          </p>
+          <p class="muted">
+            Rebuys: {stats?.rebuys ?? 0} · Bankroll resets: {stats?.resets ?? 0}. Your stack carries
+            over between hands; rebuying takes a buy-in from this bankroll.
+          </p>
+          {confirmBank ? (
+            <div class="row">
+              <span>Reset to $1,000? The reset is counted in your stats.</span>
+              <button
+                type="button"
+                class="btn btn-danger"
+                onClick={() => {
+                  store.resetBankroll(s.game);
+                  setConfirmBank(false);
+                  setMsg('Bankroll reset.');
+                }}
+              >
+                Yes, reset
+              </button>
+              <button type="button" class="btn btn-ghost" onClick={() => setConfirmBank(false)}>
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <button type="button" class="btn btn-ghost" onClick={() => setConfirmBank(true)}>
+              Reset bankroll
+            </button>
+          )}
+        </div>
       </section>
 
       <section class="card form" aria-label="Cards">
         <h2>Cards</h2>
-        <label>
-          Cards per study session
+        <div class="field">
+          <label for="sel-6">Cards per study session</label>
           <select
+            id="sel-6"
             value={s.flashSessionSize}
             onChange={(e) =>
               set({
@@ -224,14 +302,20 @@ export function Settings() {
               </option>
             ))}
           </select>
-        </label>
+        </div>
+        <p>
+          <Link to="/practice/cards" class="inline-link">
+            Choose which decks are in &ldquo;Study all due&rdquo;
+          </Link>
+        </p>
       </section>
 
       <section class="card form" aria-label="Display">
         <h2>Display</h2>
-        <label>
-          Theme
+        <div class="field">
+          <label for="sel-7">Theme</label>
           <select
+            id="sel-7"
             value={s.theme}
             onChange={(e) => set({ theme: e.currentTarget.value as SettingsData['theme'] })}
           >
@@ -239,7 +323,7 @@ export function Settings() {
             <option value="light">Light</option>
             <option value="dark">Dark</option>
           </select>
-        </label>
+        </div>
         <Check
           label="Reduce motion (bots act instantly; your device setting is honoured too)"
           checked={s.reduceMotion}
@@ -270,12 +354,17 @@ export function Settings() {
             Progress will not be saved in this copy. Use Export to keep it.
           </p>
         )}
+        <Check
+          label="Include hand history in the export"
+          checked={withHistory}
+          onChange={setWithHistory}
+        />
         <div class="row">
           <button
             type="button"
             class="btn"
             onClick={() => {
-              setCode(store.exportCode());
+              setCode(store.exportCode({ history: withHistory }));
               setMsg('Copy this code somewhere safe. Paste it on another device to restore.');
             }}
           >
@@ -284,12 +373,38 @@ export function Settings() {
           <button
             type="button"
             class="btn btn-ghost"
+            disabled={code.trim() === ''}
+            onClick={() => {
+              void copyText(code).then((ok) =>
+                setMsg(ok ? 'Copied.' : 'Could not copy. Select the code and copy it by hand.'),
+              );
+            }}
+          >
+            Copy
+          </button>
+          <button
+            type="button"
+            class="btn btn-ghost"
+            disabled={code.trim() === ''}
+            onClick={() => downloadText('pokey-progress.txt', code)}
+          >
+            Download .txt
+          </button>
+          <button
+            type="button"
+            class="btn btn-ghost"
             disabled={code.trim() === '' || confirmImport}
             onClick={() => {
-              if (decodeImport(code)) {
+              const r = decodeImportFull(code);
+              if (r) {
                 setMsg('');
-                setConfirmImport(true);
-              } else setMsg('That code is not valid.');
+                setPending(r);
+              } else
+                setMsg(
+                  isNewerCode(code)
+                    ? 'This code is from a newer version of pokey. Update the app, then import it.'
+                    : 'That code is not valid.',
+                );
             }}
           >
             Import
@@ -303,20 +418,28 @@ export function Settings() {
           value={code}
           onInput={(e) => setCode(e.currentTarget.value)}
         />
-        {confirmImport && (
-          <div class="row">
-            <span>Replace your current progress?</span>
+        {pending && (
+          <div class="row" data-testid="import-confirm">
+            <span>
+              This code holds {summarizeImport(pending)}. Replace your current progress with it?
+            </span>
             <button
               type="button"
               class="btn btn-danger"
               onClick={() => {
-                setMsg(store.importCode(code) ? 'Progress imported.' : 'That code is not valid.');
-                setConfirmImport(false);
+                setMsg(
+                  !store.importCode(code)
+                    ? 'That code is not valid.'
+                    : store.persistent
+                      ? 'Progress imported.'
+                      : 'Progress imported, but it could not be saved in this copy. Export it again to keep it.',
+                );
+                setPending(null);
               }}
             >
               Yes, replace
             </button>
-            <button type="button" class="btn btn-ghost" onClick={() => setConfirmImport(false)}>
+            <button type="button" class="btn btn-ghost" onClick={() => setPending(null)}>
               Cancel
             </button>
           </div>
@@ -329,14 +452,18 @@ export function Settings() {
         )}
         {confirmReset ? (
           <div class="row">
-            <span>Erase all lesson, flashcard and play progress?</span>
+            <span>
+              {confirmReset === 'all'
+                ? 'Erase everything: lessons, flashcards, bankroll and stats, your saved table, hand history and settings?'
+                : 'Erase lessons, flashcards, bankroll and stats, your saved table and hand history? Settings stay.'}
+            </span>
             <button
               type="button"
               class="btn btn-danger"
               onClick={() => {
-                store.reset();
+                store.reset(confirmReset === 'all');
                 setConfirmReset(false);
-                setMsg('Progress reset.');
+                setMsg(confirmReset === 'all' ? 'Everything reset.' : 'Progress reset.');
               }}
             >
               Yes, reset
@@ -346,11 +473,72 @@ export function Settings() {
             </button>
           </div>
         ) : (
-          <button type="button" class="btn btn-danger" onClick={() => setConfirmReset(true)}>
-            Reset progress
-          </button>
+          <div class="row">
+            <button
+              type="button"
+              class="btn btn-danger"
+              onClick={() => setConfirmReset('progress')}
+            >
+              Reset progress
+            </button>
+            <button type="button" class="btn btn-danger" onClick={() => setConfirmReset('all')}>
+              Reset everything
+            </button>
+          </div>
         )}
+      </section>
+
+      <section class="card form" aria-label="About">
+        <h2>About</h2>
+        <p class="muted">
+          Version <span data-testid="version">{__APP_VERSION__}</span>, build{' '}
+          <span data-testid="build-sha">{__BUILD_SHA__}</span>.{' '}
+          <Link to="/about" class="inline-link">
+            More about pokey
+          </Link>
+        </p>
+        <div class="row">
+          <button
+            type="button"
+            class="btn btn-ghost"
+            disabled={checking}
+            onClick={() => {
+              setChecking(true);
+              setUpdateMsg('Checking...');
+              void checkForUpdates()
+                .catch((): UpdateCheck => 'failed')
+                .then((r) => {
+                  setUpdateMsg(UPDATE_MESSAGE[r]);
+                  setChecking(false);
+                });
+            }}
+          >
+            Check for updates
+          </button>
+        </div>
+        <p class="muted" data-testid="settings-update-status">
+          <Say text={updateMsg} dedupeKey="settings-update" />
+          {updateMsg}
+        </p>
       </section>
     </div>
   );
+}
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function downloadText(name: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
