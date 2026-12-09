@@ -115,9 +115,9 @@ export function App() {
         key={`${route.path}:${epoch}`}
         route={route.path}
         onReset={() => {
-          // Only the table snapshot; lessons, cards and settings stay.
-          store.clearTable();
-          store.flush();
+          // Only the table snapshot (its chips go back to the bankroll); lessons, cards and
+          // settings stay.
+          store.discardTable();
           remount(0);
         }}
       >

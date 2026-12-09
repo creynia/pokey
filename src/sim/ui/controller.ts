@@ -28,7 +28,7 @@ import { tableViewFromHand } from './fromEngine';
 import type { SeatInfo } from './fromEngine';
 import { historyItem, outcomeOf, updateStats } from './handSummary';
 import type { SimHost } from './host';
-import { newSeed, freeConfig, parseTableSnapshot, stylesFor } from './persist';
+import { newSeed as randomSeed, freeConfig, parseTableSnapshot, stylesFor } from './persist';
 import type { TableSnapshot } from './persist';
 import { MIN_BUY_IN_BB } from '../engine/games';
 import { money, optionLabel, TIER_LABEL, bbText, winnersText } from './text';
@@ -60,6 +60,8 @@ export interface ControllerInit {
       | { type: 'scene-completed'; sceneId: string },
   ) => void;
   /** Test hooks. */
+  /** Source of table seeds (random by default); tests inject a seeded one. */
+  newSeed?: () => number;
   timers?: { set(fn: () => void, ms: number): unknown; clear(h: unknown): void };
   now?: () => number;
 }
@@ -141,6 +143,9 @@ export class TableController {
   private opts: SimOptions;
   private ev: EvClient | null = null;
   private init: ControllerInit;
+  private newSeed(): number {
+    return this.init.newSeed ? this.init.newSeed() : randomSeed();
+  }
 
   constructor(init: ControllerInit) {
     this.init = init;
@@ -209,7 +214,7 @@ export class TableController {
     const game = this.game;
     const stakes = this.opts.stakes ?? settings.stakes;
     if (this.ephemeral) {
-      const seed = this.opts.seed ?? newSeed();
+      const seed = this.opts.seed ?? this.newSeed();
       const styles =
         this.opts.bots?.length === 5 ? [...this.opts.bots] : stylesFor('mixed', seed, []);
       const forced =
@@ -246,7 +251,7 @@ export class TableController {
       host.clearTable();
       host.setBankroll(snap.game, host.bankroll(snap.game) + snap.hero);
     }
-    const seed = newSeed();
+    const seed = this.newSeed();
     const preset = host.botPreset?.() ?? 'mixed';
     const styles = stylesFor(preset, seed, settings.bots);
     const config = freeConfig(game, stakes, styles);
@@ -801,6 +806,9 @@ export class TableController {
     this.decisionKey = '';
     this.stats = this.host.stats(this.game);
     this.bankroll = this.host.bankroll(this.game);
+    // makeDriver debited the buy-in: save the new table now (as the constructor does), or a reload
+    // would find no table and debit a second buy-in.
+    this.persist();
     this.start();
   }
 
