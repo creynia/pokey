@@ -23,7 +23,7 @@ import { createEvClient } from '../worker/client';
 import { announce } from './announcer';
 import { bestOption, findOption } from './advice/format';
 import type { AdviceContext } from './advice/format';
-import { confirmNeeded } from './confirm';
+import { needsConfirm } from './confirm';
 import { tableViewFromHand } from './fromEngine';
 import type { SeatInfo } from './fromEngine';
 import { historyItem, outcomeOf, updateStats } from './handSummary';
@@ -605,7 +605,7 @@ export class TableController {
       return;
     }
     this.pending = null;
-    if (confirmNeeded(o?.tier, this.confirmOn, !!o?.provisional)) {
+    if (needsConfirm(o?.tier ?? 'best', this.confirmOn, !!o?.provisional)) {
       this.sheet = { option: p.option, mode: 'confirm' };
       return;
     }

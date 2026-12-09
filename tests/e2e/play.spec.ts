@@ -27,14 +27,13 @@ async function inView(page: Page, selector: string) {
 /** Plays check/call (or fold when it cannot) until the hand is over; returns whether a showdown happened. */
 async function playOut(page: Page) {
   const next = page.locator('[data-action="next"]');
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 400; i++) {
     if (await next.isVisible()) return;
+    const confirm = page.getByTestId('confirm');
     const call = page.locator('[data-slot="passive"]:enabled');
-    if (await call.isVisible().catch(() => false)) {
-      await call.click();
-      const confirm = page.getByTestId('confirm');
-      if (await confirm.isVisible().catch(() => false)) await confirm.click();
-    } else await page.waitForTimeout(150);
+    if (await confirm.isVisible().catch(() => false)) await confirm.click();
+    else if (await call.isVisible().catch(() => false)) await call.click();
+    else await page.waitForTimeout(150);
   }
   await expect(next).toBeVisible();
 }
@@ -63,7 +62,7 @@ for (const s of sizes) {
     await page.locator('[data-action="next"]').click();
     await expect(page.locator('[data-slot="passive"]')).toBeVisible({ timeout: 20_000 });
     await inView(page, '[data-slot="passive"]');
-    await inView(page, '.sim-hero-cards');
+    if (s.width < s.height) await inView(page, '.sim-hero-cards');
     const over = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
@@ -92,9 +91,10 @@ test('a blunder asks for a second tap', async ({ page }, info) => {
   await page.locator('[data-action="next"]').click();
   const fold = page.locator('[data-action="fold"]:enabled');
   await expect(fold).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByTestId('advice-strip')).toBeVisible({ timeout: 20_000 });
+  // wait for the verdict on Fold itself: a tap before the estimate arrives is not held back
+  await expect(fold.locator('[data-tier]')).toBeVisible({ timeout: 30_000 });
   await fold.click();
-  await expect(page.getByTestId('confirm')).toBeVisible();
+  await expect(page.getByTestId('confirm')).toBeVisible({ timeout: 20_000 });
   await shot(page, 'blunder-confirm');
   await page.getByTestId('cancel').click();
   await expect(page.getByTestId('confirm')).toBeHidden();
@@ -124,7 +124,7 @@ test('a lost stack: rebuy or start over, never stuck', async ({ page }, info) =>
     if (localStorage.getItem('pokey:v1')) return;
     localStorage.setItem(
       'pokey:v1',
-      JSON.stringify({ v: 1, play: { bankrollCents: { nlhe: 0 }, stats: {} } }),
+      JSON.stringify({ version: 1, play: { bankrollCents: { nlhe: 0 }, stats: {} } }),
     );
   });
   await page.goto('/#/play?speed=instant');

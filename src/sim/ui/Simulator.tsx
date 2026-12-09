@@ -3,7 +3,7 @@ import './simulator.css';
 // components. The free table on `#/play` and the lesson scenes are the same component; a scene
 // adds the step panel, gating and scripted bots (all inside TableDriver / SceneRunner).
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
-import { GAMES, describeHand, evaluateShowdown, formatMoney } from '../engine';
+import { GAMES, sizePresets, describeHand, evaluateShowdown, formatMoney } from '../engine';
 import type { OptionKey } from '../math/types';
 import { Say } from './announcer';
 import { ActionBar, HandEndBar } from './ActionBar';
@@ -22,7 +22,7 @@ import { Toasts } from './Toasts';
 import { effectiveSpeed, usePrefersReducedMotion } from './animation';
 import { TableController } from './controller';
 import type { SimOptions } from './controller';
-import { memoryHost } from './host';
+import { START_BANKROLL, memoryHost } from './host';
 import type { SimHost } from './host';
 import { lowText, resultLines } from './resultSummary';
 import { evText, money } from './text';
@@ -96,7 +96,6 @@ export function Simulator(props: SimulatorOwnProps) {
   const agg = legal?.aggressive ?? null;
   const step = ctl.step;
   const runner = ctl.driver.runner;
-  const structure = GAMES[ctl.game].structure;
   const ctx = ctl.adviceContext();
   const advice = ctl.advice?.advice ?? null;
   const heroTurn = ctl.driver.heroTurn;
@@ -234,8 +233,7 @@ export function Simulator(props: SimulatorOwnProps) {
     heroTurn && agg ? (
       <SizingControls
         agg={agg}
-        structure={structure}
-        currentBet={hand!.round.currentBet}
+        presets={sizePresets(hand!, ctl.driver.hero)}
         bb={ctl.bb}
         value={ctl.raiseTo || agg.minTo}
         onChange={(to) => ctl.setRaiseTo(to)}
@@ -287,10 +285,9 @@ export function Simulator(props: SimulatorOwnProps) {
 
   const railBody = (
     <>
-      {layout === 'landscape' ? stepPanel : null}
       {strip}
       {summary}
-      <Toasts items={ctl.toasts} onDismiss={(id) => ctl.dismissToast(id)} />
+      <Toasts inline items={ctl.toasts} onDismiss={(id) => ctl.dismissToast(id)} />
     </>
   );
 
@@ -307,7 +304,6 @@ export function Simulator(props: SimulatorOwnProps) {
         layout={layout}
         status={
           <>
-            {layout === 'portrait' ? stepPanel : null}
             <StatusBar
               game={ctl.game}
               handNo={hand?.handNo}
@@ -344,6 +340,7 @@ export function Simulator(props: SimulatorOwnProps) {
             />
           ) : null
         }
+        steps={stepPanel}
         actions={actions}
         sizing={sizing}
         rail={railBody}
@@ -363,6 +360,7 @@ export function Simulator(props: SimulatorOwnProps) {
             stack={ctl.heroStack}
             bb={ctl.bb}
             buyIn={ctl.buyIn}
+            startBankroll={START_BANKROLL}
             stats={ctl.stats}
             onRebuy={() => ctl.rebuy()}
             onTopUp={() => ctl.topUp()}

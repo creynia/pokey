@@ -68,3 +68,11 @@
   padding: 6px 0;
   background: var(--bg);
 }
+
+/* Landscape: the table fills what the app chrome leaves; the rail scrolls rather than clipping. */
+.sim-root .sim-table-landscape {
+  height: calc(100svh - var(--chrome-h, 100px));
+}
+.sim-root .sim-rail {
+  overflow-y: auto;
+}
