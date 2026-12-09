@@ -98,13 +98,13 @@ describe('table', () => {
     let t = createTable(config('nlhe', [0, 1, 2]), 7);
     const first = startHand(t);
     const b1 = first.table.button;
-    t = { ...first.table, stacks: { 0: 3000, 1: 500, 2: 10000 } };
+    t = { ...first.table, hand: null, stacks: { 0: 3000, 1: 500, 2: 10000 } };
     const second = startHand(t);
     expect(second.table.button).toBe(((b1 + 1) % 3) as SeatIndex);
     expect(second.table.stacks[0]).toBe(3000);
     expect(second.table.stacks[1]).toBe(10000);
     expect(second.table.handNo).toBe(2);
-    const busted = startHand({ ...second.table, stacks: { 0: 0, 1: 10000, 2: 10000 } });
+    const busted = startHand({ ...second.table, hand: null, stacks: { 0: 0, 1: 10000, 2: 10000 } });
     expect(busted.table.hand!.players.map((p) => p.seat)).toEqual([1, 2]);
   });
   it('needs two funded seats', () => {
@@ -119,7 +119,7 @@ describe('table', () => {
     const b = startHand(t).table.hand!;
     expect(a.players.map((p) => p.hole)).toEqual(b.players.map((p) => p.hole));
     expect(a.runout).toEqual(b.runout);
-    const c = startHand(settleTable(startHand(t).table, a)).table.hand!; // next hand differs
+    const c = startHand({ ...startHand(t).table, hand: null }).table.hand!; // next hand differs
     expect(c.runout).not.toEqual(a.runout);
   });
 });

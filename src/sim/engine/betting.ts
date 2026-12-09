@@ -52,16 +52,12 @@ export function playerAt<P extends PublicPlayerState>(
 /** Does this player still have a decision to make on the current round? */
 function needsAction(hand: BettingView, p: PublicPlayerState): boolean {
   if (p.status !== 'active') return false;
-  const { currentBet } = hand.round;
-  if (!p.acted || p.committedStreet < currentBet) {
-    // A lone active player facing nothing has no one to bet against.
-    if (p.committedStreet >= currentBet) {
-      const others = hand.players.filter((q) => q.status === 'active' && q.seat !== p.seat);
-      if (others.length === 0) return false;
-    }
-    return true;
+  const others = hand.players.filter((q) => q.status !== 'folded' && q.seat !== p.seat);
+  if (!others.some((q) => q.status === 'active')) {
+    // Nobody left to bet against: only matching the largest all-in still matters.
+    return p.committedStreet < Math.max(0, ...others.map((q) => q.committedStreet));
   }
-  return false;
+  return !p.acted || p.committedStreet < hand.round.currentBet;
 }
 
 /** First player after `from` (clockwise, exclusive) who still has to act, or null. */
@@ -150,9 +146,9 @@ const reject = (code: Exclude<Validation, { ok: true }>['code'], message: string
 export function validateAction(hand: BettingView, action: Action): Validation {
   if (hand.phase === 'complete' || hand.phase === 'showdown' || hand.round.toAct === null)
     return reject('hand-complete', 'This hand is over.');
-  const p = playerAt(hand, action.seat);
-  if (!p) return reject('unknown-seat', `Seat ${action.seat} is not in this hand.`);
   if (hand.round.toAct !== action.seat) return reject('not-your-turn', 'It is not your turn.');
+  if (!playerAt(hand, action.seat))
+    return reject('unknown-seat', `Seat ${action.seat} is not in this hand.`);
   const legal = legalActions(hand, action.seat);
   switch (action.type) {
     case 'check':
@@ -233,10 +229,13 @@ export function sizePresets(
   const order: SizePresetKey[] =
     GAMES[hand.game].structure === 'no-limit'
       ? ['min', 'third', 'half', 'two-thirds', 'pot', 'all-in']
-      : ['min', 'third', 'half', 'two-thirds', 'pot'];
+      : ['min', 'half', 'pot'];
   for (const preset of order) {
     const to = presetTo(hand, seat, preset);
-    if (to !== null && !out.some((o) => o.to === to)) out.push({ preset, to });
+    if (to === null) continue;
+    const dup = out.find((o) => o.to === to);
+    if (!dup) out.push({ preset, to });
+    else if (preset === 'all-in') dup.preset = 'all-in'; // keep "All-in" when min/pot equals the shove
   }
   return out;
 }
