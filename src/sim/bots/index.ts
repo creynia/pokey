@@ -21,3 +21,5 @@ export const classify: BotsApi['classify'] = (game, view, hole) => {
   const c = classifyFull(game, hole, view.hand.board);
   return { made: c.made, draw: c.draw, low: c.low };
 };
+
+export { positionOf, positionsOf } from './view';

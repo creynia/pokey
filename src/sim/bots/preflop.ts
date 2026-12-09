@@ -14,7 +14,8 @@ import type { Intent } from './dist';
 import { topPercent } from './omahaScore';
 import { ploOpens } from '../math/ploPoints';
 import type { BotStyle, Position, RaiseResponse } from './types';
-import { actingRank, bbOf, playerOf, positionsOf, preflopInfo } from './view';
+import { keepMultiplier } from './rangeRank';
+import { actingRank, bbOf, playerOf, positionsOf, potOf, preflopInfo } from './view';
 
 const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
 
@@ -40,6 +41,15 @@ function shoveCheck(hand: PublicHandState, seat: SeatIndex, legal: LegalActions,
   return to;
 }
 
+/** How much of its own range a style keeps against a 3-bet, relative to the pot odds it is getting. */
+const TIGHTNESS: Record<BotStyle['id'], number> = {
+  rock: 0.5,
+  station: 1.2,
+  tag: 0.9,
+  lag: 1.2,
+  maniac: 1.4,
+};
+
 const spotFor = (pos: Position, openerPos: Position | undefined): string => {
   if (pos === 'BB') return openerPos === 'BTN' || openerPos === 'SB' ? 'bb-vs-btn' : 'bb-vs-early';
   if (pos === 'SB') return 'sb-vs-open';
@@ -60,7 +70,6 @@ export function holdemPreflop(
   const bb = bbOf(hand);
   const w = (text: string | undefined): number => (text ? holeWeight(text, hole[0]!, hole[1]!) : 0);
   const sz = SIZES[style.id];
-  const a = legal.aggressive;
   const finish = (to: Cents): Cents => shoveCheck(hand, seat, legal, to);
 
   if (info.raises === 0) {
@@ -69,38 +78,58 @@ export function holdemPreflop(
     const passive = Math.min(limpP, 1 - raiseP);
     const baseBB = (pos === 'SB' ? sz.sbOpen : sz.open) + info.limpers;
     return {
-      raises: raiseP > 0 && a ? [{ to: finish(Math.round(baseBB * bb)), p: raiseP }] : [],
+      raises: raiseP > 0 ? [{ to: finish(Math.round(baseBB * bb)), p: raiseP }] : [],
       passive,
     };
   }
+
+  const me = playerOf(hand, seat);
+  const cost = Math.max(1, info.currentBet - me.committedStreet);
 
   if (info.raises === 1) {
     const openerPos = info.opener === null ? undefined : positions.get(info.opener);
     const spot = spotFor(pos, openerPos);
     const resp: RaiseResponse = t.facingRaise[spot] ?? t.facingRaise['btn-vs-open'];
-    const threeP = w(resp.threeBet);
-    const callP = Math.min(w(resp.call), 1 - threeP);
+    // The charts assume a standard 2.5 bb open. A bigger raise narrows the continue range from the
+    // weak end (it never widens for a smaller one): keep = (reference price / price)^0.7.
+    const refCost = Math.max(1, Math.round(2.5 * bb) - me.committedStreet);
+    const keep = Math.max(0.2, Math.min(1, refCost / cost) ** 0.7);
+    const union = `${resp.call},${resp.threeBet}`;
+    const k = keepMultiplier(union, hole[0]!, hole[1]!, keep);
+    const threeP = w(resp.threeBet) * k;
+    const callP = Math.min(w(resp.call) * k, 1 - threeP);
     const ip =
       info.lastRaiser !== null && actingRank(hand, seat) > actingRank(hand, info.lastRaiser);
     const mult = ip ? sz.threeIp : sz.threeOop;
     const to = finish(Math.round(mult * info.currentBet));
-    return { raises: threeP > 0 && a ? [{ to, p: threeP }] : [], passive: callP };
+    return { raises: threeP > 0 ? [{ to, p: threeP }] : [], passive: callP };
   }
 
   // facing a 3-bet or more
   if (info.raises === 2 && info.iRaised) {
     const fourP = w(t.fourBet);
-    const callP = Math.min(w(t.callThreeBet), 1 - fourP);
+    // An opener defends against the price: the share of its own range that continues follows the pot
+    // odds the 3-bet gives it, so a wide opener keeps more than a narrow one.
+    const pot = potOf(hand);
+    const R = cost / (pot + cost);
+    const keep = Math.min(1, TIGHTNESS[style.id] * (1 - R) ** 2);
+    const mine = t.limp ? t.limp[pos] : t.open[pos];
+    const defend = `${mine},${t.callThreeBet},${t.fourBet}`;
+    const defendP = Math.max(
+      w(t.callThreeBet),
+      w(mine) * keepMultiplier(defend, hole[0]!, hole[1]!, keep),
+    );
+    const callP = Math.min(Math.max(defendP, w(t.fourBet)) - fourP, 1 - fourP);
     return {
-      raises: fourP > 0 && a ? [{ to: finish(Math.round(2.2 * info.currentBet)), p: fourP }] : [],
-      passive: callP,
+      raises: fourP > 0 ? [{ to: finish(Math.round(2.2 * info.currentBet)), p: fourP }] : [],
+      passive: Math.max(0, callP),
     };
   }
   // cold facing a 3-bet, or any 4-bet and beyond: continue only with the 4-bet range
   const cont = w(t.fourBet);
   const jam = info.raises >= 3 ? 0 : cont * 0.5;
   return {
-    raises: jam > 0 && a ? [{ to: finish(Math.round(2.2 * info.currentBet)), p: jam }] : [],
+    raises: jam > 0 ? [{ to: finish(Math.round(2.2 * info.currentBet)), p: jam }] : [],
     passive: cont - jam,
   };
 }
@@ -140,13 +169,18 @@ export function omahaPreflop(
     else if (hardTag) raiseP = ploOpens(game, pos as 'UTG', hole) ? 1 : 0;
     else raiseP = ramp(t.ploOpenPct[pos], pct);
     const passive = Math.min(t.limp ? ramp(t.ploCallPct, pct) : 0, 1 - raiseP);
-    return { raises: raiseP > 0 && a ? [{ to: raiseTo('pot'), p: raiseP }] : [], passive };
+    return { raises: raiseP > 0 ? [{ to: raiseTo('pot'), p: raiseP }] : [], passive };
   }
   const deep = info.raises >= 2;
+  // price: the call range shrinks as the raise grows beyond a standard pot-sized open (3.5 bb)
+  const me = playerOf(hand, seat);
+  const cost = Math.max(1, info.currentBet - me.committedStreet);
+  const refCost = Math.max(1, Math.round(3.5 * bbOf(hand)) - me.committedStreet);
+  const price = Math.min(1, refCost / cost) ** 0.7;
   const reP = ramp(deep ? t.ploReraisePct * 0.5 : t.ploReraisePct, pct);
-  const callP = Math.min(ramp(deep ? t.ploReraisePct * 1.5 : t.ploCallPct, pct), 1 - reP);
+  const callP = Math.min(ramp(deep ? t.ploReraisePct * 1.5 : t.ploCallPct * price, pct), 1 - reP);
   const size = style.id === 'maniac' || style.id === 'lag' ? 'pot' : 'half';
-  return { raises: reP > 0 && a ? [{ to: raiseTo(size), p: reP }] : [], passive: callP };
+  return { raises: reP > 0 ? [{ to: raiseTo(size), p: reP }] : [], passive: callP };
 }
 
 export const isOmaha = (game: GameId): boolean => GAMES[game].holeCards > 2;
