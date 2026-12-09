@@ -77,7 +77,7 @@ CONTRIBUTING "Playwright version" section).
 | Sim layers | engine, math, strategy, scene, worker, ui | engine, math (equity), **bots**, **charts**, **flash**, scene, worker, ui | Bots, chart data and flashcard generators are pure and testable in node (§7.1) |
 | Worker | One EV worker, `preview` + `simulate` jobs | Same client and transports. Jobs: `equity`, `advice`, `chart` (and `simulate` if simulator.md wants it) | Multiway equity against ranges is Monte Carlo heavy, especially PLO5 |
 | Precomputed tables | One preflop table | `src/sim/math/tables/*` (simulator.md) and `src/sim/charts/tables/*` (preflop matchups, PLO class equities, labelled "simulated, n = …") | Charts must open instantly on a phone |
-| Tabs | Learn · Play · Drill · More | **Learn · Charts · Cards · Play · More** (recommended, Q1) | Product has four pillars |
+| Tabs | Learn · Play · Drill · More | **Home · Learn · Practice · Play · More** (user answer Q1); Practice = Charts \| Flashcards sub-tabs; Home is a dashboard | User choice |
 | Drill + review | Drill trainer with answer-clock Leitner | **Flashcards** with day-based Leitner SRS (§4.5). Drill is dropped | Brief item 3 |
 | Storage | `holdumb:v1` | `pokey:v1` (progress, settings, SRS) + `pokey:history:v1` (hand history ring buffer) | History is large and churns, so it gets its own key |
 | Content | lessons, bets, hands, strategy, drill, skills, sources | lessons, glossary, sources, **charts.json** (copy per chart), **decks.json** (copy per deck) + `decks/*.yaml` static decks | §5 |
@@ -218,22 +218,38 @@ returns nothing outside `docs/design/` and comments that credit holdumb.
 
 ## 3. Routes and screens
 
-### 3.1 Tab bar (recommended; question Q1)
+### 3.1 Tab bar (user answer Q1 = c)
 
-**Learn · Charts · Cards · Play · More**, a bottom bar on phones and a top nav at ≥ 768 px. Each
-tab is 72 px wide at 360 px with an icon and a label, so the 44 px rule holds. The brand ("pokey")
-in the top bar leads to Home.
+**Home · Learn · Practice · Play · More**: a bottom bar on phones, a top nav at ≥ 768 px. Each tab
+is 72 px wide at 360 px, with an icon and a label, so the 44 px rule holds. The brand ("pokey") in
+the top bar also leads to Home.
 
 | Tab | Icon (text glyph, `︎`) | Active for |
 | --- | --- | --- |
+| Home | ⌂ | `/` |
 | Learn | ♠ | `/learn*` |
-| Charts | ▦ | `/charts*` |
-| Cards | ❏ | `/cards*` |
+| Practice | ▦ | `/practice*` (charts and flashcards) |
 | Play | ♣ | `/play*` |
 | More | ≡ | `/more`, `/glossary`, `/settings`, `/sources`, `/about` |
 
-The alternative, if the user prefers four tabs: Learn · Play · Cards · More, with Charts as the top
-card in Learn and the first item in More (holdumb's D4 pattern).
+**Practice** is a hub with two sub-tabs, **Charts | Flashcards**: a segmented control (two 44 px
+buttons, `role="tablist"`) at the top of `#/practice/charts*` and `#/practice/cards*`. `#/practice`
+redirects to whichever sub-tab was used last (stored in `settings.practiceTab`, default `cards`
+when cards are due, else `charts`). Detail screens (one chart, a deck, a study session) keep the
+segmented control so the user can switch, except the study session itself. It shows a "✕ End"
+button instead and leaves the whole height to the card.
+
+**Home is a dashboard** (top to bottom, one column, every item a 44 px+ card):
+1. **Game picker**: a segmented row Hold'em · PLO · PLO5 · Hi-Lo (Hi-Lo opens a two-choice sheet,
+   PLO8 or Big O). It writes `settings.game`, which drives Play, the default chart game and
+   the deck filter. Learn stays unfiltered.
+2. **Continue learning**: the next unfinished lesson, its chapter and minutes, a progress ring.
+3. **Cards due today**: "12 due · 5 new" → `#/practice/cards/study`. Shows the streak. When nothing
+   is due it says "All caught up" and offers a deck.
+4. **Quick play**: "Play a hand: PLO · $1/$2 · bankroll $187.50" → `#/play`. If the hero has busted
+   it reads "Rebuy to play".
+5. **Charts shortcut**: the two most recently opened charts, then "All charts".
+6. Footer: Install app, Download offline copy (when applicable), last hand result → history.
 
 ### 3.2 Routes (`src/app/routes.tsx`, hash based)
 
@@ -243,16 +259,17 @@ Card notation in URLs and content: rank `23456789TJQKA` + suit `shdc`, no spaces
 
 | Hash | Screen | Owner | Contents |
 | --- | --- | --- | --- |
-| `#/` | Home | app | "Continue" (next lesson), cards due today ("12 cards due → Study"), "Play a hand", quick links to Charts, plus Install and "Download offline copy" when they apply |
+| `#/` | Home | app | Dashboard (§3.1): game picker, continue lesson, cards due, quick play, recent charts |
+| `#/practice` | Practice hub | study | Redirects to the last sub-tab (Charts or Flashcards) |
 | `#/learn` | Lesson list | app | Chapters in order (curriculum.md). A game filter chip row (All · Hold'em · Omaha) when chapters carry `game`. Status: done / in progress / new. All lessons open |
 | `#/learn/:lessonId` | Lesson | app | Prose, `:::math` (collapsible "Show the math"), `:::tip`, inline cards, scenes, charts, deck blocks, quizzes, Prev / Next, Mark complete |
-| `#/practice/charts` | Chart index | study | Charts grouped (Odds · Preflop · Omaha · Hi-Lo), each with a one-line summary and the games it covers. Query `?game=` filters |
-| `#/practice/charts/:chartId` | Chart | study | Title, "How to read it" (from `charts.json`), the table or 13×13 grid, an "Exact" or "Simulated, n = …" badge on every table, game and parameter selectors (e.g. position, players), links to the lesson and the matching deck. `?game=`, `?highlight=AKs`, `?param.position=BTN` deep-link |
-| `#/practice/cards` | Deck list | study | "Study all due (n)", then decks grouped by game, each with due / new / learned counts and a progress ring. Per-deck switch to include it in "all due" |
+| `#/practice/charts` | Chart index (Practice › Charts) | study | Charts grouped (Odds · Preflop · Omaha · Hi-Lo), each with a one-line summary and the games it covers. Query `?game=` filters |
+| `#/practice/charts/:chartId` | Chart | study | Title, "How to read it" (from `charts.json`), the table or 13×13 grid, an "Exact" or "Simulated, n = …" badge on every table, game and parameter selectors (position for the per-position preflop charts, players), links to the lesson and the matching deck. `?game=`, `?highlight=AKs`, `?param.position=BTN` deep-link |
+| `#/practice/cards` | Deck list (Practice › Flashcards) | study | "Study all due (n)", then decks grouped by game, each with due / new / learned counts and a progress ring. Per-deck switch to include it in "all due" |
 | `#/practice/cards/:deckId` | Deck detail | study | Summary, Leitner box histogram (1–5), "Study now", new cards per day (0–50), reset deck, lesson link |
 | `#/practice/cards/study` | Study session | study | `?deck=<id>` (one deck) or none (all due). One card at a time (§4.5). Session summary at the end |
-| `#/play` | Table | integration (placeholder: app) | 6-max simulator. Query (tests and deep links): `?game=`, `?seed=`, `?stakes=`, `?bots=tag,lag,…`, `?hole=AsKd`, `?board=QhJh2c`, `?speed=instant` |
-| `#/play/history` | Hand history list | integration | The last 50 hands: game, position, hole cards, result in bb, "your biggest mistake" tier badge |
+| `#/play` | Table | integration (placeholder: app) | 6-max simulator. Query (tests and deep links): `?game=`, `?seed=`, `?stakes=`, `?bots=tag,lag,…`, `?hole=AsKd`, `?board=QhJh2c`, `?speed=instant`. If the hero's bankroll can't cover the minimum buy-in, the table shows a "Busted: Rebuy" sheet (manual, counted in `play.rebuys`) |
+| `#/play/history` | Hand history list | integration | The last 50 hands (localStorage, user answer): game, position, hole cards, result in bb, "your biggest mistake" tier badge. "Export as text" for one hand or all 50: a plain-text history in the common "PokerStars-like" layout (copy button + `.txt` download) |
 | `#/play/history/:handId` | Hand replay | integration | Step through streets and actions; at each of your decisions show the advice as it was then (equity, pot odds, required equity, verdict, better option); "Play this spot again" (→ `#/play?seed=…&hand=…`) |
 | `#/glossary` | Glossary | app | Search, `?term=slug` anchors |
 | `#/settings` | Settings | app | §4.6 |
@@ -260,6 +277,9 @@ Card notation in URLs and content: rank `23456789TJQKA` + suit `shdc`, no spaces
 | `#/about` | About | app | Version, build sha, license, education-only disclaimer, help lines, "Know the Odds" links |
 | `#/more` | More | app | Glossary, Hand history, Settings, Sources, About, Install, offline copy |
 | anything else | Not found | app | Link home |
+
+In `ROUTES`, `/practice/cards/study` goes before `/practice/cards/:deckId`, because the router
+returns the first match.
 
 There is no separate Hand-rankings screen: it is the `hand-rankings` chart, linked from the table
 ("Hand rankings" in the table menu) and from More.
@@ -318,8 +338,14 @@ export interface PersistedV1 {
   settings: Settings;                        // §4.6
   flash: FlashState;                         // type from src/sim/flash/types.ts (§4.5)
   play: {
-    /** Per game, chips carried between sessions; reset from the table menu. */
+    /**
+     * The hero's fixed bankroll per game, in cents (user answer: it can bust; rebuy is manual).
+     * Chips at the table come out of it at buy-in and go back when the hero leaves. The default
+     * start and the rebuy amount come from simulator.md. Persisted, and it survives reloads.
+     */
     bankrollCents: Partial<Record<GameId, number>>;
+    /** Manual rebuys per game (shown in stats, so a bust is never hidden). */
+    rebuys: Partial<Record<GameId, number>>;
     /** Lifetime counters per game: hands, won/lost in cents, VPIP, PFR, verdict tier counts. */
     stats: Partial<Record<GameId, PlayStats>>; // PlayStats owned by simulator.md
   };
@@ -415,20 +441,21 @@ choices, Enter for Next.
 
 | Setting | Values | Default |
 | --- | --- | --- |
-| `game` | `GameId` | `nlhe` |
-| `stakes` | stake preset id: `0.5/1`, `1/2`, `2/5` (blinds in cents; buy-in 100 bb; simulator.md owns the presets) | `1/2` |
+| `game` | `GameId`, also set from the Home game picker. Hi-Lo is pot-limit only | `nlhe` |
+| `stakes` | stake preset id: `0.5/1`, `1/2`, `2/5` (blinds in cents; buy-in 100 bb; no rake in v1; simulator.md owns the presets) | `1/2` |
 | `bots` | Per seat style for seats 2–6, or a table preset (`mixed`, `tight`, `loose`, `custom`); style ids from simulator.md (e.g. `nit`, `tag`, `lag`, `station`, `maniac`) | `mixed` |
 | `adviceMode` | `before` / `after` / `never`: show equity, pot odds and the verdict before you act, after you act, or not at all (holdumb's `evMode`, D39/D40 semantics) | `before` |
-| `confirmOn` + `confirmTiers` | holdumb's D40 pair: one tap acts unless "Confirm my moves" is ticked for the chosen tiers | `never`, `all` |
+| `confirmOn` | When the advice sheet asks you to confirm before acting: `costly` (Costly and Blunder tiers; user answer) / `blunder` / `never`. Tier names come from simulator.md. One tap acts otherwise (holdumb D40) | `costly` |
 | `theme` | `system` / `light` / `dark` | `system` |
-| `animationSpeed` | `normal` / `fast` / `instant` (OS reduced motion forces `instant`) | `normal` |
+| `animationSpeed` | Bot pacing and dealing: `normal` (≈ 600 ms per bot action) / `fast` / `instant` (user answer). OS reduced motion turns off movement, not pacing: bots still act one at a time, with no sliding animation | `normal` |
 | `reduceMotion` | boolean (app-level override) | false |
 | `fourColorDeck` | boolean | false |
 | `sounds` | boolean | false |
 | `flashSessionSize` | 10 / 20 / 50 | 20 |
+| `practiceTab` | `charts` / `cards`: the last Practice sub-tab | unset |
 | `persistAsked` | holdumb's once-ever storage-persist request | `no` |
 
-Settings screen groups: **Table** (game, stakes, bots, advice, confirm) · **Cards** (session size,
+Settings screen groups: **Table** (game, stakes, bots, advice, confirm, bot pacing, bankroll + rebuy count, reset bankroll) · **Cards** (session size,
 deck inclusion link) · **Display** (theme, motion, 4-colour deck, sounds) · **Your data** (export,
 import, reset, storage line) · **About** (version, build sha, Check for updates). Settings flow into
 the simulator as props; `src/sim/**` never reads storage.
@@ -514,7 +541,7 @@ embed: 3
 | `{{As Kd}}` inline cards (also in quiz text, options, explanations, and in deck YAML) | `<span class="cards" role="img" aria-label="Ace of spades, King of diamonds">` with suit glyphs + `︎` | a code doesn't parse, a duplicate card in one group |
 | `[^n]` citations | footnote to `sources:` | n out of range |
 | ` ```scene ` YAML | `{ kind: 'scene', scene }` | `validateScene` from `src/sim/scene` rejects it (unknown game, duplicate or too few forced cards, unknown bot style, no allowed action on a reachable street, unknown `completeWhen`) |
-| ` ```quiz ` YAML list `{ id?, q, options, answer, explain, hand? }` | `{ kind: 'quiz' }` | < 2 options, duplicate options, answer out of range, duplicate ids (default `<lessonId>-q<n>`), `hand` cards invalid, overlapping, or the wrong count for the game (2 NLHE, 4 PLO4/PLO8, 5 PLO5/Big O) |
+| ` ```quiz ` YAML list `{ id?, q, options, answer, explain, hand? }` | `{ kind: 'quiz' }` | < 2 options, duplicate options, answer out of range, duplicate ids (default `<lessonId>-q<n>`), `hand` cards invalid, overlapping, or the wrong count for the game (2 NLHE, 4 PLO4/PLO8, 5 PLO5/Big O `plo5-8`) |
 | ` ```chart ` YAML `{ id, game?, params?, highlight? }` | `{ kind: 'chart' }` | unknown chart id; game not in the chart's `games`; unknown param or value; highlight cell not valid for the chart |
 | ` ```deck ` YAML `{ id, embed? }` | `{ kind: 'deck' }` | unknown deck id; `embed` > 5 |
 
@@ -628,7 +655,7 @@ and hash routing: the same build works under `/pokey/`, `file://` and `content:/
 
 Baseline measured today in the scratch copy: holdumb's `holdumb.html` is **561,360 B raw /
 180.7 kB gzip**. That is with its engine + math twice (main thread + inline worker), a preflop
-table and 23 lessons. pokey has more content (two games, likely 30–40 lessons, decks), Omaha and
+table and 23 lessons. pokey has more content (two games, about 32 lessons, decks), Omaha and
 low evaluators, bots and chart tables.
 
 | Budget | Value | Enforced by |
@@ -916,7 +943,7 @@ Simulator unit tests sit next to their code (`src/sim/**/*.test.ts(x)`); everyth
 5. **Every route and screen registered** (§3.2) with placeholders, so `routes.tsx` and the screens
    files rarely need a baton later.
 6. **Tests:** one Vitest test per project; the protocol `structuredClone` round-trip; layering
-   fixtures; `smoke.spec.ts` (visible `h1`, title contains `pokey`, five tabs navigate, no horizontal
+   fixtures; `smoke.spec.ts` (visible `h1`, title contains `pokey`, the five tabs and both Practice sub-tabs navigate, no horizontal
    scroll at 360); `single-file.spec.ts`.
 7. **Docs:** README "work in progress" line only.
 
@@ -1050,21 +1077,26 @@ opens a PR there, per its README; the user merges it:
 
 ---
 
-## 12. Questions sent to main (defaults in force until answered)
+## 12. Questions sent to main (all answered)
 
 | # | Question | Default |
 | --- | --- | --- |
-| Q1 | Tab bar | **Learn · Charts · Cards · Play · More** (alt: Learn · Play · Cards · More with Charts under Learn/More; or Home · Learn · Practice · Play · More) |
-| Q2 | SEO static pages in v1 | **Yes**, infra after content lands (alt: defer to a chip) |
-| Q3 | Analytics | **GoatCounter, like holdumb** (alt: none) |
-| Q4 | Lighthouse | **Non-blocking job with holdumb's budgets, required after two green weeks** (alt: required now; skip) |
+| # | Topic | Answer |
+| --- | --- | --- |
+| Q1 | Tab bar | **User: Home · Learn · Practice · Play · More.** Practice holds Charts and Flashcards as sub-tabs; Home is a dashboard (§3.1) |
+| Q2 | SEO static pages in v1 | Orchestrator: **yes**, infra WP after content lands |
+| Q3 | Analytics | Orchestrator: **GoatCounter, like holdumb** |
+| Q4 | Lighthouse | Orchestrator: **non-blocking at first**, holdumb's budgets, required after two green weeks |
 
-FYI sent with them (no question): Playwright is pinned to 1.63.0 because of the preinstalled
-browsers (§1.2).
+Also relayed and folded in: Playwright pinned to 1.63.0 (§1.2); no rake in v1; fixed hero
+bankroll per game that can bust, with a persisted manual rebuy (§4.4); last 50 hands in
+localStorage with replay and text export (§3.2); bot pacing ≈ 600 ms / Fast / Instant (§4.6); confirm
+only on costly/blunder by default (§4.6); Hi-Lo ids `plo8` and `plo5-8` (Big O), pot-limit only;
+about 32 lessons; per-position preflop charts.
 
 ## 13. Assumptions for decisions.md
 
-- Game ids `nlhe`, `plo4`, `plo5`, `plo8`, `plo5-8` are placeholders; simulator.md owns `GameId`, stake
+- Game ids `nlhe`, `plo4`, `plo5`, `plo8`, `plo5-8` (orchestrator-confirmed for Hi-Lo); simulator.md owns `GameId`, stake
   presets, bot style ids, `HandRecord`, `PlayStats` and the job payloads.
 - Chart ids, deck ids, lesson ids and chapter ids come from curriculum.md. This doc only fixes their
   contracts (§4.5, §10.1).
