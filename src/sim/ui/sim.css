@@ -588,7 +588,7 @@ button:disabled {
   position: relative;
   width: 100%;
   max-width: 42rem;
-  max-height: 88dvh;
+  max-height: 88svh;
   overflow-y: auto;
   border-radius: 16px 16px 0 0;
 }
