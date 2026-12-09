@@ -1,0 +1,41 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`golden spots > lag: 40 fixed spots 1`] = `
+"utg              r r r r r f f f
+btn              r r r r r r f f
+bb-v-btn-2.5     r r c c? c? c f f
+btn-v-utg-2.5    r c f c? f? f f f
+btn-open-v-3bet  r c c f f f f f"
+`;
+
+exports[`golden spots > maniac: 40 fixed spots 1`] = `
+"utg              r r r r r r f r
+btn              r r r r r r f r
+bb-v-btn-2.5     r r c c r c f c
+btn-v-utg-2.5    r r c c r c f c
+btn-open-v-3bet  r c c c f c f f"
+`;
+
+exports[`golden spots > rock: 40 fixed spots 1`] = `
+"utg              r r f f f f f f
+btn              r r f f f f f f
+bb-v-btn-2.5     r c f f f f f f
+btn-v-utg-2.5    r c f f f f f f
+btn-open-v-3bet  r f f f f f f f"
+`;
+
+exports[`golden spots > station: 40 fixed spots 1`] = `
+"utg              r c c c c c f f
+btn              r c c c c c f f
+bb-v-btn-2.5     r c c c c c f f
+btn-v-utg-2.5    r c c c c c f f
+btn-open-v-3bet  r c c f f f f f"
+`;
+
+exports[`golden spots > tag: 40 fixed spots 1`] = `
+"utg              r r r r f f f f
+btn              r r r r r r f f
+bb-v-btn-2.5     r r c c c c f f
+btn-v-utg-2.5    r c f c f f f f
+btn-open-v-3bet  r c c f f f f f"
+`;

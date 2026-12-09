@@ -78,19 +78,31 @@ export function postflopIntent(
 
   // facing a bet or raise
   const R = legal.call / (pot + legal.call);
-  const thr = p.callMaxR[made];
-  let pc = made === 'nutted' ? 1 : R <= thr - 0.05 ? 0.9 : R <= thr + 0.05 ? 0.5 : 0.1;
-  if (thr <= 0) pc = R <= 0.05 ? 0.5 : 0.1;
+  const callProb = (m: MadeClass): number => {
+    const thr = p.callMaxR[m];
+    if (m === 'nutted') return 1;
+    if (thr <= 0) return R <= 0.05 ? 0.5 : 0.1;
+    return R <= thr - 0.05 ? 0.9 : R <= thr + 0.05 ? 0.5 : 0.1;
+  };
+  const raiseProb = (m: MadeClass): number => p.raiseVsBet[m];
+  // Continuing never gets rarer as the hand gets stronger (simulator 4.4 monotonicity): a class
+  // continues at least as often as every weaker class, whatever its own bluff-raise mix says.
+  let cont = 0;
+  for (const m of ORDER) {
+    cont = Math.max(cont, Math.min(1, callProb(m) + raiseProb(m)));
+    if (m === made) break;
+  }
+  let pc = cont;
   if (c.draw !== 'none') {
     const margin = (c.drawEq * p.drawLooseness - R) / Math.max(R, 0.05);
     pc = Math.max(pc, margin >= 0 ? 0.9 : margin >= -0.1 ? 0.5 : pc);
   }
-  const rp = Math.max(p.raiseVsBet[made], c.draw === 'big' ? p.raiseVsBet.drawBig : 0);
+  const rp = Math.min(pc, Math.max(raiseProb(made), c.draw === 'big' ? p.raiseVsBet.drawBig : 0));
   const raises: RaiseChoice[] = [];
   if (a && rp > 0) {
     const cur = hand.round.currentBet;
     const f = style.id === 'maniac' || style.id === 'lag' ? 1 : 0.7;
     raises.push({ to: maxClamp(Math.round(cur + f * (a.potTo - cur))), p: rp });
-  }
-  return { raises, passive: Math.min(pc, 1 - (raises.length ? rp : 0)) };
+  } else if (!a && rp > 0) raises.push({ to: 0, p: rp }); // no raise legal: the mass becomes a call
+  return { raises, passive: Math.max(0, pc - rp) };
 }

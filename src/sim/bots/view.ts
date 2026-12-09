@@ -12,8 +12,13 @@ import type {
 import type { Position } from './types';
 
 /** The engine's legalActions reads only chips and betting state, never hole cards or the runout. */
+const legalCache = new WeakMap<PublicHandState, Map<SeatIndex, LegalActions>>();
 export function legalOf(hand: PublicHandState, seat: SeatIndex): LegalActions {
-  return legalActions(hand, seat);
+  let m = legalCache.get(hand);
+  if (!m) legalCache.set(hand, (m = new Map<SeatIndex, LegalActions>()));
+  let l = m.get(seat);
+  if (!l) m.set(seat, (l = legalActions(hand, seat)));
+  return l;
 }
 
 export const bbOf = (hand: PublicHandState): Cents => hand.blindAmounts.bb;
@@ -27,7 +32,16 @@ export function playerOf(hand: PublicHandState, seat: SeatIndex): PublicPlayerSt
 const EARLY: readonly Position[][] = [[], ['CO'], ['HJ', 'CO'], ['UTG', 'HJ', 'CO']];
 
 /** Position names of every occupied seat (decisions: fewer seats drop UTG first; heads-up button = SB). */
+const posCache = new WeakMap<PublicHandState, Map<SeatIndex, Position>>();
+export function positionOf(hand: PublicHandState, seat: SeatIndex): Position {
+  return positionsOf(hand).get(seat)!;
+}
 export function positionsOf(hand: PublicHandState): Map<SeatIndex, Position> {
+  let c = posCache.get(hand);
+  if (!c) posCache.set(hand, (c = computePositions(hand)));
+  return c;
+}
+function computePositions(hand: PublicHandState): Map<SeatIndex, Position> {
   const seats = hand.players.map((p) => p.seat);
   const out = new Map<SeatIndex, Position>();
   out.set(hand.bb, 'BB');
@@ -68,7 +82,15 @@ export interface PreflopInfo {
   currentBet: Cents;
 }
 
+const infoCache = new WeakMap<PublicHandState, Map<SeatIndex, PreflopInfo>>();
 export function preflopInfo(hand: PublicHandState, seat: SeatIndex): PreflopInfo {
+  let m = infoCache.get(hand);
+  if (!m) infoCache.set(hand, (m = new Map<SeatIndex, PreflopInfo>()));
+  let i = m.get(seat);
+  if (!i) m.set(seat, (i = computePreflopInfo(hand, seat)));
+  return i;
+}
+function computePreflopInfo(hand: PublicHandState, seat: SeatIndex): PreflopInfo {
   let raises = 0;
   let limpers = 0;
   let opener: SeatIndex | null = null;
