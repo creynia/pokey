@@ -1,0 +1,13 @@
+[
+  {
+    "group": "Sample",
+    "items": [
+      {
+        "id": "sample-source",
+        "title": "A placeholder source",
+        "author": "pokey",
+        "note": "Replaced by the real sources list when the lessons land."
+      }
+    ]
+  }
+]

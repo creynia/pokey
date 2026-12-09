@@ -1,0 +1,9 @@
+{
+  "sample-chart": {
+    "title": "Sample chart",
+    "summary": "Placeholder copy for the sample chart.",
+    "howToRead": "Placeholder: read each row as a hand shape and how many starting hands it covers.",
+    "lessonId": "sample-cards",
+    "deckId": "sample-deck"
+  }
+}
