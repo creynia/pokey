@@ -4,7 +4,6 @@ import { legalActions } from '../engine';
 import type {
   ActionRecord,
   Cents,
-  HandState,
   LegalActions,
   PublicHandState,
   PublicPlayerState,
@@ -14,7 +13,7 @@ import type { Position } from './types';
 
 /** The engine's legalActions reads only chips and betting state, never hole cards or the runout. */
 export function legalOf(hand: PublicHandState, seat: SeatIndex): LegalActions {
-  return legalActions(hand as unknown as HandState, seat);
+  return legalActions(hand, seat);
 }
 
 export const bbOf = (hand: PublicHandState): Cents => hand.blindAmounts.bb;

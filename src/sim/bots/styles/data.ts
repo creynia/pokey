@@ -106,7 +106,11 @@ const station: BotStyle = {
     ploCallPct: 50,
     ploReraisePct: 3,
   },
-  postflop: postflop(0.3, 1.5, 0, [0.5]),
+  // The station calls with almost anything: its thresholds are far above a pot-sized bet's 0.33.
+  postflop: {
+    ...postflop(0.3, 1.5, 0, [0.5]),
+    callMaxR: { nutted: 1, strong: 1, good: 1, marginal: 0.8, weak: 0.4 },
+  },
 };
 
 const LAG_BLUFFS = 'T9s:0.5,98s:0.5,87s:0.5,76s:0.5,65s:0.5,54s:0.5';

@@ -4,7 +4,7 @@
 import { nextU32 } from '../engine/rng';
 import { GAMES } from '../engine/games';
 import type { Action, Card, GameId, RngState, SeatIndex } from '../engine/types';
-import type { ActionDistribution, BotView, PolicyFn } from '../math/types';
+import type { ActionDistribution, BotView } from '../math/types';
 import { classifyFull } from './classify';
 import { buildDistribution } from './dist';
 import { holdemPreflop, omahaPreflop } from './preflop';

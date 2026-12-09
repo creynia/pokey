@@ -2,7 +2,6 @@ export * from './types';
 import type { BotStyleId, BotsApi } from './types';
 import { STYLES } from './styles/data';
 import { classifyFull } from './classify';
-import { mixedTable } from './mixed';
 
 export { policyFor, decide } from './policy';
 export { mixedTable } from './mixed';

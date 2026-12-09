@@ -27,8 +27,6 @@ export function effectiveMade(c: HandClasses, lowPossible: boolean): MadeClass {
   return m;
 }
 
-const soft = (margin: number): number => (margin >= 0.05 ? 0.9 : margin >= -0.05 ? 0.5 : 0.1);
-
 export function postflopIntent(
   style: BotStyle,
   game: GameId,
