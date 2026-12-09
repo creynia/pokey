@@ -201,39 +201,68 @@ describe('TableController: chips', () => {
     }).not.toThrow();
   });
 
-  it('bankroll plus the hero stack follows the results exactly, over many hands with top-ups and rebuys', () => {
-    const m = make();
-    const { host } = m;
-    let ctl = m.ctl;
-    const reload = (): void => {
-      ctl.dispose();
-      ctl = new TableController({ settings: settings(), host });
-      ctl.subscribe(() => undefined);
-      ctl.start();
+  /** Plays `hands` hands with random top-ups, rebuys, resets and reloads; returns the first broken invariant. */
+  function conservation(seed: number, hands = 20): string | null {
+    let r = seed * 2654435761 + 1;
+    const rnd = () => (r = (r * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+    let s2 = seed + 1;
+    const newSeed = () => (s2 = (s2 * 1664525 + 1013904223) >>> 0);
+    const host = memoryHost({ ev: silentEv });
+    const mk = () => {
+      const c = new TableController({ settings: settings(), host, newSeed });
+      c.subscribe(() => undefined);
+      c.start();
+      return c;
     };
-    let seed = 12345;
-    const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+    let ctl = mk();
     let netBase = 0; // a reset gives a fresh $1,000 and drops whatever dust was left on the table
-    for (let h = 0; h < 60; h++) {
+    const check = (where: string): string | null => {
+      const stats = host.stats('nlhe');
+      const have = host.bankroll('nlhe') + ctl.driver.heroTotal;
+      const want = START_BANKROLL + stats.netCents - netBase;
+      return have === want ? null : `seed ${seed} ${where}: ${have} != ${want}`;
+    };
+    for (let h = 0; h < hands; h++) {
       if (ctl.needsRebuy) {
         if (ctl.busted) {
           ctl.resetBankroll();
           netBase = host.stats('nlhe').netCents;
         } else ctl.rebuy();
       } else if (rnd() < 0.4) ctl.topUp();
-      if (rnd() < 0.3) reload(); // between hands, right after a top-up or rebuy
+      let bad = check('after top-up/rebuy/reset');
+      if (bad) return bad;
+      if (rnd() < 0.3) ctl = mk(); // between hands, right after a top-up or rebuy
+      bad = check('after reload');
+      if (bad) return bad;
       ctl.next();
       if (!ctl.driver.handInProgress) continue;
-      if (rnd() < 0.2) reload(); // mid-hand
+      if (rnd() < 0.2) ctl = mk(); // mid-hand
       playHand(ctl, rnd() < 0.5);
-      if (rnd() < 0.3) reload(); // hand finished, not yet dealt again
-      const stats = host.stats('nlhe');
-      // chips in the system: the starting bankroll plus hero results since the last reset
-      expect(host.bankroll('nlhe') + ctl.driver.heroTotal).toBe(
-        START_BANKROLL + stats.netCents - netBase,
-      );
+      if (rnd() < 0.3) ctl = mk(); // hand finished, not yet dealt again
+      bad = check('after hand');
+      if (bad) return bad;
     }
+    return null;
+  }
+
+  it('a reset saves its new table: a reload afterwards keeps the buy-in (regression: seed 17)', () => {
+    const { ctl, host } = make();
+    ctl.next();
+    playHand(ctl);
+    ctl.resetBankroll();
+    expect(host.bankroll('nlhe') + ctl.heroStack).toBe(START_BANKROLL);
+    const back = new TableController({ settings: settings(), host });
+    expect(host.bankroll('nlhe') + back.heroStack).toBe(START_BANKROLL);
   });
+
+  it('bankroll plus the hero stack follows the results exactly, over many seeds', () => {
+    const bad: string[] = [];
+    for (let seed = 0; seed < 40; seed++) {
+      const f = conservation(seed);
+      if (f) bad.push(f);
+    }
+    expect(bad).toEqual([]);
+  }, 60000);
 });
 
 describe('TableController: confirm tiers', () => {
