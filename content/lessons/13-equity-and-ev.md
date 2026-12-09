@@ -40,6 +40,10 @@ Turn call: (9/46)(20) − 5 = 180/46 − 5 = **−25/23 ≈ −$1.09**. Flop all
 15,120/1,081 − 10 = **4,310/1,081 ≈ +$3.99**.
 :::
 
+```chart
+id: bet-size-math
+```
+
 Now read the advice panel on a river decision.
 
 ```scene

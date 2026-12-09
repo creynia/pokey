@@ -119,12 +119,17 @@ describe('lessons 22-35: structure and wording', () => {
     }
   });
 
-  it('chart and deck embeds are left to content-a; practise links use the curriculum ids', () => {
-    for (const id of IDS) {
-      const kinds = lessonOf(id).blocks.map((b) => b.kind);
-      expect(kinds).not.toContain('chart');
-      expect(kinds).not.toContain('deck');
-    }
+  it('chart embeds follow the curriculum (wired by content-a); practise links use the curriculum ids', () => {
+    const embeds = IDS.flatMap((id) =>
+      lessonOf(id).blocks.flatMap((b) => (b.kind === 'chart' ? [`${id}:${b.chart.id}`] : [])),
+    );
+    expect(embeds).toEqual([
+      'plo-starting-hands:plo-hand-classes',
+      'plo-outs-and-wraps:outs-odds-plo',
+      'hilo-starting-hands:hilo-low-odds',
+      'bankroll-and-rake:rake-cost',
+    ]);
+    for (const id of IDS) expect(lessonOf(id).blocks.map((b) => b.kind)).not.toContain('deck');
     const links = IDS.flatMap((id) =>
       lessonOf(id).blocks.flatMap((b) => (b.kind === 'practise' ? b.links.map((k) => k.to) : [])),
     );

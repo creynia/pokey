@@ -342,6 +342,9 @@ describe('TableController: advice job errors', () => {
       c.advance(100);
       expect(ctl.pending).toBeNull();
       expect(ctl.notReady).toBe(1);
+      // the tier condition counts as passed (it can never be judged), and the step says so
+      expect(ctl.driver.runner?.runtime.done).toBe(true);
+      expect(ctl.toasts.some((t) => /Advice isn't available/.test(t.text))).toBe(true);
     });
   });
 });

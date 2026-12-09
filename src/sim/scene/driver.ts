@@ -280,9 +280,10 @@ export class TableDriver {
     out: DriverEvent[],
     input: Parameters<SceneRunner['observe']>[0],
     sizes: readonly SizePreset[] = [],
+    adviceFailed = false,
   ): void {
     if (!this.runner) return;
-    this.handleChanges(out, this.runner.observe(input, sizes));
+    this.handleChanges(out, this.runner.observe(input, sizes, adviceFailed));
   }
 
   private handleChanges(out: DriverEvent[], changes: ReturnType<SceneRunner['observe']>): void {
@@ -465,6 +466,7 @@ export class TableDriver {
   gate(
     a: { type: Action['type']; to?: Cents },
     tier?: DecisionTier,
+    adviceFailed = false,
   ): { ok: true } | { ok: false; message: string } {
     const s = this.step;
     if (!s || !this.handInProgress) return { ok: true };
@@ -495,7 +497,12 @@ export class TableDriver {
         incomplete: false,
       };
       const ok = s.expect.some((m: ActionMatcher) => {
-        const log = { record: rec, tier: tier ?? (m.tierAtLeast ? 'best' : undefined), sizes };
+        const log = {
+          record: rec,
+          tier: tier ?? (m.tierAtLeast ? 'best' : undefined),
+          sizes,
+          adviceFailed,
+        };
         return matcherMatches(m, log);
       });
       if (!ok) return refuse();
@@ -506,13 +513,13 @@ export class TableDriver {
   /** The hero acts. `meta.tier` and `regretCbb` come from the advice, when it was shown. */
   heroAct(
     a: { type: Action['type']; to?: Cents },
-    meta: { tier?: DecisionTier; regretCbb?: number } = {},
+    meta: { tier?: DecisionTier; regretCbb?: number; adviceFailed?: boolean } = {},
   ): ActionResult {
     const out: DriverEvent[] = [];
     const h = this.table.hand;
     if (!h || h.phase === 'complete' || h.round.toAct !== this.hero)
       return { ok: false, message: 'It is not your turn.', events: out };
-    const g = this.gate(a, meta.tier);
+    const g = this.gate(a, meta.tier, meta.adviceFailed);
     if (!g.ok) return { ok: false, message: g.message, events: out };
     const action: Action = {
       seat: this.hero,
@@ -533,6 +540,7 @@ export class TableDriver {
       out,
       { kind: 'action', action: r.record, tier: meta.tier, events: r.events },
       sizes,
+      meta.adviceFailed === true,
     );
     return { ok: true, events: out };
   }

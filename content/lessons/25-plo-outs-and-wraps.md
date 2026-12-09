@@ -58,6 +58,10 @@ In five-card PLO there are 44 and 43 cards unseen: 20 outs are 1 − C(24,2)/C(4
 **335/473 = 70.82%**.
 :::
 
+```chart
+id: outs-odds-plo
+```
+
 ```quiz
 - q: How many straight outs?
   hand: { game: plo4, hole: Js Td 7c 6h, board: 9h 8s 2d }

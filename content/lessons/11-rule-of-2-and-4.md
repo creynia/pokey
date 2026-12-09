@@ -49,6 +49,10 @@ The largest gap between the corrected rule and the exact value is 1.16 points, a
 (50% against 51.16%).
 :::
 
+```chart
+id: outs-odds-nlhe
+```
+
 ```quiz
 - q: Flush draw on the turn, one card to come. Rule-of-2 estimate?
   options: ["9%", "18%", "36%", "45%"]

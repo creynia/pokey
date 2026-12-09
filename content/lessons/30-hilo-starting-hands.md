@@ -46,6 +46,10 @@ Against one random hand (simulated, 2,000,000 deals each): {{As 2s Kd Kc}} ≈ 6
 ≈ 60.4%, {{As 2s 3d Kc}} ≈ 60.1%, {{Ah 2h 3s 4s}} ≈ 57.3%.
 :::
 
+```chart
+id: hilo-low-odds
+```
+
 ```quiz
 - q: Which is the best Hi-Lo starting hand?
   options: ["{{9d 8d 7c 6c}}", "{{As 2s Kd Kc}}", "{{Qh Jh Ts 9s}}", "{{Kd Kc 5h 4s}}"]

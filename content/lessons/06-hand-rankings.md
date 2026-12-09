@@ -48,6 +48,10 @@ Straight or better: 24.9% in four-card Omaha and 35.3% in five-card Omaha, exact
 hand and board.
 :::
 
+```chart
+id: hand-rankings
+```
+
 ```quiz
 - q: Which hand is stronger?
   options: ["{{Ks Qs Js Ts 8s}} (flush)", "{{9d 8c 7h 6s 5d}} (straight)"]

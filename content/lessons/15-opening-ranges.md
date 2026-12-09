@@ -86,6 +86,14 @@ steps:
     completeWhen: {action: {type: fold}}
 ```
 
+```chart
+id: open-nlhe-utg
+```
+
+```chart
+id: open-nlhe-btn
+```
+
 ```quiz
 - q: Folded to you on the button with {{Kc 3d}}. What does the teaching chart say?
   options: ["Raise", "Fold", "Limp"]

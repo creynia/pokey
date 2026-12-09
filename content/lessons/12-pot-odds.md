@@ -44,6 +44,10 @@ Implied odds: you break even if *e*(*P* + *X*) = (1 − *e*)*C*, so *X* = *C*/*e
 Turn flush draw, *e* = 9/46, *C* = 5, *P* = 15: *X* = 5 × 46/9 − 20 = **50/9 = $5.56**.
 :::
 
+```chart
+id: pot-odds
+```
+
 Now a real price check. You have the nut flush draw, and someone bets the pot.
 
 ```scene

@@ -45,6 +45,10 @@ Each line is an exhaustive count of all C(48,5) = 1,712,304 boards (ties split):
 Against one random hand (every opponent hand and every board): AA 85.20%, AKs 67.04%, 22 50.33%, 32o 32.30%.
 :::
 
+```chart
+id: matchups-nlhe
+```
+
 ```quiz
 - q: "{{Qh Qc}} all-in against {{As Kd}}. Who is the favourite?"
   options: ["AK, about 57%", "QQ, about 57%", "Exactly 50/50", "QQ, about 80%"]

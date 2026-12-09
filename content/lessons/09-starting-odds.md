@@ -48,6 +48,10 @@ You hold KK: each opponent has AA with probability C(4,2)/C(50,2) = 6/1225; at l
 5 · 6/1225 − 10 · (6/1225)(1/1128) = **563/23030 = 2.44%**.
 :::
 
+```chart
+id: preflop-odds
+```
+
 ```quiz
 - q: How often are you dealt a pocket pair?
   options: ["1 in 6", "1 in 17", "1 in 52", "1 in 221"]

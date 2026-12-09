@@ -63,6 +63,10 @@ The σ values are typical reported figures; the rake inputs are teaching assumpt
 differ, so check the real rake before you sit down.
 :::
 
+```chart
+id: rake-cost
+```
+
 ```quiz
 - q: You've won 20 bb/100 over 5,000 hands of Hold'em. What can you conclude?
   options: ["You're a big winner", "Very little: the uncertainty is about ±28 bb/100", "You should move up in stakes", "You're unlucky"]

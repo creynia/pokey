@@ -40,6 +40,8 @@ export interface SceneWorld {
 interface HeroLog {
   record: ActionRecord;
   tier?: DecisionTier;
+  /** The advice job failed, so the decision has no verdict: tier conditions count as passed. */
+  adviceFailed?: boolean;
   /** Presets whose amount equals the action's `to` at the time. */
   sizes: readonly SizePreset[];
 }
@@ -62,6 +64,7 @@ export function matcherMatches(m: ActionMatcher, a: HeroLog): boolean {
   if (m.minTo !== undefined && (to === undefined || to < m.minTo)) return false;
   if (m.maxTo !== undefined && (to === undefined || to > m.maxTo)) return false;
   if (m.tierAtLeast) {
+    if (a.adviceFailed) return true;
     if (!a.tier) return false;
     if (TIER_ORDER[a.tier] > TIER_ORDER[m.tierAtLeast]) return false;
   }
@@ -159,8 +162,9 @@ export class SceneRunner {
     if ('goodDecisions' in c) {
       const t = c.goodDecisions.tierAtLeast ?? 'close';
       return (
-        this.heroLog.filter((a) => a.tier && TIER_ORDER[a.tier] <= TIER_ORDER[t]).length >=
-        c.goodDecisions.count
+        this.heroLog.filter(
+          (a) => a.adviceFailed || (a.tier && TIER_ORDER[a.tier] <= TIER_ORDER[t]),
+        ).length >= c.goodDecisions.count
       );
     }
     if ('replayOpened' in c) return this.flags.replay;
@@ -174,12 +178,21 @@ export class SceneRunner {
   }
 
   /** Feeds one input, then advances through every step that is now complete. */
-  observe(input: SceneInput, sizes: readonly SizePreset[] = []): StepChange[] {
+  observe(
+    input: SceneInput,
+    sizes: readonly SizePreset[] = [],
+    adviceFailed = false,
+  ): StepChange[] {
     if (this.runtime.done) return [];
     const nextPressed = input.kind === 'acknowledged';
     switch (input.kind) {
       case 'action': {
-        this.heroLog.push({ record: input.action, tier: input.tier, sizes });
+        this.heroLog.push({
+          record: input.action,
+          tier: input.tier,
+          sizes,
+          ...(adviceFailed ? { adviceFailed } : {}),
+        });
         this.events.push(...input.events);
         this.noteHands(input.events);
         break;

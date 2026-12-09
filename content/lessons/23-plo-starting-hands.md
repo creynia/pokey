@@ -153,6 +153,10 @@ steps:
     completeWhen: {street: complete}
 ```
 
+```chart
+id: plo-hand-classes
+```
+
 ```quiz
 - q: Which hand is stronger in PLO?
   options: ["{{As Ah 7c 2d}}", "{{As Ah Ks Kh}}"]

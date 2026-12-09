@@ -102,6 +102,14 @@ steps:
     completeWhen: {street: complete}
 ```
 
+```chart
+id: defend-nlhe-bb-vs-btn
+```
+
+```chart
+id: defend-nlhe-btn-vs-open
+```
+
 ```quiz
 - q: You are on the button. UTG opens to $2.50. You hold {{Ks Td}}. What does the teaching chart say?
   options: ["3-bet", "Call", "Fold"]
