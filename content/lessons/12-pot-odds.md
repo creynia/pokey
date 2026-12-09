@@ -73,7 +73,7 @@ steps:
     expect: [{ type: fold }]
     completeWhen: { action: { type: fold } }
   - id: wrap
-    text: "Good fold. Calling would lose about $1.20 each time on average (12/46 of a $16.50 pot, minus the $5.50 call). Against a smaller bet it changes: a ⅓-pot bet needs only 20%, and you'd call."
+    text: "Good fold. Calling would lose about $1.20 each time on average (12/46 of a $16.50 pot, minus the $5.50 call; the panel, which counts the bot's likely hands, may show a slightly different figure). Against a smaller bet it changes: a ⅓-pot bet needs only 20%, and you'd call."
     allowedActions: []
     completeWhen: { acknowledged: true }
     advance: button

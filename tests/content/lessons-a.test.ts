@@ -486,6 +486,15 @@ describe('pinned numbers', () => {
     for (const s of ['**−$1.09**', '**+$3.99**', '−25/23', '4,310/1,081', '⅓', '**½**', '**⅔**'])
       expect(t, s).toContain(s);
   });
+  it('C4: J-T suited flops, no straight yet (flush flops allowed) 1904 and 3296 of 19,600; none quoted in lessons 1-13', () => {
+    // exhaustive over the 19,600 flops (independent evaluator): excluding flush flops the counts
+    // are 1881 and 3258; the 23 and 38 flush flops that also draw to a straight make 1904 and 3296.
+    expect(1881 + 23).toBe(1904);
+    expect(3258 + 38).toBe(3296);
+    expect(pct(q(1904, 19600), 2)).toBe('9.71');
+    expect(pct(q(3296, 19600), 2)).toBe('16.82');
+    for (const id of IDS) expect(text(id), id).not.toMatch(/1881|3258|9\.6%|16\.6%/);
+  });
   it('lessons 7 and 8: the example hands are what the copy says', () => {
     // Pure text checks: the evaluator lands with the engine WP; the examples were verified
     // against an independent evaluator when this content was written. Pin the cards.
