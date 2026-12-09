@@ -1,0 +1,1068 @@
+/* App styles. Colours come from tokens.css (shared); the extras below derive from them. */
+:root {
+  --good: var(--tier-best);
+  --danger: var(--tier-blunder);
+  --bad: var(--tier-blunder);
+  --link: var(--accent);
+  --focus: var(--tier-close);
+  --border: color-mix(in srgb, var(--text) 18%, transparent);
+  --surface-2: color-mix(in srgb, var(--text) 7%, var(--surface));
+  --accent-ink: light-dark(#ffffff, #0e1620);
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    16px/1.55 system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  overflow-x: hidden;
+}
+a {
+  color: var(--link);
+}
+h1 {
+  font-size: 1.6rem;
+  line-height: 1.2;
+  margin: 0.4rem 0 0.6rem;
+}
+h2 {
+  font-size: 1.2rem;
+  margin: 1.4rem 0 0.4rem;
+}
+h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.muted {
+  color: var(--muted);
+}
+.nowrap {
+  white-space: nowrap;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+:root {
+  /* Vertical space the shell takes around a landscape table: top bar + bottom padding (I030). */
+  --chrome-h: 100px;
+  --topbar-h: 66px;
+}
+.shell {
+  min-height: 100vh;
+  padding-bottom: calc(64px + env(safe-area-inset-bottom));
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem 16px;
+  background: var(--felt);
+  color: #fff;
+  border-bottom: 3px solid var(--border);
+  padding-top: calc(0.6rem + env(safe-area-inset-top));
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--focus);
+  font-weight: 800;
+  font-size: 1.25rem;
+  text-decoration: none;
+  letter-spacing: 0.02em;
+}
+.topnav {
+  display: none;
+  gap: 0.25rem;
+  margin-left: auto;
+}
+.topnav a {
+  color: #fff;
+  text-decoration: none;
+  padding: 0.5rem 0.8rem;
+  border-radius: 8px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.topnav a[aria-current='page'] {
+  background: rgba(255, 255, 255, 0.16);
+}
+.tabbar {
+  position: fixed;
+  inset: auto 0 0 0;
+  display: flex;
+  background: var(--felt);
+  border-top: 2px solid var(--border);
+  padding-bottom: env(safe-area-inset-bottom);
+  z-index: 10;
+}
+.tabbar a {
+  flex: 1 1 0;
+  min-width: 0; /* large text (I053): the four tabs share the width instead of overflowing it */
+  overflow-wrap: anywhere;
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: #e3d6ea;
+  text-decoration: none;
+  font-size: 0.75rem;
+}
+.tabbar a[aria-current='page'] {
+  color: #fff;
+  font-weight: 700;
+}
+.tab-icon {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+/* Forced colours (Windows High Contrast): the bar and links use system colours, and the current
+   page is underlined so it still stands out without the accent colour. */
+@media (forced-colors: active) {
+  .tabbar {
+    background: Canvas;
+    border-top-color: CanvasText;
+  }
+  .tabbar a {
+    color: LinkText;
+  }
+  .tabbar a[aria-current='page'] {
+    color: CanvasText;
+    text-decoration: underline;
+  }
+}
+@media (min-width: 768px) {
+  .tabbar {
+    display: none;
+  }
+  .topnav {
+    display: flex;
+  }
+  .shell {
+    padding-bottom: 2rem;
+  }
+}
+
+main {
+  outline: none;
+}
+.page {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 1rem 16px 2rem;
+}
+main:has(> .page-wide) {
+  max-width: 64rem;
+  padding-left: 0;
+  padding-right: 0;
+}
+.page-wide {
+  max-width: 64rem;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 0.9rem 1rem;
+  margin: 1rem 0;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+.grid .card {
+  margin: 0;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  text-decoration: none;
+  color: var(--text);
+  min-height: 84px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  margin: 0.8rem 0;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.5rem 1.1rem;
+  border-radius: 10px;
+  border: 2px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--border);
+}
+.btn-danger {
+  background: transparent;
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.btn-big {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  font-size: 1.05rem;
+  text-align: center;
+  margin: 1rem 0;
+}
+
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.hero h1 {
+  margin: 0;
+}
+.ring-bg {
+  fill: none;
+  stroke: var(--surface-2);
+  stroke-width: 8;
+}
+.ring-fg {
+  fill: none;
+  stroke: var(--focus);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+.ring-text {
+  fill: var(--text);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.chapter header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+.bar {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--accent);
+}
+.lesson-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.6rem 0 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.lesson-row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 56px;
+  padding: 0.6rem 0.8rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  text-decoration: none;
+  color: var(--text);
+}
+.lesson-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  font-size: 0.95rem;
+}
+.lesson-main .muted {
+  font-size: 0.85rem;
+}
+.mark {
+  width: 1.5rem;
+  text-align: center;
+  font-size: 1.2rem;
+  color: var(--muted);
+}
+.st-done .mark {
+  color: var(--good);
+}
+.st-progress .mark {
+  color: var(--focus);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.prose :is(p, ul, ol, table) {
+  margin: 0.7rem 0;
+}
+.prose table {
+  border-collapse: collapse;
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+  font-size: 0.875rem;
+  /* Scroll cue: edge shadows appear only when the table overflows. */
+  background:
+    linear-gradient(to right, var(--surface, #fff) 30%, transparent) left / 2rem 100% no-repeat
+      local,
+    linear-gradient(to left, var(--surface, #fff) 30%, transparent) right / 2rem 100% no-repeat
+      local,
+    radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / 0.25), transparent) left / 0.75rem 100%
+      no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.25), transparent) right / 0.75rem 100%
+      no-repeat scroll;
+}
+.prose th,
+.prose td {
+  border: 1px solid var(--border);
+  padding: 0.3rem 0.45rem;
+  text-align: left;
+}
+.prose code {
+  background: var(--surface-2);
+  padding: 0 0.3em;
+  border-radius: 4px;
+}
+.prose img {
+  max-width: 100%;
+}
+.prose :first-child {
+  margin-top: 0;
+}
+.prose :last-child {
+  margin-bottom: 0;
+}
+.math {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--focus);
+  border-radius: 10px;
+  padding: 0.2rem 1rem;
+  margin: 1rem 0;
+}
+.math summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+}
+.math[open] summary {
+  margin-bottom: 0.4rem;
+}
+.tip {
+  background: var(--surface-2);
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
+  padding: 0.6rem 1rem;
+  margin: 1rem 0;
+}
+.tip-tag {
+  color: var(--accent);
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+}
+.scene-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.6rem;
+}
+.scene {
+  padding: 0.7rem;
+}
+.quiz {
+  margin: 1rem 0;
+}
+.quiz-tag {
+  color: var(--text);
+  font-weight: 700;
+  padding: 0 0.4rem;
+}
+.quiz-q {
+  font-weight: 600;
+  margin-top: 0;
+}
+.choices {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 0.8rem;
+}
+.choice {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.choice.right {
+  border-color: var(--good);
+  background: color-mix(in srgb, var(--good) 18%, transparent);
+}
+.choice.wrong {
+  border-color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 18%, transparent);
+}
+.quiz-result.ok strong {
+  color: var(--good);
+}
+.quiz-result.no strong {
+  color: var(--bad);
+}
+.lesson-foot {
+  margin-top: 2rem;
+}
+.exam-score {
+  margin-top: 1.5rem;
+}
+.prevnext a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.prevnext {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border: 1px solid currentColor;
+  white-space: nowrap;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0.8rem 0;
+}
+select,
+input[type='number'],
+input[type='search'],
+textarea {
+  font: inherit;
+  min-height: 44px;
+  padding: 0.3rem 0.6rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  max-width: 100%;
+}
+.search,
+textarea {
+  width: 100%;
+}
+.table-wrap {
+  overflow-x: auto;
+}
+.facts {
+  display: flex;
+  gap: 2rem;
+}
+.facts dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.facts dd {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+.lead {
+  font-size: 1.05rem;
+}
+.glossary .card {
+  margin: 0.6rem 0;
+}
+.glossary dt {
+  font-weight: 700;
+}
+.glossary dd {
+  margin: 0.2rem 0 0;
+}
+.glossary .focus {
+  border-color: var(--focus);
+}
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* large text (I053): no control widens the card */
+  gap: 0.9rem;
+}
+.form select,
+.form input:not([type='checkbox']):not([type='radio']) {
+  max-width: 100%;
+  min-width: 0;
+}
+@media (max-width: 400px) {
+  .form select {
+    font-size: 0.875rem;
+  }
+}
+.form label {
+  display: grid;
+  gap: 0.25rem;
+}
+.form label.check {
+  min-height: 44px;
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+}
+.form h2 {
+  margin: 0;
+}
+.form input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+}
+.form fieldset.radios {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+.form fieldset.radios legend {
+  padding: 0;
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+.form label.radio {
+  min-height: 44px;
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  cursor: pointer;
+}
+.form label.radio input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+}
+.form fieldset.radios .radios-note {
+  margin: 0 0 0.25rem;
+  font-size: 0.85em;
+}
+.form label.radio small {
+  display: block;
+  font-size: 0.85em;
+}
+/* A disabled fieldset stays readable. */
+.form fieldset.radios:disabled {
+  opacity: 0.6;
+}
+.form fieldset.radios:disabled label.radio {
+  cursor: default;
+}
+
+[data-motion='reduce'] *,
+[data-motion='reduce'] *::before,
+[data-motion='reduce'] *::after {
+  animation-duration: 0.001ms !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+.error-screen {
+  max-width: 32rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+.error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.error-build {
+  color: var(--muted, inherit);
+  font-size: 0.85rem;
+}
+.toast {
+  /* Lives inside the top bar's own 44px row: adds no height, so nothing below it ever moves,
+     and it can never sit over the table or the ActionBar. */
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 1;
+  min-width: 0;
+  margin-left: auto;
+  font-size: 0.85rem;
+  line-height: 1.2;
+}
+.toast span {
+  flex: 0 1 auto;
+  text-align: right;
+}
+.toast button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--focus);
+  color: #0b2e4a;
+  font: inherit;
+  font-weight: 700;
+}
+
+.tier-best,
+.tier-close,
+.tier-small,
+.tier-costly,
+.tier-blunder {
+  font-weight: 700;
+}
+.tier-best {
+  color: var(--tier-best);
+}
+.tier-close {
+  color: var(--tier-close);
+}
+.tier-small {
+  color: var(--tier-small);
+}
+.tier-costly {
+  color: var(--tier-costly);
+}
+.tier-blunder {
+  color: var(--tier-blunder);
+}
+.cards {
+  display: inline-flex;
+  gap: 3px;
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+.pc {
+  display: inline-block;
+  min-width: 1.9em;
+  padding: 0.05em 0.3em;
+  border-radius: 5px;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  background: var(--card);
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+}
+.suit-s {
+  color: var(--suit-s);
+}
+.suit-h {
+  color: var(--suit-h);
+}
+.suit-d {
+  color: var(--suit-d);
+}
+.suit-c {
+  color: var(--suit-c);
+}
+[data-fourcolor='true'] .suit-d {
+  color: var(--suit4-d);
+}
+[data-fourcolor='true'] .suit-c {
+  color: var(--suit4-c);
+}
+.quiz-q .cards,
+.choice .cards {
+  font-size: 0.95em;
+}
+.segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.6rem 0;
+}
+.seg-label {
+  align-self: center;
+  font-weight: 600;
+}
+.seg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 0.4rem 0.8rem;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.seg[aria-pressed='true'],
+.seg[aria-selected='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.choice-row .btn {
+  flex: 1 1 6rem;
+}
+.plain {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.plain .card {
+  margin: 0.6rem 0;
+}
+.plain a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.chart-block {
+  margin: 1rem 0;
+  padding: 0.5rem;
+  overflow-x: auto;
+}
+.warn {
+  color: var(--tier-costly);
+  font-weight: 600;
+}
+.banner {
+  margin: 0;
+  padding: 0.5rem 16px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--tier-costly);
+  font-size: 0.9rem;
+}
+.inline-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.prose a {
+  display: inline-block;
+  min-height: 24px;
+}
+.page :is(h1, h2, p, li, dd) {
+  overflow-wrap: anywhere;
+}
+.page .card {
+  max-width: 100%;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  /* Short landscape: one 44px bar (brand + nav inline) on every route, no bottom tab bar. */
+  :root {
+    --topbar-h: 44px;
+    --chrome-h: 60px; /* 44px bar + 8px page padding + 8px shell padding */
+  }
+  main {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  .page {
+    padding-top: 0.5rem;
+  }
+  .shell {
+    padding-bottom: 8px;
+  }
+  .topbar {
+    box-sizing: border-box;
+    height: var(--topbar-h);
+    padding: 0 16px;
+    gap: 0.5rem;
+    border-bottom: 0;
+    box-shadow: inset 0 -2px 0 var(--border);
+  }
+  .topnav {
+    display: flex;
+  }
+  .tabbar {
+    display: none;
+  }
+}
+
+/* I066: "Practise this" links at the end of a lesson, each a 44px tap target. */
+.practise ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.practise h2 {
+  margin-top: 0;
+}
+.practise-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+.practise-link::after {
+  content: '→';
+  margin-left: auto;
+  padding-left: 0.6rem;
+}
+#main:focus:not(:focus-visible) {
+  outline: none;
+}
+.check input {
+  flex: none;
+}
+
+/* Compact inline cards inside lesson tables so wide tables fit a phone. */
+.prose table .cards {
+  gap: 1px;
+}
+.prose table .pc {
+  min-width: 1.5em;
+  padding: 0 0.15em;
+  font-size: 0.85em;
+}
+
+/* Sources screen, lesson citations and credit footers */
+.source-list {
+  list-style: none;
+  padding: 0;
+}
+.source-list li {
+  margin: 0.7rem 0;
+}
+.source-note {
+  display: block;
+  font-size: 0.85rem;
+}
+.lesson-sources {
+  margin-top: 2rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.lesson-sources h2 {
+  font-size: 1rem;
+}
+.lesson-sources li {
+  margin: 0.4rem 0;
+}
+.source-credit {
+  font-size: 0.85rem;
+}
+.cite {
+  line-height: 0;
+}
+.cite-btn {
+  all: unset;
+  cursor: pointer;
+  color: var(--focus);
+  font-size: 0.75rem;
+  padding: 0 0.15rem;
+  min-width: 1ch;
+  position: relative;
+}
+/* Invisible hit area around the citation number; the visual size and line height are unchanged. */
+.cite-btn::before {
+  content: '';
+  position: absolute;
+  /* The button box is 0 tall (.cite has line-height 0), so centre a fixed height on it. The height
+     is capped at the line pitch (about 1.55rem), so a tap on one line never reaches the next. */
+  top: 50%;
+  height: 1.5rem;
+  margin-top: -0.75rem;
+  inset-inline: -17px;
+}
+.cite-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+/* full-height tap targets for source links (44 px rule) */
+.source-list a,
+.lesson-sources a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* Skip link: hidden until it takes keyboard focus (I072). */
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+  font-weight: 600;
+  transform: translateY(-250%);
+}
+.skip-link:focus {
+  transform: none;
+}
+
+/* Reserves the storage line's height so the content below does not shift (I076). */
+.storage-line {
+  /* Three lines: the longest copy (with the install hint) at 360px. Same height in every state. */
+  min-height: 4.5em;
+  margin: 0.25rem 0 0;
+}
+
+/* Pull-to-refresh on the felt would lose an in-progress scene; Learn keeps normal scrolling. */
+html[data-route='play'],
+html[data-route='play'] body {
+  overscroll-behavior-y: contain;
+}
+
+/* Placeholders while a lazy screen or the lesson bundle loads (I039): visible, never blank. */
+.route-loading {
+  min-height: 70vh;
+}
+.skel-block {
+  display: block;
+  min-height: 56px;
+  margin: 1rem 0;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.ring-skel {
+  display: block;
+  flex: none;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: var(--surface-2);
+}
+.route-failed .btn {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* The one pair of live regions (I036): out of flow and out of the scroll area, so it never
+   changes page height. */
+.announcer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Read the showdown (I061) */
+.sd-spot {
+  display: grid;
+  gap: 0.6rem;
+}
+.sd-hand {
+  display: grid;
+  gap: 0.2rem;
+}
+.sd-label {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.sd-hand .cards {
+  font-size: 1.15em;
+}
+.pc-out {
+  /* Not one of the five that play: a dashed grey edge on the same 1px box. The ink is never dimmed
+     (it must stay >= 4.5:1), the same cue as the felt cards (I007). */
+  border-style: dashed;
+  border-color: #6f6c62;
+}
+.sd-q {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.sd-q legend {
+  padding: 0;
+  margin-bottom: 0.3rem;
+  font-weight: 600;
+}
+.sd-q .choice-row .btn {
+  min-height: 44px;
+  min-width: 44px;
+}
+.sd-q .btn.sd-right {
+  outline: 3px solid var(--tier-best, #1a7f4b);
+  outline-offset: -3px;
+}
+.sd-q .btn.sd-wrong {
+  outline: 3px solid var(--tier-blunder, #c0262d);
+  outline-offset: -3px;
+}
