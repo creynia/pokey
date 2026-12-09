@@ -115,3 +115,21 @@ describe('TableDriver', () => {
     expect(d.hand!.button).not.toBe(0);
   });
 });
+
+describe('TableDriver: top-ups across a reload', () => {
+  it('chips added between hands survive snapshot, resume and the next deal', () => {
+    const d = new TableDriver({ config: freeConfig(), seed: 9, stacks: { 0: 10000 } });
+    play(d, 1);
+    const topTo = (d.heroStack % 10000) + 1000 > 10000 ? 10000 : d.heroStack + 1000;
+    expect(d.topUp(topTo)).toBe(true);
+    const snap = d.snapshot();
+    const back = new TableDriver({
+      config: freeConfig(),
+      seed: 9,
+      resume: JSON.parse(JSON.stringify(snap)) as DriverSnapshot,
+    });
+    expect(back.heroStack).toBe(topTo);
+    back.nextHand();
+    expect(back.record()!.startStacks[0]).toBe(topTo);
+  });
+});

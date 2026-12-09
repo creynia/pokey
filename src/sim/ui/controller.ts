@@ -351,13 +351,19 @@ export class TableController {
         actions: this.labels,
         revealAll: !!this.scene?.revealBots,
       });
-      const hl = this.step?.highlight?.filter((x) => x.startsWith('seat-'));
-      if (!hl?.length) return v;
+      const hl = this.step?.highlight?.filter((x) => x.startsWith('seat-')) ?? [];
+      const over = h.phase === 'complete';
       return {
         ...v,
-        seats: v.seats.map((st) =>
-          hl.includes(`seat-${st.seat}`) ? { ...st, highlighted: true } : st,
-        ),
+        seats: v.seats.map((st) => {
+          // After a top-up between hands the finished hand is untouched; show the real stack.
+          const stack = over && st.hero ? this.driver.heroStack : st.stack;
+          return hl.includes(`seat-${st.seat}`)
+            ? { ...st, stack, highlighted: true }
+            : stack !== st.stack
+              ? { ...st, stack }
+              : st;
+        }),
       };
     }
     const views: SeatView[] = this.driver.config.seats.map((s) => ({
@@ -624,7 +630,8 @@ export class TableController {
     const a = this.advice?.advice;
     const o = a ? findOption(a, p.option) : undefined;
     const settled = !!o && !o.provisional && !!a?.done;
-    const expired = this.now() >= p.deadline && !this.driver.needsTier;
+    // A step that judges the tier waits for the advice without a deadline, unless the job failed.
+    const expired = (this.now() >= p.deadline && !this.driver.needsTier) || !!this.advice?.error;
     if (!settled && !expired) {
       if (this.confirmOn === 'all' && !this.sheet)
         this.sheet = { option: p.option, mode: 'confirm' };
@@ -651,7 +658,7 @@ export class TableController {
     const best = this.advice?.advice ? bestOption(this.advice.advice) : undefined;
     // A tap that committed before the estimate settled gets no verdict, now or later.
     const ready = !!o && !o.provisional && !!this.advice?.advice?.done;
-    if (this.adviceMode !== 'never' && !ready && !this.advice?.error) this.notReady += 1;
+    if (this.adviceMode !== 'never' && !ready) this.notReady += 1;
     const tier = this.adviceMode === 'never' || !ready ? undefined : o?.tier;
     const regret =
       ready && o ? (best ? Math.max(0, best.ev.value - o.ev.value) : o.regret.value) : 0;

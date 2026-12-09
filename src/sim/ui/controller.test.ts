@@ -84,6 +84,36 @@ function playHand(ctl: TableController, fold = false): void {
   expect(ctl.driver.handInProgress).toBe(false);
 }
 
+const tierScene = {
+  id: 't-tier',
+  version: 1,
+  game: 'nlhe',
+  seats: [
+    { seat: 0, kind: 'hero' },
+    { seat: 1, kind: 'bot', style: 'rock' },
+    { seat: 2, kind: 'bot', style: 'tag' },
+  ],
+  button: 0,
+  adviceMode: 'before',
+  prelude: [
+    { seat: 0, type: 'raise', to: 250 },
+    { seat: 1, type: 'fold' },
+    { seat: 2, type: 'call' },
+    { seat: 2, type: 'check' },
+    { seat: 0, type: 'check' },
+  ],
+  steps: [
+    {
+      id: 'turn',
+      text: 'Turn.',
+      deals: [{ hole: { 0: ['Ah', '6h'], 2: ['Ks', 'Qd'] }, board: ['Kh', '9h', '2c', '4s'] }],
+      script: [{ seat: 2, type: 'bet', to: 550 }],
+      allowedActions: ['fold', 'call', 'raise'],
+      completeWhen: { action: { type: 'fold', tierAtLeast: 'blunder' } },
+    },
+  ],
+} as unknown as SceneConfig;
+
 describe('TableController: table creation', () => {
   it('saves the table at once, so a visit without a Deal cannot burn the buy-in', () => {
     const { ctl, host } = make();
@@ -142,6 +172,19 @@ describe('TableController: chips', () => {
     );
   });
 
+  it('a top-up or rebuy survives a reload between hands', () => {
+    const { ctl, host } = make();
+    ctl.next();
+    playHand(ctl, true);
+    ctl.topUp();
+    const topped = ctl.heroStack;
+    const back = new TableController({ settings: settings(), host });
+    expect(back.heroStack).toBe(topped);
+    expect(host.bankroll('nlhe') + back.driver.heroTotal).toBe(
+      START_BANKROLL + host.stats('nlhe').netCents,
+    );
+  });
+
   it('bust, rebuy and reset', () => {
     const { ctl, host } = make();
     host.setBankroll('nlhe', 0);
@@ -159,7 +202,15 @@ describe('TableController: chips', () => {
   });
 
   it('bankroll plus the hero stack follows the results exactly, over many hands with top-ups and rebuys', () => {
-    const { ctl, host } = make();
+    const m = make();
+    const { host } = m;
+    let ctl = m.ctl;
+    const reload = (): void => {
+      ctl.dispose();
+      ctl = new TableController({ settings: settings(), host });
+      ctl.subscribe(() => undefined);
+      ctl.start();
+    };
     let seed = 12345;
     const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
     let netBase = 0; // a reset gives a fresh $1,000 and drops whatever dust was left on the table
@@ -170,9 +221,12 @@ describe('TableController: chips', () => {
           netBase = host.stats('nlhe').netCents;
         } else ctl.rebuy();
       } else if (rnd() < 0.4) ctl.topUp();
+      if (rnd() < 0.3) reload(); // between hands, right after a top-up or rebuy
       ctl.next();
       if (!ctl.driver.handInProgress) continue;
+      if (rnd() < 0.2) reload(); // mid-hand
       playHand(ctl, rnd() < 0.5);
+      if (rnd() < 0.3) reload(); // hand finished, not yet dealt again
       const stats = host.stats('nlhe');
       // chips in the system: the starting bankroll plus hero results since the last reset
       expect(host.bankroll('nlhe') + ctl.driver.heroTotal).toBe(
@@ -211,36 +265,35 @@ describe('TableController: advice types', () => {
   });
 });
 
+describe('TableController: advice job errors', () => {
+  it('a tier-judging step stops waiting when the advice job fails, and records not-ready', () => {
+    const c = clock();
+    const failing: EvClient = {
+      mode: 'inthread',
+      dispose: () => undefined,
+      run: () => Promise.reject(new Error('boom')),
+    };
+    const ctl = new TableController({
+      scene: tierScene,
+      settings: settings({ adviceMode: 'before', confirmOn: 'never' }),
+      host: memoryHost({ ev: failing }),
+      now: c.now,
+      timers: c.timers,
+    });
+    ctl.subscribe(() => undefined);
+    ctl.start();
+    for (let i = 0; i < 50 && !ctl.driver.heroTurn; i++) ctl.pump();
+    ctl.act('fold');
+    return vi.waitFor(() => {
+      c.advance(100);
+      expect(ctl.pending).toBeNull();
+      expect(ctl.notReady).toBe(1);
+    });
+  });
+});
+
 describe('TableController: scene steps that judge the tier', () => {
-  const scene = {
-    id: 't-tier',
-    version: 1,
-    game: 'nlhe',
-    seats: [
-      { seat: 0, kind: 'hero' },
-      { seat: 1, kind: 'bot', style: 'rock' },
-      { seat: 2, kind: 'bot', style: 'tag' },
-    ],
-    button: 0,
-    adviceMode: 'before',
-    prelude: [
-      { seat: 0, type: 'raise', to: 250 },
-      { seat: 1, type: 'fold' },
-      { seat: 2, type: 'call' },
-      { seat: 2, type: 'check' },
-      { seat: 0, type: 'check' },
-    ],
-    steps: [
-      {
-        id: 'turn',
-        text: 'Turn.',
-        deals: [{ hole: { 0: ['Ah', '6h'], 2: ['Ks', 'Qd'] }, board: ['Kh', '9h', '2c', '4s'] }],
-        script: [{ seat: 2, type: 'bet', to: 550 }],
-        allowedActions: ['fold', 'call', 'raise'],
-        completeWhen: { action: { type: 'fold', tierAtLeast: 'blunder' } },
-      },
-    ],
-  } as unknown as SceneConfig;
+  const scene = tierScene;
 
   it('waits for slow advice past the 1.5 s deadline, then completes', async () => {
     const real = createEvClient({ mode: 'inthread' });

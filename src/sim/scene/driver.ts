@@ -39,7 +39,14 @@ import type {
 import type { AdviceRequest, DecisionTier } from '../math/types';
 import { SceneRunner } from './runner';
 import type { SceneWorld } from './runner';
-import type { ActionMatcher, SceneConfig, SceneStep, ScriptedAction, SizePreset } from './types';
+import type {
+  ActionMatcher,
+  Condition,
+  SceneConfig,
+  SceneStep,
+  ScriptedAction,
+  SizePreset,
+} from './types';
 import { matcherMatches } from './runner';
 
 export type DriverEvent =
@@ -336,7 +343,9 @@ export class TableDriver {
       this.table = { ...this.table, handNo: 1, button, hand: r.hand };
       events = r.events;
     } else {
-      const r = startHand(this.table, forced ? { forced } : undefined);
+      // The finished hand was settled into `stacks` already (settleIfDone); starting from a table
+      // without it keeps top-ups and resumed tables from being settled again.
+      const r = startHand({ ...this.table, hand: null }, forced ? { forced } : undefined);
       this.table = r.table;
       events = r.events;
     }
@@ -533,7 +542,10 @@ export class TableDriver {
   get needsTier(): boolean {
     const s = this.step;
     if (!s) return false;
-    return /tierAtLeast|goodDecisions/.test(JSON.stringify([s.expect, s.completeWhen]));
+    return (
+      (s.expect ?? []).some((m) => m.tierAtLeast !== undefined) ||
+      conditionNeedsTier(s.completeWhen)
+    );
   }
 
   /** Chips the hero may add: capped to a buy-in. */
@@ -543,21 +555,9 @@ export class TableDriver {
     const target = Math.floor(to / unit) * unit;
     const cur = this.table.stacks[this.hero] ?? 0;
     if (target <= cur) return false;
-    // startHand settles the finished hand's stacks back into the table, so the top-up must be
-    // written into that hand too or the added chips would vanish at the next deal.
-    const hand = this.table.hand;
-    const topped =
-      hand && hand.phase === 'complete'
-        ? {
-            ...hand,
-            players: hand.players.map((p) => (p.seat === this.hero ? { ...p, stack: target } : p)),
-          }
-        : hand;
-    this.table = {
-      ...this.table,
-      stacks: { ...this.table.stacks, [this.hero]: target },
-      hand: topped,
-    };
+    // Top-ups live in the table's stacks only: the finished hand stays pristine, and deal() never
+    // settles it a second time (that would overwrite these stacks).
+    this.table = { ...this.table, stacks: { ...this.table.stacks, [this.hero]: target } };
     return true;
   }
 
@@ -625,9 +625,18 @@ export class TableDriver {
       hand = applyAction(hand, act).hand;
     }
     this.verdicts = [...(s.hand.verdicts ?? [])];
+    // `s.stacks` are authoritative: settled when the saved hand was complete, start-of-hand stacks
+    // otherwise (the hand settles itself when it finishes). Never settle again here.
     this.table = { ...this.table, hand };
-    if (hand.phase === 'complete') this.settleIfDone();
   }
+}
+
+/** Does a condition judge the tier of the hero's action? (walks all/any trees) */
+function conditionNeedsTier(c: Condition): boolean {
+  if ('all' in c) return c.all.some(conditionNeedsTier);
+  if ('any' in c) return c.any.some(conditionNeedsTier);
+  if ('action' in c) return c.action.tierAtLeast !== undefined;
+  return 'goodDecisions' in c;
 }
 
 const TIER_CODE = { best: 'b', close: 'c', small: 's', costly: 'm', blunder: 'x' } as const;
