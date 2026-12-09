@@ -5,7 +5,14 @@ import { waitFor } from '@testing-library/preact';
 import { btn, content, mount } from './mount';
 import { MemoryStorage, emptyPlayStats } from '../../src/app/storage';
 import { Store } from '../../src/app/store';
-import { dueSummary, isBusted, localDay, money, quickPlayLine } from '../../src/app/dashboard';
+import {
+  dueSummary,
+  isBusted,
+  localDay,
+  money,
+  quickPlayAction,
+  quickPlayLine,
+} from '../../src/app/dashboard';
 import { resetAnnouncer } from '../../src/sim/ui/announcer';
 
 beforeEach(() => {
@@ -57,6 +64,16 @@ describe('dashboard helpers', () => {
     expect(isBusted(p, 'nlhe', '0.5/1')).toBe(false);
     expect(isBusted({ ...p, bankrollCents: { nlhe: 1999 } }, 'nlhe', '0.5/1')).toBe(true);
     expect(quickPlayLine(p, 'plo4', '0.5/1')).toContain('$1,000');
+    // a stack of at least one big blind at the table is never busted
+    expect(isBusted({ ...p, bankrollCents: { nlhe: 0 } }, 'nlhe', '0.5/1', 100)).toBe(false);
+    const broke = { ...p, bankrollCents: { nlhe: 0 } };
+    expect(quickPlayAction(broke, 'nlhe', '0.5/1')).toEqual({
+      label: 'Busted: reset bankroll',
+      to: '/settings',
+    });
+    const rich = { ...p, bankrollCents: { nlhe: 50_000 } };
+    expect(quickPlayAction(rich, 'nlhe', '0.5/1', 50).label).toBe('Rebuy to play');
+    expect(quickPlayAction(rich, 'nlhe', '0.5/1').label).toBe('Play a hand');
   });
 });
 
@@ -80,14 +97,14 @@ describe('Home', () => {
     await act(() => group.querySelectorAll('button')[1]!.click());
     expect(store.settings.game).toBe('plo5-8');
   });
-  it('quick play says rebuy when busted, and recent charts link to their screens', async () => {
+  it('quick play says busted (reset the bankroll) when the bankroll is gone, and recent charts link to their screens', async () => {
     const store = fresh();
     store.setPlay({ bankrollCents: { nlhe: 0 }, stats: {} });
     store.noteChart('sample-chart');
     const { el } = await mount('#/', store);
     await waitFor(() =>
       expect(el.querySelector('section[aria-label="Quick play"] a')?.textContent).toBe(
-        'Rebuy to play',
+        'Busted: reset bankroll',
       ),
     );
     expect(el.querySelector('a[href="#/practice/charts/sample-chart"]')).not.toBeNull();
@@ -121,9 +138,7 @@ describe('Settings', () => {
     const { el, store } = await mount('#/settings');
     expect(el.textContent).not.toContain('Seat 1 style');
     await act(() => store.updateSettings({ botPreset: 'custom' }));
-    const sel = [...el.querySelectorAll('label')]
-      .find((l) => l.textContent?.includes('Seat 3 style'))!
-      .querySelector('select')!;
+    const sel = el.querySelector<HTMLSelectElement>('select#seat-2')!;
     await act(() => {
       sel.value = 'maniac';
       sel.dispatchEvent(new Event('change', { bubbles: true }));

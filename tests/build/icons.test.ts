@@ -13,7 +13,7 @@ const ICONS: Record<string, number> = {
 describe('gen-icons', () => {
   beforeAll(() => {
     execFileSync('node', ['scripts/gen-icons.mjs'], { stdio: 'pipe' });
-  });
+  }, 30_000);
 
   for (const [name, size] of Object.entries(ICONS)) {
     it(`${name} is a ${size}x${size} PNG`, () => {

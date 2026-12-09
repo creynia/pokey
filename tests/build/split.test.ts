@@ -1,6 +1,9 @@
 // @vitest-environment node
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { buildContent } from '../../src/content/load';
+
+const firstLessonTitle = buildContent(process.cwd()).lessons[0]!.title;
 
 // Runs against a real `npm run build` (CI runs build:all before tests). I039.
 describe.skipIf(!existsSync('dist/index.html'))('PWA code splitting', () => {
@@ -30,8 +33,8 @@ describe.skipIf(!existsSync('dist/index.html'))('PWA code splitting', () => {
   it('keeps the compiled lesson bundle out of the entry and its preloads', () => {
     for (const f of [entry!, ...preloads]) {
       const src = readFileSync(`dist/${f}`, 'utf8');
-      // A scene title from lesson 1: it lives in the lesson bundle only.
-      expect(src).not.toContain('Find the circles');
+      // The compiled lesson bundle (a virtual module) never lands in the entry or its preloads.
+      expect(src).not.toContain(firstLessonTitle);
       expect(size(f)).toBeLessThan(150_000);
     }
   });

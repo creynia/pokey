@@ -2,7 +2,7 @@ import { Say } from '../../sim';
 import { useEffect, useState } from 'preact/hooks';
 import { Link } from '../components/Link';
 import { useStore } from '../context';
-import { decodeImportFull, summarizeImport } from '../storage';
+import { decodeImportFull, isNewerCode, summarizeImport } from '../storage';
 import type { ImportResult } from '../storage';
 import { bankrollCents, money } from '../dashboard';
 import { UPDATE_MESSAGE, checkForUpdates } from '../update';
@@ -156,9 +156,10 @@ export function Settings() {
 
       <section class="card form" aria-label="Table">
         <h2>Table</h2>
-        <label>
-          Game
+        <div class="field">
+          <label for="sel-1">Game</label>
           <select
+            id="sel-1"
             value={s.game}
             onChange={(e) => set({ game: e.currentTarget.value as SettingsData['game'] })}
           >
@@ -168,10 +169,11 @@ export function Settings() {
               </option>
             ))}
           </select>
-        </label>
-        <label>
-          Stakes
+        </div>
+        <div class="field">
+          <label for="sel-2">Stakes</label>
           <select
+            id="sel-2"
             value={s.stakes}
             onChange={(e) => set({ stakes: e.currentTarget.value as SettingsData['stakes'] })}
           >
@@ -181,10 +183,11 @@ export function Settings() {
               </option>
             ))}
           </select>
-        </label>
-        <label>
-          Bots
+        </div>
+        <div class="field">
+          <label for="sel-3">Bots</label>
           <select
+            id="sel-3"
             value={s.botPreset}
             onChange={(e) => set({ botPreset: e.currentTarget.value as SettingsData['botPreset'] })}
           >
@@ -194,12 +197,13 @@ export function Settings() {
               </option>
             ))}
           </select>
-        </label>
+        </div>
         {s.botPreset === 'custom' &&
           s.bots.map((b, i) => (
-            <label key={i}>
-              Seat {i + 1} style
+            <div key={i} class="field">
+              <label for={`seat-${i}`}>Seat {i + 1} style</label>
               <select
+                id={`seat-${i}`}
                 value={b}
                 onChange={(e) =>
                   set({
@@ -213,7 +217,7 @@ export function Settings() {
                   </option>
                 ))}
               </select>
-            </label>
+            </div>
           ))}
         <Radios
           legend="Show advice"
@@ -229,9 +233,10 @@ export function Settings() {
           options={CONFIRM_OPTIONS}
           onChange={(v) => set({ confirmOn: v })}
         />
-        <label>
-          Bot pace
+        <div class="field">
+          <label for="sel-5">Bot pace</label>
           <select
+            id="sel-5"
             value={forcedInstant ? 'instant' : s.pacing}
             disabled={forcedInstant}
             onChange={(e) => set({ pacing: e.currentTarget.value as SettingsData['pacing'] })}
@@ -242,7 +247,7 @@ export function Settings() {
               </option>
             ))}
           </select>
-        </label>
+        </div>
         <div class="bankroll" data-testid="bankroll">
           <p>
             <strong>Bankroll ({GAME_LABEL[s.game]}):</strong>{' '}
@@ -280,9 +285,10 @@ export function Settings() {
 
       <section class="card form" aria-label="Cards">
         <h2>Cards</h2>
-        <label>
-          Cards per study session
+        <div class="field">
+          <label for="sel-6">Cards per study session</label>
           <select
+            id="sel-6"
             value={s.flashSessionSize}
             onChange={(e) =>
               set({
@@ -296,7 +302,7 @@ export function Settings() {
               </option>
             ))}
           </select>
-        </label>
+        </div>
         <p>
           <Link to="/practice/cards" class="inline-link">
             Choose which decks are in &ldquo;Study all due&rdquo;
@@ -306,9 +312,10 @@ export function Settings() {
 
       <section class="card form" aria-label="Display">
         <h2>Display</h2>
-        <label>
-          Theme
+        <div class="field">
+          <label for="sel-7">Theme</label>
           <select
+            id="sel-7"
             value={s.theme}
             onChange={(e) => set({ theme: e.currentTarget.value as SettingsData['theme'] })}
           >
@@ -316,7 +323,7 @@ export function Settings() {
             <option value="light">Light</option>
             <option value="dark">Dark</option>
           </select>
-        </label>
+        </div>
         <Check
           label="Reduce motion (bots act instantly; your device setting is honoured too)"
           checked={s.reduceMotion}
@@ -392,7 +399,12 @@ export function Settings() {
               if (r) {
                 setMsg('');
                 setPending(r);
-              } else setMsg('That code is not valid.');
+              } else
+                setMsg(
+                  isNewerCode(code)
+                    ? 'This code is from a newer version of pokey. Update the app, then import it.'
+                    : 'That code is not valid.',
+                );
             }}
           >
             Import
@@ -415,7 +427,13 @@ export function Settings() {
               type="button"
               class="btn btn-danger"
               onClick={() => {
-                setMsg(store.importCode(code) ? 'Progress imported.' : 'That code is not valid.');
+                setMsg(
+                  !store.importCode(code)
+                    ? 'That code is not valid.'
+                    : store.persistent
+                      ? 'Progress imported.'
+                      : 'Progress imported, but it could not be saved in this copy. Export it again to keep it.',
+                );
                 setPending(null);
               }}
             >
@@ -436,8 +454,8 @@ export function Settings() {
           <div class="row">
             <span>
               {confirmReset === 'all'
-                ? 'Erase everything, including your settings?'
-                : 'Erase all lesson, flashcard and play progress? Settings stay.'}
+                ? 'Erase everything: lessons, flashcards, bankroll and stats, your saved table, hand history and settings?'
+                : 'Erase lessons, flashcards, bankroll and stats, your saved table and hand history? Settings stay.'}
             </span>
             <button
               type="button"

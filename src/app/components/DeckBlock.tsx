@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks';
 import type { DeckBlockData } from '../../content/types';
 import { getDeckGenerator } from '../../sim/flash';
 import type { FlashAnswer, FlashCard } from '../../sim/flash/types';
@@ -48,7 +48,7 @@ function SampleCard({ card }: { card: FlashCard }) {
       <p>
         <InlineText text={card.prompt.text} />
       </p>
-      {holes.length > 0 && (
+      {(holes.length > 0 || card.prompt.board) && (
         <p>
           {holes.map((h, i) => (
             <Cards key={i} cards={h} />
@@ -82,7 +82,11 @@ export function DeckBlock({ deck }: { deck: DeckBlockData }) {
   const due = Object.values(store.flash.decks[deck.id]?.items ?? {}).filter(
     (i) => i.due <= today,
   ).length;
-  const samples = deck.embed ? sampleCards(deck.id, deck.embed, content.staticDecks[deck.id]) : [];
+  const staticDeck = content.staticDecks[deck.id];
+  const samples = useMemo(
+    () => (deck.embed ? sampleCards(deck.id, deck.embed, staticDeck) : []),
+    [deck.id, deck.embed, staticDeck],
+  );
   return (
     <section class="card practise deck-block" aria-label="Practise" data-testid="deck-block">
       <h2>Practise</h2>

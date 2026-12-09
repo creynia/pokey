@@ -155,7 +155,7 @@ test('update within the HTTP max-age window keeps a consistent offline cache', a
   }
 });
 
-test('static lesson pages come from the network, and offline open the app screen', async ({
+test('static lesson and chart pages come from the network, and offline open the app screen', async ({
   page,
 }) => {
   // Own server, so "offline" can be real: Chromium's setOffline does not reach SW fetches.
@@ -169,6 +169,9 @@ test('static lesson pages come from the network, and offline open the app screen
   };
   const lessonId = readdirSync(join('dist', 'learn')).find((n) =>
     statSync(join('dist', 'learn', n)).isDirectory(),
+  )!;
+  const chartId = readdirSync(join('dist', 'charts')).find((n) =>
+    statSync(join('dist', 'charts', n)).isDirectory(),
   )!;
   const srv = createServer((req, res) => {
     let p = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname);
@@ -196,11 +199,20 @@ test('static lesson pages come from the network, and offline open the app screen
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     await expect(page.locator('#app')).toHaveCount(0);
 
+    await page.goto(url + `charts/${chartId}/`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+    await expect(page.locator('main table').first()).toBeAttached();
+    await expect(page.locator('#app')).toHaveCount(0);
+
     // Server gone: the SW redirects to the same lesson in the app (served from the precache).
     srv.closeAllConnections();
     await new Promise<void>((r) => srv.close(() => r()));
     await page.goto(url + `learn/${lessonId}/`);
     await expect(page).toHaveURL(new RegExp(`#/learn/${lessonId}$`));
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+    // Same for a chart page: it lives at #/practice/charts/<id> in the app.
+    await page.goto(url + `charts/${chartId}/`);
+    await expect(page).toHaveURL(new RegExp(`#/practice/charts/${chartId}$`));
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
   } finally {
     if (srv.listening) srv.close();

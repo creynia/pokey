@@ -1,8 +1,13 @@
 name: Release
 
+# The rolling build follows CI like pages.yml: only a green CI run for a push to main moves
+# `latest-build`, and it ships exactly the commit CI tested. `v*` tags release directly.
 on:
   push:
     tags: ['v*']
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
@@ -10,17 +15,23 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref == 'refs/heads/main' }}
+  group: release-${{ github.event_name == 'workflow_run' && 'main' || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'workflow_run' }}
 
 jobs:
   release:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -38,11 +49,13 @@ jobs:
           fi
 
       - name: Update rolling latest-build prerelease
-        if: github.ref == 'refs/heads/main'
+        if: github.event_name == 'workflow_run' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
-          git tag -f latest-build "$GITHUB_SHA"
+          git tag -f latest-build "$SHA"
           git push -f origin refs/tags/latest-build
-          NOTES="Rolling build of main at $GITHUB_SHA. Download pokey.html and open it in Chrome; it works offline."
+          NOTES="Rolling build of main at $SHA. Download pokey.html and open it in Chrome; it works offline."
           if gh release view latest-build >/dev/null 2>&1; then
             gh release upload latest-build dist-single/pokey.html --clobber
             gh release edit latest-build --prerelease --title "Latest build" --notes "$NOTES"

@@ -29,8 +29,6 @@ export interface DueSummary {
   due: number;
   fresh: number;
   streak: number;
-  /** The deck with the most due cards, when any (for "Study this deck"). */
-  decks: number;
 }
 
 /**
@@ -38,6 +36,7 @@ export interface DueSummary {
  * capped by a static deck's unseen cards; a generated deck has no fixed size, so it counts its
  * whole daily allowance. Decks the user switched off are skipped.
  */
+// TODO(main): switch to flash.dueToday after study merges (this is an approximation).
 export function dueSummary(
   flash: FlashState,
   content: ContentBundle | null,
@@ -45,13 +44,11 @@ export function dueSummary(
 ): DueSummary {
   let due = 0;
   let fresh = 0;
-  let decks = 0;
   const ids = new Set([...Object.keys(flash.decks), ...Object.keys(content?.decks ?? {})]);
   const sameDay = flash.today.day === today;
   for (const id of ids) {
     const st = flash.decks[id];
     if (st && !st.include) continue;
-    decks++;
     const items = st?.items ?? {};
     for (const it of Object.values(items)) if (it.due <= today) due++;
     const shown = sameDay ? (flash.today.newShown[id] ?? 0) : 0;
@@ -64,16 +61,48 @@ export function dueSummary(
   // A streak that was not extended yesterday or today has lapsed.
   const s = flash.streak;
   const streak = s.lastDay >= today - 1 ? s.current : 0;
-  return { due, fresh, streak, decks };
+  return { due, fresh, streak };
 }
 
 export function bankrollCents(play: PersistedV1['play'], game: GameId): number {
   return play.bankrollCents[game] ?? START_BANKROLL_CENTS;
 }
 
-/** True when the hero cannot cover the 20 bb minimum buy-in at these stakes (busted, R12). */
-export function isBusted(play: PersistedV1['play'], game: GameId, stakes: StakesId): boolean {
-  return bankrollCents(play, game) < STAKES[stakes].bb * 20;
+/**
+ * Busted (R12): bankroll below 20 bb AND the table stack below one big blind. `stackCents` is the
+ * hero's stack at the saved table; undefined (no table) counts as 0.
+ */
+export function isBusted(
+  play: PersistedV1['play'],
+  game: GameId,
+  stakes: StakesId,
+  stackCents?: number,
+): boolean {
+  const bb = STAKES[stakes].bb;
+  return bankrollCents(play, game) < bb * 20 && (stackCents ?? 0) < bb;
+}
+
+export interface QuickPlayAction {
+  label: string;
+  to: string;
+}
+
+/**
+ * Busted: reset the bankroll (in Settings). Rebuy only when the stack is known to be below the big
+ * blind and the bankroll covers a buy-in. Otherwise just play.
+ */
+export function quickPlayAction(
+  play: PersistedV1['play'],
+  game: GameId,
+  stakes: StakesId,
+  stackCents?: number,
+): QuickPlayAction {
+  const s = STAKES[stakes];
+  if (isBusted(play, game, stakes, stackCents))
+    return { label: 'Busted: reset bankroll', to: '/settings' };
+  if (stackCents !== undefined && stackCents < s.bb && bankrollCents(play, game) >= buyInCents(s))
+    return { label: 'Rebuy to play', to: '/play' };
+  return { label: 'Play a hand', to: '/play' };
 }
 
 export function quickPlayLine(play: PersistedV1['play'], game: GameId, stakes: StakesId): string {
