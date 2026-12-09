@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { execFileSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -8,17 +8,20 @@ import { describe, expect, it } from 'vitest';
 
 const script = resolve('scripts/finalize-single.mjs');
 
-function finalize(html: string): { ok: boolean; out: string } {
+function finalize(html: string): { ok: boolean; out: string; warn: string; html: string } {
   const cwd = mkdtempSync(join(tmpdir(), 'pokey-fs-'));
   try {
     mkdirSync(join(cwd, 'dist-single'));
     writeFileSync(join(cwd, 'dist-single/index.html'), html);
-    try {
-      const out = execFileSync('node', [script], { cwd, stdio: 'pipe' }).toString();
-      return { ok: existsSync(join(cwd, 'dist-single/pokey.html')), out };
-    } catch (e) {
-      return { ok: false, out: String((e as { stderr?: Buffer }).stderr) };
-    }
+    const r = spawnSync('node', [script], { cwd, encoding: 'utf8' });
+    return {
+      ok: r.status === 0 && existsSync(join(cwd, 'dist-single/pokey.html')),
+      out: r.stdout,
+      warn: r.stderr,
+      html: existsSync(join(cwd, 'dist-single/pokey.html'))
+        ? readFileSync(join(cwd, 'dist-single/pokey.html'), 'utf8')
+        : '',
+    };
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }
@@ -40,9 +43,18 @@ describe('finalize-single', () => {
   ])('rejects %s', (frag) => {
     expect(finalize(`<html><head>${frag}</head><body></body></html>`).ok).toBe(false);
   });
+  it('stubs the GoatCounter endpoint out of the offline file', () => {
+    const r = finalize(
+      `<html><body><script>const u="https://creynia.goatcounter.com/count"</script></body></html>`,
+    );
+    expect(r.ok).toBe(true);
+    expect(r.html).not.toContain('goatcounter');
+  });
   it('warns above the 800 kB target but still passes', () => {
     const r = finalize(`<html><body><script>/*${'x'.repeat(850_000)}*/</script></body></html>`);
     expect(r.ok).toBe(true);
+    expect(r.warn).toContain('over the 800000 B target');
+    expect(finalize('<html><body>small</body></html>').warn).toBe('');
   });
   it('fails above the 1,100 kB hard limit and passes below it', () => {
     const body = (n: number) => `<html><body><script>/*${'x'.repeat(n)}*/</script></body></html>`;
@@ -63,6 +75,9 @@ describe.skipIf(!existsSync('dist-single/pokey.html'))('dist-single/pokey.html',
   it('has the title and no manifest link, so it previews as a standalone artifact (6.8)', () => {
     expect(html).toMatch(/<title>pokey<\/title>/);
     expect(html).not.toContain('manifest.webmanifest');
+  });
+  it('has no GoatCounter reference', () => {
+    expect(html).not.toMatch(/goatcounter/i);
   });
   it('does not register a service worker', () => {
     expect(html).not.toContain('serviceWorker.register');

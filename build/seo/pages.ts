@@ -30,6 +30,7 @@ import {
   WEBSITE_ID,
   abs,
   ctaBox,
+  isSampleDir,
   describe,
   esc,
   metaTags,
@@ -46,6 +47,8 @@ export interface StaticPage {
   title: string;
   description: string;
   html: string;
+  /** left out of the sitemap and llms files, and carries `noindex` */
+  noindex: boolean;
   /** readable markdown of the page, for llms-full.txt */
   markdown: string;
 }
@@ -434,6 +437,8 @@ function glossaryPage(content: ContentBundle): Page {
         '@type': 'DefinedTermSet',
         '@id': `${url}#terms`,
         name: `${GAME} glossary`,
+        isPartOf: [{ '@id': WEBSITE_ID }, { '@id': APP_ID }],
+        about: { '@id': APP_ID },
         url,
         inLanguage: 'en',
         hasDefinedTerm: entries.map((g) => ({
@@ -599,25 +604,39 @@ export function generateSite(root: string): SeoSite {
     const id = splitFrontMatter(f.source).data.id;
     if (typeof id === 'string') sources.set(id, f.source);
   }
-  const raw: Page[] = withRelated(content, [
+  const unflagged: Page[] = withRelated(content, [
     ...learnPages(content, sources),
     ...chartPages(content, fixLinks, stripTags),
     glossaryPage(content),
   ]);
-  const pages: StaticPage[] = raw.map((p) => ({
+  // Placeholder (`sample-*`) pages are emitted with noindex and kept out of every listing; the hub
+  // pages go with them while all they list is placeholder.
+  const allSample = (dirs: string[]) => dirs.length > 0 && dirs.every(isSampleDir);
+  const hubSample: Record<string, boolean> = {
+    'learn/': allSample(content.lessons.map((l) => `learn/${l.id}/`)),
+    'charts/': allSample(publishedCharts().map((c) => chartDir(c.id))),
+  };
+  const raw: Page[] = unflagged.map((p) => ({
+    ...p,
+    noindex: isSampleDir(p.dir) || (hubSample[p.dir] ?? false),
+  }));
+  const all: StaticPage[] = raw.map((p) => ({
     dir: p.dir,
     title: p.title,
     description: p.description,
     html: renderPage(p),
+    noindex: !!p.noindex,
     markdown: p.markdown,
   }));
+  const pages = all.filter((p) => !p.noindex); // what the listings below mention
   const urls = [BASE_URL, ...pages.map((p) => abs(p.dir))];
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `  <url><loc>${u}</loc></url>`).join('\n')}
 </urlset>
 `;
-  const lessons = content.lessons;
+  const lessons = content.lessons.filter((l) => !isSampleDir(`learn/${l.id}/`));
+  const has = (dir: string) => pages.some((p) => p.dir === dir);
   const chartLines = pages
     .filter((p) => p.dir.startsWith('charts/'))
     .map((p) => `- [${p.title.split(' | ')[0]}](${abs(p.dir)}): ${p.description}`)
@@ -631,12 +650,11 @@ The app itself is a single-page app at ${BASE_URL}. Every lesson and reference p
 
 ## Course
 
-- [Learn ${GAME}](${abs('learn/')}): course index, ${content.chapters.length} chapters
-${lessons.map((l) => `- [${l.title}](${abs(`learn/${l.id}/`)}): ${l.summary}`).join('\n')}
+${has('learn/') ? `- [Learn ${GAME}](${abs('learn/')}): course index, ${content.chapters.length} ${content.chapters.length === 1 ? 'chapter' : 'chapters'}\n` : ''}${lessons.map((l) => `- [${l.title}](${abs(`learn/${l.id}/`)}): ${l.summary}`).join('\n')}
 
 ## Reference
 
-${chartLines}- [Glossary](${abs('glossary/')}): ${content.glossary.length} ${GAME} terms
+${chartLines}${has('glossary/') ? `- [Glossary](${abs('glossary/')}): ${content.glossary.length} ${GAME} terms\n` : ''}
 
 ## App
 
@@ -653,5 +671,5 @@ ${chartLines}- [Glossary](${abs('glossary/')}): ${content.glossary.length} ${GAM
 
 ${pages.map((p) => `## ${stripTags(raw.find((r) => r.dir === p.dir)!.h1)}\n\nURL: ${abs(p.dir)}\n\n${p.markdown.trim()}`).join('\n\n---\n\n')}
 `;
-  return { pages, sitemap, llms, llmsFull, spa: spaHead(content) };
+  return { pages: all, sitemap, llms, llmsFull, spa: spaHead(content) };
 }

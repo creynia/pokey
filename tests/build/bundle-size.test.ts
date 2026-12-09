@@ -63,7 +63,7 @@ describe('PWA bundle budgets', () => {
     );
     expect(e.raw, 'entry JS raw').toBeLessThanOrEqual(BUDGET.entryRaw);
     expect(e.gzip, 'entry JS gzip').toBeLessThanOrEqual(BUDGET.entryGzip);
-    expect(c.raw, 'CSS raw').toBeLessThanOrEqual(BUDGET.cssRaw);
+    expect(c.raw, 'all CSS files, raw bytes').toBeLessThanOrEqual(BUDGET.cssRaw);
     expect(w.raw, 'worker raw').toBeLessThanOrEqual(BUDGET.workerRaw);
   });
 });

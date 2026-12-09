@@ -208,7 +208,12 @@ footer a{color:var(--muted)}
 export const ctaBox = (href: string, label: string, note = 'Free, play money, works offline.') =>
   `<div class="cta-box"><a class="cta" href="${href}">${esc(label)}</a><p class="meta">${esc(note)}</p></div>`;
 
+/** WP0 placeholder pages (`sample-*` ids): emitted, but never indexed, listed or submitted. */
+export const isSampleDir = (dir: string) => /(^|\/)(sample-|_sample)/.test(dir);
+
 export interface PageInput {
+  /** emit `<meta name="robots" content="noindex">`; the page is also left out of sitemap and llms files */
+  noindex?: boolean;
   /** dist-relative directory, e.g. 'learn/welcome/' */
   dir: string;
   title: string;
@@ -222,10 +227,13 @@ export interface PageInput {
   h1: string;
 }
 
-/** A JS-free, cookieless page-view count for a static page (dir like 'learn/welcome/'). */
-export function countPixel(path: string): string {
-  const p = encodeURIComponent(`/${APP}/${path}`);
-  return `<img src="${COUNT_URL}?p=${p}" alt="" width="1" height="1" style="position:absolute;left:-9999px">`;
+/**
+ * The landing site's page-view snippet (creynia.github.io index.html): one cookieless GoatCounter
+ * image request, only on https://creynia.com, never for automated browsers, Do Not Track or Global
+ * Privacy Control (docs/analytics.md). The page itself works without JS; the count just doesn't fire.
+ */
+export function countScript(): string {
+  return `<script>(function(){var n=navigator,l=location;if(l.protocol!=='https:'||!/^(www\\.)?creynia\\.com$/.test(l.hostname))return;if(n.webdriver||n.doNotTrack==='1'||n.globalPrivacyControl===true)return;var q=new URLSearchParams({p:l.pathname,t:document.title,s:String(screen.width)});try{if(document.referrer&&new URL(document.referrer).origin!==l.origin)q.set('r',document.referrer)}catch(e){}new Image().src='${COUNT_URL}?'+q})();</script>`;
 }
 
 export function renderPage(p: PageInput): string {
@@ -250,7 +258,7 @@ export function renderPage(p: PageInput): string {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${esc(p.title)}</title>
     ${metaTags({ title: p.title, description: p.description, url, type: p.type })}
-    <meta name="theme-color" content="${THEME}" />
+    ${p.noindex ? '<meta name="robots" content="noindex" />\n    ' : ''}<meta name="theme-color" content="${THEME}" />
     <link rel="icon" href="${up}icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="${up}icons/apple-touch-icon.png" />
     <style>${CSS}</style>
@@ -277,7 +285,7 @@ ${p.body}
         <p>More from ${SITE_NAME}: ${others} · <a href="${ORIGIN}/">creynia.com</a></p>
       </div>
     </footer>
-    ${countPixel(p.dir)}
+    ${countScript()}
   </body>
 </html>
 `;

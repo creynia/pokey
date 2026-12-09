@@ -8,7 +8,20 @@ import type { ChartCell, ChartData, ChartDef, ChartGroup, Exactness } from '../.
 import { GAMES } from '../../src/sim/engine';
 import type { GameId } from '../../src/sim/engine';
 import type { ContentBundle } from '../../src/content/types';
-import { APP, GAME, OG_IMAGE, PERSON, PERSON_ID, abs, ctaBox, describe, esc, upFrom } from './site';
+import {
+  APP,
+  APP_ID,
+  WEBSITE_ID,
+  GAME,
+  OG_IMAGE,
+  PERSON,
+  PERSON_ID,
+  abs,
+  ctaBox,
+  describe,
+  esc,
+  upFrom,
+} from './site';
 import type { Crumb, PageInput } from './site';
 
 export type ChartPage = PageInput & { markdown: string };
@@ -79,6 +92,10 @@ export function chartVariants(def: ChartDef): Variant[] {
           .filter(Boolean)
           .join(', '),
       });
+  if (out.length > MAX_VARIANTS)
+    console.warn(
+      `seo: chart "${def.id}" has ${out.length} variants; the static page shows the first ${MAX_VARIANTS}`,
+    );
   return out.slice(0, MAX_VARIANTS);
 }
 
@@ -185,6 +202,7 @@ export function chartPages(
         '@type': 'ItemList',
         '@id': `${abs('charts/')}#charts`,
         name: `${GAME} odds charts`,
+        isPartOf: [{ '@id': WEBSITE_ID }, { '@id': APP_ID }],
         numberOfItems: defs.length,
         itemListElement: defs.map((d, i) => ({
           '@type': 'ListItem',
@@ -266,7 +284,9 @@ export function chartPages(
           image: OG_IMAGE,
           inLanguage: 'en',
           learningResourceType: 'Reference chart',
-          about: gamesText(d.games),
+          keywords: gamesText(d.games),
+          about: { '@id': APP_ID },
+          isPartOf: [{ '@id': WEBSITE_ID }, { '@id': APP_ID }],
           isAccessibleForFree: true,
           author: { '@id': PERSON_ID },
           publisher: { '@id': PERSON_ID },

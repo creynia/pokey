@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LESSON_SEO, generateSite, relatedDirs } from '../../build/seo/pages';
-import { BASE_URL, isStaticPath } from '../../build/seo/site';
+import { BASE_URL, isSampleDir, isStaticPath } from '../../build/seo/site';
 import { publishedCharts } from '../../build/seo/charts';
 import { buildContent } from '../../src/content/load';
 
@@ -42,12 +42,21 @@ describe('static SEO pages (generated)', () => {
       const graph = (JSON.parse(ld) as { '@graph': { '@type': unknown }[] })['@graph'];
       expect(graph.some((n) => n['@type'] === 'BreadcrumbList')).toBe(true);
       // No JS, no unrendered lesson syntax, no links into the SPA that skip the relative base.
-      expect(h).not.toMatch(/<script(?! type="application\/ld\+json")/);
+      // The only script is the landing site's count snippet (gated to creynia.com, no DNT/GPC).
+      const scripts = [
+        ...h.matchAll(/<script(?! type="application\/ld\+json")[^>]*>([\s\S]*?)<\/script>/g),
+      ];
+      expect(scripts).toHaveLength(1);
+      expect(scripts[0]![1]).toContain("l.protocol!=='https:'");
+      expect(scripts[0]![1]).toContain('doNotTrack');
+      expect(scripts[0]![1]).toContain('globalPrivacyControl');
+      expect(scripts[0]![1]).toContain('webdriver');
+      expect(h).not.toContain('<img src="https://creynia.goatcounter.com');
       expect(h).not.toMatch(/\{\{|\[\[|^:::|```/m);
       expect(h).not.toMatch(/href="#\//);
-      // One cookieless GoatCounter pixel for the page's own path.
       expect(h.match(/creynia\.goatcounter\.com\/count/g) ?? []).toHaveLength(1);
-      expect(h).toContain(`count?p=${encodeURIComponent(`/pokey/${dir}`)}"`);
+      // Placeholder pages never get indexed.
+      expect(/<meta name="robots" content="noindex" \/>/.test(h)).toBe(p.noindex);
     },
   );
 
@@ -59,18 +68,20 @@ describe('static SEO pages (generated)', () => {
     }
   });
 
-  it('sitemap lists the SPA root and exactly the emitted pages', () => {
+  it('sitemap lists the SPA root and exactly the indexable pages', () => {
     expect(sitemapUrls(site.sitemap).sort()).toEqual(
-      [BASE_URL, ...site.pages.map((p) => BASE_URL + p.dir)].sort(),
+      [BASE_URL, ...site.pages.filter((p) => !p.noindex).map((p) => BASE_URL + p.dir)].sort(),
     );
     expect(site.sitemap).not.toContain('<lastmod>');
   });
 
   it('llms.txt links every page and llms-full.txt has no raw lesson syntax', () => {
     expect(site.llms).toMatch(/^# pokey: Texas Hold'em and Omaha\n\n> /);
-    for (const p of site.pages) expect(site.llms).toContain(`(${BASE_URL}${p.dir})`);
+    for (const p of site.pages.filter((x) => !x.noindex))
+      expect(site.llms).toContain(`(${BASE_URL}${p.dir})`);
     expect(site.llmsFull).not.toMatch(/\{\{|\[\[|^:::|```(scene|quiz|chart|deck)/m);
-    for (const l of content.lessons) expect(site.llmsFull).toContain(`## ${l.title}`);
+    for (const l of content.lessons.filter((x) => !isSampleDir(`learn/${x.id}/`)))
+      expect(site.llmsFull).toContain(`## ${l.title}`);
   });
 
   it('SPA head has canonical, OG, WebApplication JSON-LD and a noscript fallback', () => {
@@ -78,6 +89,26 @@ describe('static SEO pages (generated)', () => {
     expect(site.spa.head).toContain(`<link rel="canonical" href="${BASE_URL}" />`);
     expect(site.spa.head).toContain('"@type":"WebApplication"');
     expect(site.spa.noscript).toContain('href="./learn/"');
+  });
+});
+
+describe('placeholder pages', () => {
+  const sample = site.pages.filter((p) => isSampleDir(p.dir));
+  it('are noindex and absent from the sitemap and both llms files', () => {
+    for (const p of sample) {
+      expect(p.noindex).toBe(true);
+      expect(site.sitemap).not.toContain(p.dir);
+      expect(site.llms).not.toContain(p.dir);
+      expect(site.llmsFull).not.toContain(`URL: ${BASE_URL}${p.dir}`);
+    }
+    expect(site.sitemap).not.toMatch(/sample-/);
+    expect(site.llms + site.llmsFull).not.toMatch(/\/sample-/);
+  });
+  it('detects placeholder dirs', () => {
+    expect(isSampleDir('learn/sample-cards/')).toBe(true);
+    expect(isSampleDir('charts/sample-chart/')).toBe(true);
+    expect(isSampleDir('learn/welcome/')).toBe(false);
+    expect(isSampleDir('learn/samplers/')).toBe(false);
   });
 });
 
@@ -113,10 +144,15 @@ function walk(dir: string): string[] {
 
 // Runs against a real `npm run build` (CI runs build:all before tests).
 describe.skipIf(!existsSync('dist/sitemap.xml'))('dist static pages', () => {
-  it('sitemap URLs == emitted index.html pages (plus the SPA root)', () => {
+  it('sitemap URLs == emitted indexable index.html pages (plus the SPA root)', () => {
     const pages = walk('dist')
       .map((f) => relative('dist', f).split('\\').join('/'))
       .filter((f) => f.endsWith('index.html'))
+      .filter(
+        (f) =>
+          f === 'index.html' ||
+          !/name="robots" content="noindex"/.test(readFileSync(join('dist', f), 'utf8')),
+      )
       .map((f) => BASE_URL + f.replace(/index\.html$/, ''));
     expect(sitemapUrls(readFileSync('dist/sitemap.xml', 'utf8')).sort()).toEqual(pages.sort());
     expect(existsSync('dist/llms.txt')).toBe(true);

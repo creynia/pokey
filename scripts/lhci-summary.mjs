@@ -29,7 +29,12 @@ const pct = (s) => (typeof s === 'number' ? String(Math.round(s * 100)) : '–')
 const ms = (a) => (a ? `${Math.round(a.numericValue)} ms` : '–');
 // Three runs per page: the summary shows the representative (median) run of each.
 // lhci drops the URL hash, so each page carries a query tag (lighthouserc.json): `?lh=home`.
-const PAGES = { home: '#/', play: '#/play', lesson: '#/learn/a-full-hand' };
+const PAGES = {
+  home: '#/',
+  play: '#/play',
+  chart: '#/practice/charts/outs-odds-nlhe',
+  lesson: '#/learn/welcome',
+};
 const pageOf = (url) => {
   try {
     const tag = new URL(url).searchParams.get('lh');

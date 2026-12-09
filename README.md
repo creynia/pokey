@@ -8,8 +8,8 @@ Part of [Know the Odds](https://creynia.com/), with [crappy](https://creynia.com
 
 - **Open it:** <https://creynia.com/pokey/>
 - **Add to Home screen (Android/Chrome):** open the link, tap the Chrome menu (three dots), then **Add to Home screen** (or **Install app**). It launches full screen and works offline after the first load.
-- **Download one offline file:** go to this repo's **Releases**, open **Latest build** and download `pokey.html` (also linked from the site's Home screen). Open it from Chrome's Downloads list and choose **Chrome**, not "HTML Viewer". It makes no external requests. Progress in this copy is separate from the website copy, so use Settings, then Export/Import to move it.
-- **Reload past the cache:** the installed app updates itself and shows "Update available, Reload". If it doesn't, open **Settings, Check for updates**. Tap **Reload** on the toast; if none shows, close the app completely (swipe it away from Recents) and open it again. To wipe the site's data in Chrome on Android: **⋮, Settings, Site settings, All sites, creynia.com, Delete & reset** (export your progress first).
+- **Download one offline file:** go to this repo's **Releases**, open **Latest build** and download `pokey.html` (also linked from the site's Home screen). Open it from Chrome's Downloads list and choose **Chrome**, not "HTML Viewer". It makes no external requests. Progress in this copy is separate from the website copy, so use **More, Settings, Export/Import** to move it.
+- **Reload past the cache:** the installed app updates itself and shows "Update available, Reload". If it doesn't, open **More, About, Check for updates**. Tap **Reload** on the toast; if none shows, close the app completely (swipe it away from Recents) and open it again. To wipe the site's data in Chrome on Android: **⋮, Settings, Site settings, All sites, creynia.com, Delete & reset**. Careful: creynia.com is one origin shared by all five Know the Odds apps, so this also erases your progress in crappy, baccaratton, holdumb and spinner. Export from **More, Settings** first (in each app you want to keep).
 
 ### One-time setup (maintainer, from a phone)
 
@@ -26,7 +26,7 @@ No. pokey is for education, with play money only. Poker for real money is gambli
 
 ## Privacy
 
-Your progress stays in your browser and is never synced to a server (Settings, Export/Import moves it between copies). The site counts anonymous, cookieless page views with GoatCounter (no identifiers, no tracking across sites, off with Do Not Track or Global Privacy Control, never in the offline file); see [`docs/analytics.md`](docs/analytics.md).
+Your progress stays in your browser and is never synced to a server (**More, Settings, Export/Import** moves it between copies). The site counts anonymous, cookieless page views with GoatCounter (no identifiers, no tracking across sites, off with Do Not Track or Global Privacy Control, never in the offline file; the JS-free static pages use the landing site's same gated snippet); see [`docs/analytics.md`](docs/analytics.md).
 
 ## Development
 
