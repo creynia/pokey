@@ -553,3 +553,6 @@
   display: inline-flex;
   flex-wrap: wrap;
 }
+.chart-view[aria-busy='true'] {
+  min-height: 14rem;
+}

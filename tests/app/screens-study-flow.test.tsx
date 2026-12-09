@@ -8,6 +8,11 @@ import { mount } from './mount';
 beforeEach(() => {
   document.body.innerHTML = '';
 });
+/** Lets the lazily loaded chart module and view arrive (several chained dynamic imports). */
+const settle = async (el: Element, sel = '.chart-scroll table, .grid13') => {
+  for (let i = 0; i < 100 && !el.querySelector(sel); i++)
+    await act(() => new Promise<void>((r) => setTimeout(r, 20)));
+};
 const click = async (e: Element | null | undefined) => {
   await act(() => (e as HTMLElement).click());
 };
@@ -15,12 +20,14 @@ const click = async (e: Element | null | undefined) => {
 describe('charts', () => {
   it('an exact table chart renders a scroll region with the Exact badge', async () => {
     const { el } = await mount('#/practice/charts/preflop-odds');
+    await settle(el);
     expect(el.querySelector('.chart-scroll table')).toBeTruthy();
     expect(el.querySelector('.badge-exact')).toBeTruthy();
     expect(el.querySelectorAll('h1').length).toBe(1);
   });
   it('a 13x13 chart has 169 cells and a tap shows its detail', async () => {
     const { el } = await mount('#/practice/charts/open-nlhe-btn');
+    await settle(el);
     const cells = el.querySelectorAll('.g13-cell');
     expect(cells.length).toBe(169);
     await click(el.querySelector('[data-hand="AKs"]'));

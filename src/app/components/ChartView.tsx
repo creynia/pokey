@@ -1,7 +1,7 @@
 import '../styles/study.css';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { ChartBlockData } from '../../content/types';
-import { getChart } from '../../sim/charts';
+import { loadChartDef } from '../../sim/charts/lazy';
 import type { ChartCell, ChartData, ChartDef, Exactness } from '../../sim/charts/types';
 import type { GameId } from '../../sim/engine/types';
 import { GAMES } from '../../sim/engine/games';
@@ -159,8 +159,34 @@ function LazyTool({ id, game }: { id: string; game: GameId }) {
   return Tool ? <Tool id={id} game={game} /> : null;
 }
 
-export function ChartView({ chart, onChange, fixed, tools }: ChartViewProps) {
-  const def: ChartDef | undefined = getChart(chart.id);
+export function ChartView(props: ChartViewProps) {
+  // undefined: still loading; null: no such chart
+  const [def, setDef] = useState<ChartDef | null | undefined>(undefined);
+  const id = props.chart.id;
+  useEffect(() => {
+    let live = true;
+    setDef(undefined);
+    void loadChartDef(id).then((d) => live && setDef(d ?? null));
+    return () => {
+      live = false;
+    };
+  }, [id]);
+  if (def === undefined)
+    return (
+      <div class="chart-view" data-testid="chart-view" data-chart={id} aria-busy="true">
+        <p class="muted">Loading chart…</p>
+      </div>
+    );
+  return <LoadedChart key={id} def={def} {...props} />;
+}
+
+function LoadedChart({
+  def,
+  chart,
+  onChange,
+  fixed,
+  tools,
+}: ChartViewProps & { def: ChartDef | null }) {
   const [game, setGame] = useState<GameId>(
     def && chart.game && def.games.includes(chart.game) ? chart.game : (def?.games[0] ?? 'nlhe'),
   );

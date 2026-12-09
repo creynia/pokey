@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Simulator } from '../../sim';
+import { Simulator } from '../../sim/ui/Simulator';
 import type { SceneConfig, SimulatorEvent } from '../../sim';
 import { useStore } from '../context';
 import { simSettings } from '../theme';

@@ -1,4 +1,4 @@
-import { Simulator } from '../../sim';
+import { Simulator } from '../../sim/ui/Simulator';
 import { useStore } from '../context';
 import { simSettings } from '../theme';
 

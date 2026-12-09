@@ -1,6 +1,7 @@
 import '../styles/study.css';
-import { CHARTS, CHART_GROUP_ORDER, CHART_GROUP_TITLES, CHART_META } from '../../sim/charts';
-import type { ChartDef } from '../../sim/charts';
+import { CHART_GROUP_ORDER, CHART_GROUP_TITLES, CHART_META } from '../../sim/charts/meta';
+import { CHART_INDEX } from '../../sim/charts/lazy';
+import type { ChartIndexEntry } from '../../sim/charts/lazy';
 import { GAMES } from '../../sim/engine/games';
 import { GAME_ID_VALUES } from '../settingValues';
 import { PracticeTabs } from '../components/PracticeTabs';
@@ -9,7 +10,7 @@ import { useRouteContent } from '../lazy';
 import { href } from '../router';
 
 /** Sample entries stay in the registry for the compiler tests; the index never lists them. */
-export const isListed = (c: ChartDef) => !c.id.startsWith('sample-');
+export const isListed = (c: ChartIndexEntry) => !c.id.startsWith('sample-');
 
 /** `#/practice/charts`: every chart grouped by topic; `?game=` filters. */
 export function Charts() {
@@ -18,7 +19,7 @@ export function Charts() {
   const content = useRouteContent(useProvidedContent(), true);
   const g = query.get('game');
   const game = GAME_ID_VALUES.find((x) => x === g);
-  const list = CHARTS.filter(isListed).filter((c) => !game || c.games.includes(game));
+  const list = CHART_INDEX.filter(isListed).filter((c) => !game || c.games.includes(game));
   return (
     <div class="page study">
       <PracticeTabs active="charts" />

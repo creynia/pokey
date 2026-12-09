@@ -1,8 +1,7 @@
-import '../styles/study.css';
-import { useEffect } from 'preact/hooks';
-import { CHART_META, getChart } from '../../sim/charts';
+import { useEffect, useState } from 'preact/hooks';
+import { CHART_META } from '../../sim/charts/meta';
+import { CHART_INDEX } from '../../sim/charts/lazy';
 import type { GameId } from '../../sim/engine/types';
-import { ChartView } from '../components/ChartView';
 import { Html } from '../components/Html';
 import { Link } from '../components/Link';
 import { PracticeTabs } from '../components/PracticeTabs';
@@ -15,8 +14,18 @@ const PARAM = 'param.';
 
 /** `#/practice/charts/:chartId`: `?game=`, `?highlight=AKs,QQ`, `?param.<id>=<value>` deep-link. */
 export function ChartScreen({ id, query }: { id: string; query: URLSearchParams }) {
-  const content = useRouteContent(useProvidedContent(), true);
-  const def = getChart(id);
+  // The lesson copy (title, how to read, links) is not needed for the first paint: fetch it once
+  // the chart page has painted, so the content chunk stays off the critical path to LCP.
+  const [painted, setPainted] = useState(false);
+  const [View, setView] = useState<typeof import('../components/ChartView').ChartView | null>(null);
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => requestAnimationFrame(() => setPainted(true)));
+    // the chart itself loads after the page frame is up, so the heading and summary paint first
+    void import('../components/ChartView').then((m) => setView(() => m.ChartView));
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  const content = useRouteContent(useProvidedContent(), painted);
+  const def = CHART_INDEX.find((c) => c.id === id);
   const store = useStore();
   useEffect(() => {
     if (def) store.noteChart(id);
@@ -50,17 +59,29 @@ export function ChartScreen({ id, query }: { id: string; query: URLSearchParams 
           <Html html={copy.howToRead} />
         </details>
       )}
-      <ChartView
-        key={id}
-        chart={{
-          id,
-          ...(gameOk ? { game: gameOk } : {}),
-          params,
-          ...(highlight ? { highlight } : {}),
-        }}
-        onChange={onChange}
-        tools
-      />
+      {View ? (
+        <View
+          key={id}
+          chart={{
+            id,
+            ...(gameOk ? { game: gameOk } : {}),
+            params,
+            ...(highlight ? { highlight } : {}),
+          }}
+          onChange={onChange}
+          tools
+        />
+      ) : (
+        <div
+          class="chart-view"
+          data-testid="chart-view"
+          data-chart={id}
+          aria-busy="true"
+          style={{ minHeight: '14rem' }}
+        >
+          <p class="muted">Loading chart…</p>
+        </div>
+      )}
       <nav class="chart-links" aria-label="Related">
         {lesson && (
           <Link to={`/learn/${lesson.id}`} class="btn btn-ghost">
