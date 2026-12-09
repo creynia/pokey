@@ -77,8 +77,8 @@
 - id: 2h2c-v-jsts
   game: nlhe
   prompt: "About how often does {{2h 2c}} beat {{Js Ts}} by the river (ties count as half)?"
-  answer: { kind: choice, choices: ["About 35%", "About 45%", "About 55%", "About 65%"], answer: 2 }
-  explain: "{{2h 2c}} has 54.0% equity: a small pair against two overcards, suited and connected, is a slight favourite."
+  answer: { kind: choice, choices: ["About 35%", "About 45%", "About 55%", "About 65%"], answer: 1 }
+  explain: "{{2h 2c}} has 46.0% equity: against two suited, connected overcards a small pair is a slight underdog, because {{Js Ts}} makes so many straights and flushes."
 - id: askd-v-7h2c
   game: nlhe
   prompt: "About how often does {{As Kd}} beat {{7h 2c}} by the river (ties count as half)?"

@@ -527,7 +527,7 @@ describe('static decks', () => {
     'askd-v-ahqc': [1267381n, 1712304n],
     'askd-v-jhth': [671453n, 1141536n],
     'asks-v-8h7h': [1039199n, 1712304n],
-    '2h2c-v-jsts': [168053n, 311328n],
+    '2h2c-v-jsts': [143275n, 311328n],
     'askd-v-7h2c': [764855n, 1141536n],
   };
   it('matchups: 17 cards, each answer is the exact equity rounded to the nearest 5 points', () => {

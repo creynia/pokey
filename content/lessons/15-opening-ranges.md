@@ -79,7 +79,7 @@ steps:
     completeWhen: {street: complete}
   - id: utg
     text: "Last one: under the gun with {{Kh Td}}."
-    hint: "K-T offsuit is not in the UTG chart (KJo+): fold. The panel rates folding close, at worst a small mistake, since the hand is just outside the chart."
+    hint: "K-T offsuit is not in the UTG chart (KJo+): fold. The panel, which knows how these bots play, likes a min-raise a little better and rates the fold a small mistake: the hand is just outside the chart, and the chart is a safe starting point, not the last word."
     deals: [{hole: {0: [Kh, Td]}}]
     allowedActions: [fold, call, raise]
     expect: [{type: fold}]

@@ -127,7 +127,7 @@ steps:
     allowedActions: [fold, check, call, bet, raise]
     completeWhen: {street: complete}
   - id: wrap
-    text: "In the first hand the rock held {{9s 9d}}, a set, so folding was right. This maniac held {{Qd Jd}}, a missed straight draw, so calling was right. Same cards, opposite answers: the price was the same, the player was not."
+    text: "In the first hand the rock held {{9s 9d}}, a set, so folding was right. This maniac held {{Qd Jd}}, a missed straight draw, so calling (or raising) was right. Same cards, opposite answers: the price was the same, the player was not."
     allowedActions: []
     completeWhen: {acknowledged: true}
     advance: button

@@ -61,7 +61,7 @@ seats:
   - { seat: 1, kind: bot, style: rock }
   - { seat: 2, kind: bot, style: tag }
 button: 0
-adviceMode: before
+adviceMode: never
 prelude:
   - { seat: 0, type: raise, to: 250 }
   - { seat: 1, type: fold }
@@ -71,14 +71,14 @@ prelude:
 steps:
   - id: turn
     text: "Turn. You hold {{Ah 6h}} on {{Kh 9h 2c 4s}}: the nut flush draw. The pot is $5.50 and the big blind bets **pot** ($5.50), so you need 33%. Count your outs: 9 hearts, plus the three other aces (an ace would pair you above a king). That's 12 of 46 cards, about 26%. Compare that with the price, then decide."
-    hint: "12 outs is about 26% against the 33.3% a pot-sized bet needs, so by the count the play is fold. The panel is kinder: it shows about 36% equity against the bot's likely hands (a pot bet includes bluffs and weak pairs) and rates a call slightly positive. Fold is a small mistake by the panel, so this is a close one."
+    hint: "12 outs is about 26% against the 33.3% a pot-sized bet needs. The price is higher than your chance, so the play is fold."
     deals: [{ hole: { 0: [Ah, 6h], 2: [Ks, Qd] }, board: [Kh, 9h, 2c, 4s] }]
     script: [{ seat: 2, type: bet, to: 550 }]
     allowedActions: [fold, call, raise]
     expect: [{ type: fold }]
     completeWhen: { action: { type: fold } }
   - id: wrap
-    text: "By the count, folding was right: calling loses about $1.00 each time on average (on this deal the bot holds {{Ks Qd}}, so 12 of the 44 cards left win, 3/11 = 27%; 3/11 of the $16.50 pot is $4.50, minus the $5.50 call, is −$1.00). The panel's own equity is higher because it does not know the bot's hand, and it counts the bluffs a tight-aggressive player mixes in. When your count and the panel disagree, that gap is the guess about the bot. Against a smaller bet it changes: a ⅓-pot bet needs only 20%, and you'd call."
+    text: "Folding was right: calling loses about $1.00 each time on average (on this deal the bot holds {{Ks Qd}}, so 12 of the 44 cards left win, 3/11 = 27%; 3/11 of the $16.50 pot is $4.50, minus the $5.50 call, is −$1.00). Against a smaller bet it changes: a ⅓-pot bet needs only 20%, and you'd call. Against a player who bluffs a lot, your real chance is higher than the outs count, which is where reading the player comes in (lesson 21)."
     allowedActions: []
     completeWhen: { acknowledged: true }
     advance: button
