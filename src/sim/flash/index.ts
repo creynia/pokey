@@ -1,6 +1,24 @@
 export * from './types';
-export { gradeItem, buildSession } from './srs';
-export type { SessionPlan } from './srs';
+export {
+  gradeItem,
+  buildSession,
+  recordAnswer,
+  rollDay,
+  dayNumber,
+  localDay,
+  dueToday,
+  deckProgress,
+  streakNow,
+  setDeckOption,
+  resetDeck,
+  staticSource,
+  isMastered,
+  requeueIndex,
+  emptyDeckState,
+  DEFAULT_NEW_PER_DAY,
+  REQUEUE_GAP,
+} from './srs';
+export type { SessionPlan, DeckSource, DeckProgress } from './srs';
 import { RANK_CHARS } from '../engine/types';
 import { randBelow, seedRng } from '../engine/rng';
 import type { DeckGenerator, DeckId, FlashCard } from './types';
