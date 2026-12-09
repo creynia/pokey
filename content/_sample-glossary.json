@@ -1,0 +1,20 @@
+[
+  {
+    "term": "Board",
+    "slug": "board",
+    "definition": "The community cards in the middle of the table, shared by everyone.",
+    "see": ["hole-cards"]
+  },
+  {
+    "term": "Hole cards",
+    "slug": "hole-cards",
+    "definition": "The cards only you can see: two in Hold'em, four or five in Omaha.",
+    "see": ["board"],
+    "seeAlso": "sample-cards"
+  },
+  {
+    "term": "Pot odds",
+    "slug": "pot-odds",
+    "definition": "The price of a call compared with the pot: what share of the final pot you pay."
+  }
+]

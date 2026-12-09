@@ -1,0 +1,14 @@
+{
+  "sample-deck": {
+    "title": "Sample generated deck",
+    "summary": "Placeholder copy for the sample generated deck.",
+    "chartId": "sample-chart",
+    "order": 1
+  },
+  "sample-static": {
+    "title": "Sample static deck",
+    "summary": "Placeholder copy for the sample static deck.",
+    "lessonId": "sample-quiz",
+    "order": 2
+  }
+}

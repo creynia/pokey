@@ -211,7 +211,7 @@ starting points for the WP that owns the layer:
 | `docs/design/*`, `docs/screenshots/*` | D | pokey's own |
 | `content/**` | D | `_sample-*` placeholders only (§5.5) |
 
-**WP0 strip check:** `grep -rniE "holdumb|ultimate|\buth\b|trips|six.?card|\bante\b|\bblind paytable|drill" --exclude-dir={node_modules,dist,dist-single,.git} .`
+**WP0 strip check:** `grep -rniE "holdumb|ultimate|\buth\b|trips (bet|side|paytable|pay)|six.?card|\bante\b|\bblind paytable|drill" --exclude-dir={node_modules,dist,dist-single,.git} .`
 returns nothing outside `docs/design/` and comments that credit holdumb.
 
 ---

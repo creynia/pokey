@@ -1,0 +1,218 @@
+import {
+  TABLE_KEY,
+  createStorage,
+  decodeImport,
+  defaultPersisted,
+  encodeExport,
+  loadDetailed,
+  save,
+  type LessonProgress,
+  type PersistedV1,
+  type Settings,
+  type StorageLike,
+} from './storage';
+import type { ContentBundle } from '../content/types';
+import type { FlashState } from '../sim/flash/types';
+
+export type LessonStatus = 'new' | 'progress' | 'done';
+
+const emptyLesson = (): LessonProgress => ({ quizzes: {}, scenes: {} });
+
+export class Store {
+  private data: PersistedV1;
+  private listeners = new Set<() => void>();
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private unavailable = false; // localStorage missing: memory only
+  private readOnly = false; // stored data is from a newer app: never overwrite it
+  private saveFailed = false; // a write was refused (quota)
+
+  /** false when progress cannot be saved; the app shows a banner. Observable via subscribe(). */
+  get persistent(): boolean {
+    return !this.unavailable && !this.readOnly && !this.saveFailed;
+  }
+
+  constructor(
+    storage?: StorageLike,
+    private debounceMs = 300,
+  ) {
+    if (storage) {
+      this.storage = storage;
+    } else {
+      const h = createStorage();
+      this.storage = h.storage;
+      this.unavailable = !h.persistent;
+    }
+    const loaded = loadDetailed(this.storage);
+    this.data = loaded.data;
+    this.readOnly = loaded.readOnly;
+  }
+  private storage: StorageLike;
+
+  get snapshot(): PersistedV1 {
+    return this.data;
+  }
+  get settings(): Settings {
+    return this.data.settings;
+  }
+  get flash(): FlashState {
+    return this.data.flash;
+  }
+  get play(): PersistedV1['play'] {
+    return this.data.play;
+  }
+
+  subscribe = (fn: () => void) => {
+    this.listeners.add(fn);
+    return () => {
+      this.listeners.delete(fn);
+    };
+  };
+
+  private commit(next: PersistedV1) {
+    this.data = next; // new object identity on every change
+    this.listeners.forEach((l) => l());
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.flush(), this.debounceMs);
+  }
+
+  /** Write to storage now. */
+  flush() {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    if (this.readOnly || this.unavailable) return;
+    const ok = save(this.storage, this.data);
+    if (ok === this.saveFailed) {
+      this.saveFailed = !ok;
+      this.listeners.forEach((l) => l());
+    }
+  }
+
+  private patchLesson(id: string, fn: (p: LessonProgress) => LessonProgress) {
+    const cur = this.lesson(id) ?? emptyLesson();
+    this.commit({ ...this.data, lessons: { ...this.data.lessons, [id]: fn(cur) } });
+  }
+
+  lesson(id: string): LessonProgress | undefined {
+    return Object.hasOwn(this.data.lessons, id) ? this.data.lessons[id] : undefined;
+  }
+
+  /** Clear a lesson's quiz results (keeps completedAt and scene progress), e.g. to retake an exam. */
+  resetLesson(id: string) {
+    if (!Object.hasOwn(this.data.lessons, id)) return;
+    this.patchLesson(id, (l) => ({ ...l, quizzes: {} }));
+  }
+
+  status(id: string): LessonStatus {
+    const p = this.lesson(id);
+    if (!p) return 'new';
+    if (p.completedAt) return 'done';
+    if (p.startedAt || Object.keys(p.quizzes).length || Object.keys(p.scenes).length)
+      return 'progress';
+    return 'new';
+  }
+
+  /** Called when a lesson is opened. */
+  start(id: string, now = Date.now()) {
+    if (this.lesson(id)?.startedAt) return;
+    this.patchLesson(id, (l) => ({ ...l, startedAt: now }));
+  }
+
+  markQuiz(lessonId: string, quizId: string, correct: boolean) {
+    this.patchLesson(lessonId, (l) => {
+      const prev = l.quizzes[quizId];
+      return {
+        ...l,
+        startedAt: l.startedAt ?? Date.now(),
+        quizzes: {
+          ...l.quizzes,
+          [quizId]: {
+            correct: (prev?.correct ?? false) || correct,
+            attempts: (prev?.attempts ?? 0) + 1,
+            firstTry: prev ? (prev.firstTry ?? (prev.attempts === 1 && prev.correct)) : correct,
+          },
+        },
+      };
+    });
+  }
+
+  markSceneStep(lessonId: string, sceneId: string, step: number) {
+    this.patchLesson(lessonId, (l) => {
+      const prev = l.scenes[sceneId];
+      return {
+        ...l,
+        scenes: {
+          ...l.scenes,
+          [sceneId]: { completed: prev?.completed ?? false, step: Math.max(prev?.step ?? 0, step) },
+        },
+      };
+    });
+  }
+
+  markSceneComplete(lessonId: string, sceneId: string) {
+    this.patchLesson(lessonId, (l) => ({
+      ...l,
+      scenes: { ...l.scenes, [sceneId]: { step: l.scenes[sceneId]?.step ?? 0, completed: true } },
+    }));
+  }
+
+  completeLesson(id: string, done = true, now = Date.now()) {
+    this.patchLesson(id, (l) => {
+      const { completedAt: _drop, ...rest } = l;
+      return done ? { ...rest, startedAt: l.startedAt ?? now, completedAt: now } : rest;
+    });
+  }
+
+  /** Replaces the flashcard state (the study WP builds the next state with its pure scheduler). */
+  setFlash(next: FlashState) {
+    this.commit({ ...this.data, flash: next });
+  }
+
+  /** Replaces the play state (bankrolls and stats); the integration WP owns the updates. */
+  setPlay(next: PersistedV1['play']) {
+    this.commit({ ...this.data, play: next });
+  }
+
+  /** Drops the table snapshot (the error screen's "reset the table"); everything else stays. */
+  clearTable() {
+    try {
+      this.storage.removeItem(TABLE_KEY);
+    } catch {
+      /* best effort */
+    }
+  }
+
+  updateSettings(patch: Partial<Settings>) {
+    this.commit({ ...this.data, settings: { ...this.data.settings, ...patch } });
+  }
+
+  exportCode(): string {
+    return encodeExport(this.data);
+  }
+
+  importCode(code: string): boolean {
+    const d = decodeImport(code);
+    if (!d) return false;
+    this.commit(d);
+    return true;
+  }
+
+  /** Clear lesson, flashcard and play progress (keeps settings unless `settings` is true). */
+  reset(settings = false) {
+    const fresh = defaultPersisted();
+    this.commit(settings ? fresh : { ...fresh, settings: this.data.settings });
+  }
+}
+
+/** First lesson (chapter order) that is not complete, else null. */
+export function nextLesson(content: ContentBundle, store: Store): string | null {
+  for (const l of content.lessons) if (store.status(l.id) !== 'done') return l.id;
+  return null;
+}
+
+export function overallProgress(
+  content: ContentBundle,
+  store: Store,
+): { done: number; total: number } {
+  const total = content.lessons.length;
+  return { total, done: content.lessons.filter((l) => store.status(l.id) === 'done').length };
+}

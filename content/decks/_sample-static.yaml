@@ -1,0 +1,14 @@
+- id: pair-or-high-card
+  prompt: "Which hand wins on this board? {{Ah 5c}} or {{9s 9d}}"
+  answer: { kind: choice, choices: ['Ace high', 'Pair of nines'], answer: 1 }
+  explain: "Any pair beats ace high: {{9s 9d}} wins."
+  game: nlhe
+  board: Kd 7c 2s
+- id: suits-in-a-deck
+  prompt: How many suits are in a standard deck?
+  answer: { kind: number, answer: 4 }
+  explain: Spades, hearts, diamonds and clubs.
+- id: name-the-flop
+  prompt: What are the first three community cards called?
+  answer: { kind: reveal, back: The flop. }
+  explain: The turn is the fourth card and the river is the fifth.
