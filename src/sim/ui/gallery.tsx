@@ -1,7 +1,7 @@
 // Dev-only gallery of the table UI. `npm run dev`, open /src/sim/ui/gallery.html
 //   ?scene=table|facing|advice|blunder|showdown|history|replay|session|steps  &game=nlhe|plo4|plo5|plo8|plo5-8
 //   &view=portrait|landscape  &theme=dark|light  &four=1  &long=1  &speed=normal|fast|instant
-// Fixtures are typed by the frozen contracts; once the engine lands the table scenes switch to real hands.
+// Tables come from the REAL engine (sampleHand); only the advice numbers are fixtures until the math lands.
 import { render } from 'preact';
 import { useState } from 'preact/hooks';
 import { ActionBar, HandEndBar } from './ActionBar';
@@ -16,21 +16,12 @@ import { StatusBar } from './StatusBar';
 import { StepPanel } from './StepPanel';
 import { TableFrame, useLayout } from './TableFrame';
 import { Toasts } from './Toasts';
-import {
-  ADVICE_CTX,
-  AGG_NL,
-  AGG_PL,
-  LEGAL_FACING,
-  LEGAL_FREE,
-  STATS,
-  adviceFixture,
-  historyFixture,
-  replayFixture,
-  tableView,
-} from './fixtures';
+import { ADVICE_CTX, STATS, adviceFixture, historyFixture, replayFixture } from './fixtures';
+import { tableViewFromHand } from './fromEngine';
+import { SEAT_INFO, sampleHand } from './sampleHand';
 import type { GameId } from '../engine/types';
 import type { OptionKey } from '../math/types';
-import { GAMES } from '../engine';
+import { GAMES, legalActions, totalPot } from '../engine';
 
 const q = new URLSearchParams(location.search);
 if (q.get('theme')) document.documentElement.dataset.theme = q.get('theme')!;
@@ -38,48 +29,49 @@ const scene = q.get('scene') ?? 'facing';
 const game = (q.get('game') ?? 'nlhe') as GameId;
 const fourColor = q.get('four') === '1';
 const speed = (q.get('speed') ?? 'instant') as 'normal' | 'fast' | 'instant';
-const long = q.get('long') === '1';
 const viewPref = (q.get('view') as 'portrait' | 'landscape' | null) ?? 'auto';
 
 function Table({ sheet }: { sheet?: 'advice' | 'blunder' }) {
   const layout = useLayout(viewPref);
-  const facing = scene !== 'table';
-  const legal = facing ? LEGAL_FACING : LEGAL_FREE;
-  const structure = GAMES[game].structure;
-  const agg =
-    structure === 'pot-limit'
-      ? facing
-        ? AGG_PL
-        : { ...AGG_NL, maxTo: 3500, potTo: 3500 }
-      : (legal.aggressive ?? AGG_NL);
-  const [to, setTo] = useState(agg.minTo);
-  const view = tableView({
-    game,
-    acting: 0,
-    long,
-    board: scene === 'showdown' ? 'Kh 7s 2c 9d 4h' : 'Kh 7s 2c',
-    showdown: scene === 'showdown',
-    folded: [2],
+  const showdown = scene === 'showdown';
+  const hand = sampleHand(game, showdown ? 'complete' : 'flop', Number(q.get('seed') ?? 11));
+  const view = tableViewFromHand(hand, {
+    hero: 0,
+    seats: SEAT_INFO,
+    actions: { 4: 'Raise to $3' },
   });
-  const hero = view.seats[0]!;
+  const legal = showdown || hand.round.toAct !== 0 ? null : legalActions(hand, 0);
+  const agg = legal?.aggressive ?? null;
+  const structure = GAMES[game].structure;
+  const [to, setTo] = useState(agg?.minTo ?? 0);
   const [sel, setSel] = useState<OptionKey>({ type: 'call' });
+  const hero = view.seats.find((s) => s.hero)!;
   const advice = adviceFixture({}, sheet === 'blunder' ? 'blunder' : 'best');
-  const sizing = (
+  const ctx = { ...ADVICE_CTX, game, pot: totalPot(hand.players), toCall: legal?.toCall ?? 0 };
+  const rail = layout === 'landscape' ? 'rail' : 'bar';
+  const sizing = agg ? (
     <SizingControls
       agg={agg}
       structure={structure}
-      currentBet={facing ? 1050 : 0}
-      bb={100}
+      currentBet={hand.round.currentBet}
+      bb={hand.blindAmounts.bb}
       value={to}
       onChange={setTo}
-      layout={layout === 'landscape' ? 'rail' : 'bar'}
+      layout={rail}
+      unit={hand.chipUnit}
     />
-  );
+  ) : null;
   return (
     <TableFrame
       layout={layout}
       status={
-        <StatusBar game={game} handNo={11} street="flop" text="Your turn" stakes="$0.50 / $1" />
+        <StatusBar
+          game={game}
+          handNo={hand.handNo}
+          street={hand.phase}
+          text={showdown ? 'Hand over' : 'Your turn'}
+          stakes="$0.50 / $1"
+        />
       }
       felt={
         <Felt
@@ -93,6 +85,7 @@ function Table({ sheet }: { sheet?: 'advice' | 'blunder' }) {
       hero={
         <HeroHand
           cards={hero.cards ?? []}
+          plays={hero.plays}
           handName={hero.handName}
           lowName={GAMES[game].hiLo ? 'Low: 7-5-3-2-A' : undefined}
           fourColor={fourColor}
@@ -101,25 +94,20 @@ function Table({ sheet }: { sheet?: 'advice' | 'blunder' }) {
         />
       }
       actions={
-        scene === 'showdown' ? (
-          <HandEndBar
-            layout={layout === 'landscape' ? 'rail' : 'bar'}
-            canReview
-            canTopUp
-            onNext={() => undefined}
-          />
+        showdown ? (
+          <HandEndBar layout={rail} canReview canTopUp onNext={() => undefined} />
         ) : (
           <ActionBar
             legal={legal}
             raiseTo={to}
-            layout={layout === 'landscape' ? 'rail' : 'bar'}
+            layout={rail}
             tiers={
               q.get('tiers') ? { fold: 'small', passive: 'best', aggressive: 'close' } : undefined
             }
           />
         )
       }
-      sizing={scene === 'showdown' ? null : sizing}
+      sizing={sizing}
       rail={
         scene === 'steps' ? (
           <StepPanel
@@ -137,7 +125,7 @@ function Table({ sheet }: { sheet?: 'advice' | 'blunder' }) {
       {sheet ? (
         <AdviceSheet
           advice={advice}
-          context={ADVICE_CTX}
+          context={ctx}
           selected={sheet === 'blunder' ? { type: 'fold' } : sel}
           onSelect={setSel}
           onConfirm={() => undefined}
@@ -146,9 +134,7 @@ function Table({ sheet }: { sheet?: 'advice' | 'blunder' }) {
           whyOpen={q.get('why') === '1'}
         />
       ) : null}
-      {scene === 'showdown' ? (
-        <Toasts items={[{ id: '1', text: 'Your flush wins $48.', tone: 'win' }]} />
-      ) : null}
+      {showdown ? <Toasts items={[{ id: '1', text: 'Hand over.', tone: 'win' }]} /> : null}
     </TableFrame>
   );
 }
