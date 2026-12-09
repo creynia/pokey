@@ -9,7 +9,7 @@
 import type { RngState } from './types';
 
 /** One step of splitmix32; returns [output, nextCounter]. */
-function splitmix32(a: number): [number, number] {
+export function splitmix32(a: number): [number, number] {
   const next = (a + 0x9e3779b9) | 0;
   let t = next ^ (next >>> 16);
   t = Math.imul(t, 0x21f0aaad);
@@ -70,4 +70,11 @@ export function shuffle<T>(r: RngState, xs: readonly T[]): [T[], RngState] {
     out[j] = tmp;
   }
   return [out, state];
+}
+
+/** Folds integers through splitmix32 into one u32 (simulator.md 2.8). */
+export function deriveSeed(seed: number, ...ks: number[]): number {
+  let h = Math.trunc(seed) | 0;
+  for (const k of ks) h = splitmix32((h ^ Math.imul(Math.trunc(k) | 0, 0x9e3779b1)) | 0)[0] | 0;
+  return h >>> 0;
 }
