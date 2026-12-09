@@ -1,3 +1,4 @@
+import '../styles/study.css';
 import { useEffect } from 'preact/hooks';
 import { CHART_META, getChart } from '../../sim/charts';
 import type { GameId } from '../../sim/engine/types';

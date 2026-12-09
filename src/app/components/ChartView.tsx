@@ -1,3 +1,4 @@
+import '../styles/study.css';
 import { useMemo, useState } from 'preact/hooks';
 import type { ChartBlockData } from '../../content/types';
 import { getChart } from '../../sim/charts';

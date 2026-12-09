@@ -1,7 +1,7 @@
+import '../styles/study.css';
 import { CHARTS, CHART_GROUP_ORDER, CHART_GROUP_TITLES, CHART_META } from '../../sim/charts';
 import type { ChartDef } from '../../sim/charts';
 import { GAMES } from '../../sim/engine/games';
-import type { GameId } from '../../sim/engine/types';
 import { GAME_ID_VALUES } from '../settingValues';
 import { PracticeTabs } from '../components/PracticeTabs';
 import { useProvidedContent } from '../context';
@@ -17,7 +17,7 @@ export function Charts() {
   const query = new URLSearchParams(location.hash.split('?')[1] ?? '');
   const content = useRouteContent(useProvidedContent(), true);
   const g = query.get('game');
-  const game = GAME_ID_VALUES.find((x) => x === g) as GameId | undefined;
+  const game = GAME_ID_VALUES.find((x) => x === g);
   const list = CHARTS.filter(isListed).filter((c) => !game || c.games.includes(game));
   return (
     <div class="page study">

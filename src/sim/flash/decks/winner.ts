@@ -123,7 +123,32 @@ const nlheTemplates: Template[] = [
     },
   },
   nl('flush-vs-straight', ['flush', 'straight'], 'A flush beats a straight.'),
-  nl('full-house-vs-flush', ['full-house', 'flush'], 'A full house beats a flush.'),
+  t(
+    'full-house-vs-flush',
+    'nlhe',
+    (s) =>
+      s.cmp !== 0 &&
+      [cat(s.ea), cat(s.eb)].includes('full-house') &&
+      [cat(s.ea), cat(s.eb)].includes('flush'),
+    () => 'A full house beats a flush.',
+    (r) => {
+      // a paired board with four to a flush: one hand holds the full house, the other the flush
+      const suit = r.int(4);
+      const ranks = r.shuffle(Array.from({ length: 13 }, (_, i) => i)).slice(0, 4);
+      const [x, y, z, w] = ranks as [number, number, number, number];
+      const others = [0, 1, 2, 3].filter((u) => u !== suit);
+      const other = (): number => others[r.int(3)]!;
+      const x2 = other();
+      const board = [x * 4 + suit, x * 4 + x2, y * 4 + suit, z * 4 + suit, w * 4 + suit];
+      const xs = others.filter((u) => u !== x2);
+      const fh = [x * 4 + xs[r.int(2)]!, y * 4 + other()];
+      const spades = r
+        .shuffle(Array.from({ length: 13 }, (_, i) => i).filter((k) => !ranks.includes(k)))
+        .slice(0, 2)
+        .map((k) => k * 4 + suit);
+      return r.chance(0.5) ? spot('nlhe', board, fh, spades) : spot('nlhe', board, spades, fh);
+    },
+  ),
   nl('trips-vs-two-pair', ['trips', 'two-pair'], 'Three of a kind beats two pair.'),
   nl('two-pair-vs-pair', ['two-pair', 'pair'], 'Two pair beats one pair.'),
   t(

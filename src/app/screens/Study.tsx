@@ -1,3 +1,4 @@
+import '../styles/study.css';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   DECK_META,
