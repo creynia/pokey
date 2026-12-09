@@ -1,3 +1,12 @@
 export type * from './types';
 export * from './fraction';
-export { equityJob } from './stubs';
+export * from './combos';
+export * from './rangeText';
+export * from './nlheCharts';
+export * from './ploPoints';
+export * from './vsRandom';
+export * from './potOdds';
+export * from './outs';
+export * from './tiers';
+export { computeEquity, equityGen, equityJob } from './equity';
+export type { EquityOptions } from './equity';
