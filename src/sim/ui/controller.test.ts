@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Advice } from '../math/types';
 import type { EvClient } from '../worker/protocol';
+import type { SceneConfig } from '../scene';
+import { createEvClient } from '../worker';
 import { TableController } from './controller';
 import type { ControllerInit } from './controller';
 import { START_BANKROLL, memoryHost } from './host';
@@ -207,4 +209,81 @@ describe('TableController: advice types', () => {
     const none: Advice | null = null;
     expect(none).toBeNull();
   });
+});
+
+describe('TableController: scene steps that judge the tier', () => {
+  const scene = {
+    id: 't-tier',
+    version: 1,
+    game: 'nlhe',
+    seats: [
+      { seat: 0, kind: 'hero' },
+      { seat: 1, kind: 'bot', style: 'rock' },
+      { seat: 2, kind: 'bot', style: 'tag' },
+    ],
+    button: 0,
+    adviceMode: 'before',
+    prelude: [
+      { seat: 0, type: 'raise', to: 250 },
+      { seat: 1, type: 'fold' },
+      { seat: 2, type: 'call' },
+      { seat: 2, type: 'check' },
+      { seat: 0, type: 'check' },
+    ],
+    steps: [
+      {
+        id: 'turn',
+        text: 'Turn.',
+        deals: [{ hole: { 0: ['Ah', '6h'], 2: ['Ks', 'Qd'] }, board: ['Kh', '9h', '2c', '4s'] }],
+        script: [{ seat: 2, type: 'bet', to: 550 }],
+        allowedActions: ['fold', 'call', 'raise'],
+        completeWhen: { action: { type: 'fold', tierAtLeast: 'blunder' } },
+      },
+    ],
+  } as unknown as SceneConfig;
+
+  it('waits for slow advice past the 1.5 s deadline, then completes', async () => {
+    const real = createEvClient({ mode: 'inthread' });
+    const c = clock();
+    // every advice job answers 6 s (fake time) after it is asked
+    const slow: EvClient = {
+      mode: 'inthread',
+      dispose: () => undefined,
+      run: (kind, req, opts) =>
+        new Promise((resolve, reject) => {
+          c.timers.set(() => {
+            real.run(kind, req, opts).then(resolve, reject);
+          }, 6000);
+        }) as never,
+    };
+    const events: string[] = [];
+    const ctl = new TableController({
+      scene,
+      settings: settings({ adviceMode: 'before', confirmOn: 'never' }),
+      host: memoryHost({ ev: slow }),
+      now: c.now,
+      timers: c.timers,
+      onEvent: (e) => events.push(e.type),
+    });
+    ctl.subscribe(() => undefined);
+    ctl.start();
+    for (let i = 0; i < 50 && !ctl.driver.heroTurn; i++) ctl.pump();
+    expect(ctl.driver.heroTurn).toBe(true);
+    expect(ctl.driver.needsTier).toBe(true);
+    ctl.act('fold');
+    expect(ctl.pending).not.toBeNull();
+    c.advance(3000); // past the 1.5 s deadline, the estimate is not here yet
+    expect(ctl.pending).not.toBeNull();
+    expect(ctl.driver.heroTurn).toBe(true);
+    c.advance(4000); // the job starts at 6 s
+    await vi.waitFor(
+      () => {
+        c.advance(200);
+        expect(ctl.pending).toBeNull();
+      },
+      { timeout: 20000 },
+    );
+    expect(ctl.notReady).toBe(0);
+    expect(events).toContain('scene-completed');
+  }, 30000);
 });

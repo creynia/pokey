@@ -134,3 +134,23 @@ test('a lost stack: rebuy or start over, never stuck', async ({ page }, info) =>
   await page.locator('[data-action="reset"]').first().click();
   await expect(page.locator('[data-action="next"]')).toBeVisible();
 });
+
+test('landscape: preset chips with their EV text pass axe (label matches visible text)', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'mobile', 'sets its own viewports');
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto('/#/play?speed=instant');
+  await page.locator('[data-action="next"]').click();
+  await expect(page.locator('.sim-chip').first()).toBeVisible({ timeout: 20_000 });
+  // the EV on the chips arrives with the advice
+  await expect(page.locator('.sim-chip-ev').first()).toBeVisible({ timeout: 30_000 });
+  const { violations } = await new AxeBuilder({ page })
+    .withRules(['label-content-name-mismatch'])
+    .analyze();
+  expect(violations).toEqual([]);
+  const all = await new AxeBuilder({ page }).analyze();
+  expect(all.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual(
+    [],
+  );
+});
