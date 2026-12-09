@@ -109,3 +109,35 @@ describe('Store', () => {
     expect(mem.getItem('pokey:history:v1')).toBe('[]');
   });
 });
+
+describe('recent charts and history export', () => {
+  it('noteChart keeps five, newest first, no repeats, and survives a reload', () => {
+    const m = new MemoryStorage();
+    const s = new Store(m, 0);
+    for (const id of ['a', 'b', 'c', 'd', 'e', 'f', 'c']) s.noteChart(id);
+    expect(s.snapshot.recentCharts).toEqual(['c', 'f', 'e', 'd', 'b']);
+    s.flush();
+    expect(load(m).recentCharts).toEqual(['c', 'f', 'e', 'd', 'b']);
+  });
+  it('drops junk recent ids when loading', () => {
+    const m = new MemoryStorage();
+    m.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ version: 1, recentCharts: ['ok-1', 'Bad Id', 7, 'ok-1', '__proto__'] }),
+    );
+    expect(load(m).recentCharts).toEqual(['ok-1']);
+  });
+  it('exports history only on request and restores it on import', () => {
+    const m = new MemoryStorage();
+    m.setItem('pokey:history:v1', JSON.stringify([{ id: '1-1' }, { id: '1-2' }]));
+    const s = new Store(m, 0);
+    expect(s.exportCode()).not.toBe(s.exportCode({ history: true }));
+    const other = new MemoryStorage();
+    const t = new Store(other, 0);
+    expect(t.importCode(s.exportCode({ history: true }))).toBe(true);
+    expect(JSON.parse(other.getItem('pokey:history:v1')!)).toEqual([{ id: '1-1' }, { id: '1-2' }]);
+    const plain = new MemoryStorage();
+    expect(new Store(plain, 0).importCode(s.exportCode())).toBe(true);
+    expect(plain.getItem('pokey:history:v1')).toBeNull();
+  });
+});

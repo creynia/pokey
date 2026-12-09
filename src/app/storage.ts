@@ -114,7 +114,11 @@ export interface PersistedV1 {
     /** Lifetime counters per game, including rebuys and bankroll resets. */
     stats: Partial<Record<GameId, PlayStats>>;
   };
+  /** Chart ids most recently opened, newest first, at most MAX_RECENT_CHARTS (Home shortcut). */
+  recentCharts: string[];
 }
+
+export const MAX_RECENT_CHARTS = 5;
 
 export function defaultPersisted(): PersistedV1 {
   return {
@@ -123,6 +127,7 @@ export function defaultPersisted(): PersistedV1 {
     settings: { ...DEFAULT_SETTINGS },
     flash: emptyFlash(),
     play: { bankrollCents: {}, stats: {} },
+    recentCharts: [],
   };
 }
 
@@ -308,7 +313,19 @@ function sanitizeV1(raw: Record<string, unknown>): PersistedV1 {
     settings: sanitizeSettings(raw.settings),
     flash: sanitizeFlash(raw.flash),
     play: sanitizePlay(raw.play),
+    recentCharts: sanitizeRecentCharts(raw.recentCharts),
   };
+}
+
+function sanitizeRecentCharts(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const out: string[] = [];
+  for (const x of raw) {
+    if (typeof x === 'string' && /^[a-z0-9][a-z0-9-]{0,63}$/.test(x) && !out.includes(x))
+      out.push(x);
+    if (out.length === MAX_RECENT_CHARTS) break;
+  }
+  return out;
 }
 
 export interface LoadResult {
@@ -366,21 +383,38 @@ export function save(storage: StorageLike, data: PersistedV1): boolean {
 
 // ---- export / import: a base64 code of the JSON (copy-pasteable) ----
 
-export function encodeExport(data: PersistedV1): string {
-  const bytes = new TextEncoder().encode(JSON.stringify(data));
+/** Hand history is opaque to the app (sim/ui owns its shape): only "an array" is checked. */
+export interface ImportResult {
+  data: PersistedV1;
+  history?: unknown[];
+}
+
+const MAX_HISTORY = 50;
+
+export function encodeExport(data: PersistedV1, history?: unknown[]): string {
+  const payload = history ? { ...data, history: history.slice(0, MAX_HISTORY) } : data;
+  const bytes = new TextEncoder().encode(JSON.stringify(payload));
   let bin = '';
   bytes.forEach((b) => (bin += String.fromCharCode(b)));
   return EXPORT_PREFIX + btoa(bin);
 }
 
-export function decodeImport(code: string): PersistedV1 | null {
+export function decodeImportFull(code: string): ImportResult | null {
   try {
     const t = code.trim();
     if (!t.startsWith(EXPORT_PREFIX)) return null;
     const bin = atob(t.slice(EXPORT_PREFIX.length));
     const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-    return sanitize(JSON.parse(new TextDecoder().decode(bytes)));
+    const raw: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    const data = sanitize(raw);
+    if (!data) return null;
+    const h = isObj(raw) ? raw.history : undefined;
+    return Array.isArray(h) ? { data, history: h.slice(0, MAX_HISTORY) } : { data };
   } catch {
     return null;
   }
+}
+
+export function decodeImport(code: string): PersistedV1 | null {
+  return decodeImportFull(code)?.data ?? null;
 }
