@@ -5,7 +5,7 @@ import { ChartView } from '../components/ChartView';
 import { Html } from '../components/Html';
 import { Link } from '../components/Link';
 import { PracticeTabs } from '../components/PracticeTabs';
-import { useProvidedContent } from '../context';
+import { useProvidedContent, useStore } from '../context';
 import { useRouteContent } from '../lazy';
 import { href } from '../router';
 import { NotFound } from './NotFound';
@@ -16,9 +16,9 @@ const PARAM = 'param.';
 export function ChartScreen({ id, query }: { id: string; query: URLSearchParams }) {
   const content = useRouteContent(useProvidedContent(), true);
   const def = getChart(id);
-  // TODO(app): call store.noteChart(id) here once the app WP's `recentCharts` lands (main wires it).
+  const store = useStore();
   useEffect(() => {
-    document.getElementById('main')?.scrollTo?.(0, 0);
+    if (def) store.noteChart(id);
   }, [id]);
   if (!def) return <NotFound what="That chart" />;
   const copy = content?.charts[id];
