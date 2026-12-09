@@ -35,7 +35,7 @@ Example: you hold {{As 2d Kc Qh}} and the board is {{3c 5h 8s Kd Jc}}.
 
 - **Low:** A-2 from your hand with 8-5-3 from the board is **8-5-3-2-A**, and it is the best low
   anyone could have on this board (nobody can beat A-2 with these three low cards).
-- **High:** K-Q from your hand with K-J-8 is a **pair of kings**, K-K-Q-J-8.
+- **High:** A-K from your hand with K-J-8 is a **pair of kings**, K-K-A-J-8.
 
 :::math How often a low is possible
 Counting by rank with the right number of cards of each rank, over all 2,598,960 five-card boards:
@@ -72,15 +72,15 @@ prelude:
 steps:
   - id: river
     text: "River. You hold {{As 2d Kc Qh}} on {{3c 5h 8s Kd Jc}}. Before you act: what's your low? What's your high? The big blind checks to you."
-    hint: "Low 8-5-3-2-A; high a pair of kings. Bet: this is the best low possible on the board, so at worst you tie for the low half."
+    hint: "Low 8-5-3-2-A, the best low this board allows; high a pair of kings. The low half is yours unless someone else holds A-2 too (then you share it, and if you also lose the high half you get only a quarter). The panel rates a pot bet best and half pot costly, so pick the **Pot** chip first, then tap **Bet**."
     deals: [{hole: {0: [As, 2d, Kc, Qh], 2: [Kh, Jd, 9c, 9s]}, board: [3c, 5h, 8s, Kd, Jc]}]
     script: [{seat: 2, type: call}]
     allowedActions: [fold, check, call, bet, raise]
-    allowedSizes: [half, pot]
-    expect: [{type: bet}]
+    allowedSizes: [pot]
+    expect: [{type: bet, size: pot}]
     completeWhen: {street: complete}
   - id: wrap
-    text: "The big blind's {{Kh Jd}} makes two pair, kings and jacks, and wins the high half. Your 8-5-3-2-A wins the low half. A split, and a profitable one for you."
+    text: "The big blind's {{Kh Jd}} makes two pair, kings and jacks, and wins the high half. Your 8-5-3-2-A wins the low half. A split pot: heads-up, winning half of a pot you put half of in just returns your chips, so a split earns nothing by itself. The money is in scooping both halves."
     allowedActions: []
     completeWhen: {acknowledged: true}
     advance: button

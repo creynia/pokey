@@ -9,7 +9,8 @@ game: nlhe
 
 The pot is $10. Your opponent bets $5. To stay in, you must call $5, and if you win you'll collect
 the $10 plus their $5 plus your own $5 back: a pot of **$20**. Your $5 is a quarter of that, so the
-call breaks even if you win **25%** of the time.
+call breaks even if you win **25%** of the time. Your chance of winning the pot is your
+**equity**, and a call needs enough of it.
 
 > **Required equity = your call ÷ the pot after you call.**
 
@@ -69,15 +70,15 @@ prelude:
   - { seat: 0, type: check }
 steps:
   - id: turn
-    text: "Turn. You hold {{Ah 6h}} on {{Kh 9h 2c 4s}}: the nut flush draw. The pot is $5.50 and the big blind bets **pot** ($5.50), so you need 33%. Count your outs: 9 hearts, plus the three other aces (an ace would pair you above a king). That's 12 of 46 cards, about 26%. Find the right play."
-    hint: "12 outs is about 26% against the 33.3% a pot-sized bet needs. Fold. (The panel's figure counts the bot's likely hands, so it can differ a little.)"
+    text: "Turn. You hold {{Ah 6h}} on {{Kh 9h 2c 4s}}: the nut flush draw. The pot is $5.50 and the big blind bets **pot** ($5.50), so you need 33%. Count your outs: 9 hearts, plus the three other aces (an ace would pair you above a king). That's 12 of 46 cards, about 26%. Compare that with the price, then decide."
+    hint: "12 outs is about 26% against the 33.3% a pot-sized bet needs, so by the count the play is fold. The panel is kinder: it shows about 36% equity against the bot's likely hands (a pot bet includes bluffs and weak pairs) and rates a call slightly positive. Fold is a small mistake by the panel, so this is a close one."
     deals: [{ hole: { 0: [Ah, 6h], 2: [Ks, Qd] }, board: [Kh, 9h, 2c, 4s] }]
     script: [{ seat: 2, type: bet, to: 550 }]
     allowedActions: [fold, call, raise]
     expect: [{ type: fold }]
     completeWhen: { action: { type: fold } }
   - id: wrap
-    text: "Good fold. Calling would lose about $1.20 each time on average (12/46 of a $16.50 pot, minus the $5.50 call; the panel, which counts the bot's likely hands, may show a slightly different figure). Against a smaller bet it changes: a ⅓-pot bet needs only 20%, and you'd call."
+    text: "By the count, folding was right: calling loses about $1.00 each time on average (on this deal the bot holds {{Ks Qd}}, so 12 of the 44 cards left win, 3/11 = 27%; 3/11 of the $16.50 pot is $4.50, minus the $5.50 call, is −$1.00). The panel's own equity is higher because it does not know the bot's hand, and it counts the bluffs a tight-aggressive player mixes in. When your count and the panel disagree, that gap is the guess about the bot. Against a smaller bet it changes: a ⅓-pot bet needs only 20%, and you'd call."
     allowedActions: []
     completeWhen: { acknowledged: true }
     advance: button

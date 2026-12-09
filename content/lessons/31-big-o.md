@@ -52,6 +52,6 @@ A hand holding at least one ace and at least one deuce: 1 − 2 × C(48,5)/C(52,
 ```
 
 :::practise
-- [Play a Big O table](/play)
+- [Play a Big O table](/play?game=plo5-8)
 - [Flashcards: does a low qualify?](/practice/cards/low-qualify)
 :::

@@ -74,11 +74,11 @@
   prompt: "About how often does {{As Ks}} beat {{8h 7h}} by the river (ties count as half)?"
   answer: { kind: choice, choices: ["About 40%", "About 50%", "About 60%", "About 70%"], answer: 2 }
   explain: "{{As Ks}} has 60.7% equity: two high cards against two lower suited connected cards."
-- id: jsts-v-2h2c
+- id: 2h2c-v-jsts
   game: nlhe
-  prompt: "About how often does {{Js Ts}} beat {{2h 2c}} by the river (ties count as half)?"
+  prompt: "About how often does {{2h 2c}} beat {{Js Ts}} by the river (ties count as half)?"
   answer: { kind: choice, choices: ["About 35%", "About 45%", "About 55%", "About 65%"], answer: 2 }
-  explain: "{{Js Ts}} has 54.0% equity: a small pair against two overcards, suited and connected."
+  explain: "{{2h 2c}} has 54.0% equity: a small pair against two overcards, suited and connected, is a slight favourite."
 - id: askd-v-7h2c
   game: nlhe
   prompt: "About how often does {{As Kd}} beat {{7h 2c}} by the river (ties count as half)?"

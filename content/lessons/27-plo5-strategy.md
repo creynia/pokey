@@ -94,5 +94,5 @@ steps:
 
 :::practise
 - [Flashcards: PLO open or fold](/practice/cards/open-fold-plo)
-- [Play a five-card PLO table](/play)
+- [Play a five-card PLO table](/play?game=plo5)
 :::

@@ -69,7 +69,7 @@ prelude:
 steps:
   - id: turn
     text: "Turn. You have a king-high flush: {{Ks Qs 8d 7c}} on {{Js 6s 2h 3s}}. You bet $12 and the button raises the pot to $53.50. It costs $41.50 to call into $83, so you need to win about a third of the time. Decide."
-    hint: "Only the ace-high flush beats you, and a pot-sized raise onto a four-spade board is a strong story. Fold."
+    hint: "Only the ace-high flush beats you, and a pot-sized raise onto a three-spade board is a strong story. Fold."
     deals: [{hole: {0: [Ks, Qs, 8d, 7c], 4: [As, 5s, 5d, 4h]}, board: [Js, 6s, 2h, 3s]}]
     script: [{seat: 4, type: raise, to: 5350}]
     allowedActions: [fold, call, raise]
@@ -104,5 +104,5 @@ steps:
 
 :::practise
 - [Flashcards: what's the nut hand?](/practice/cards/nuts-plo)
-- [Play a pot-limit Omaha table](/play)
+- [Play a pot-limit Omaha table](/play?game=plo4)
 :::

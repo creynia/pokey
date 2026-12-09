@@ -15,7 +15,7 @@ If you raised before the flop and someone called, you can often bet the flop wha
 **Board texture** decides how often and how much to bet.[^2]
 
 * **Dry** boards have few draws: {{Kh 7s 2d}}, {{Ad 8c 3h}}. They favour the preflop raiser, who holds more big cards. Bet **small, about ⅓ of the pot**, and often. A ⅓-pot bluff only needs the opponent to fold 25% of the time.
-* **Wet** boards are connected or suited: {{9h 8h 6c}}, {{Js Ts 7d}}. They hit the caller's range and hand out lots of draws. Bet **bigger, about ⅔ of the pot**, with strong hands and good draws, and check more of your misses.
+* **Wet** boards are connected or suited: {{9h 8h 6c}}, {{Js Ts 7d}}. They hit the caller's **range** (all the hands they could hold) and hand out lots of draws. Bet **bigger, about ⅔ of the pot**, with strong hands and good draws, and check more of your misses.
 * **Paired** boards ({{8c 8d 3s}}) are usually dry. Bet small.
 
 *Baseline lens: this is what a sound player does against an unknown opponent.*
@@ -71,15 +71,15 @@ prelude:
 steps:
   - id: flop
     text: "You opened {{Ac Qd}} from the cutoff and the big blind (a rock) called. The flop is {{Kh 7s 2d}} and it checks to you. You missed. What now? The pot is $5.50."
-    hint: "A dry, king-high flop against a player who tends to fold when it misses: bet small. About ⅓ pot is $1.80; up to half the pot ($2.75) is fine."
+    hint: "A dry, king-high flop against a player who tends to fold when it misses: a small bet works, about ⅓ pot ($1.80). The panel rates ⅔ ($3.65) best against this rock, with ⅓ and ½ small mistakes, so anything from ⅓ to ⅔ is fine here. Pick a size chip first, then tap **Bet**."
     deals: [{hole: {0: [Ac, Qd], 3: [9s, 8s]}, board: [Kh, 7s, 2d]}]
     script: [{seat: 3, type: fold}]
     allowedActions: [check, bet]
-    allowedSizes: [min, third, half, two-thirds, pot]
-    expect: [{type: bet, maxTo: 275}]
+    allowedSizes: [third, half, two-thirds]
+    expect: [{type: bet, maxTo: 365}]
     completeWhen: {action: {type: bet}}
   - id: wrap
-    text: "The rock folded {{9s 8s}}, a hand with no pair and only a backdoor draw. Small bets like this one pick up a lot of pots over time."
+    text: "The rock folded {{9s 8s}}, a hand with no pair and only a backdoor draw (a draw that needs both the turn and the river). Bets like this one pick up a lot of pots over time."
     allowedActions: []
     completeWhen: {acknowledged: true}
     advance: button

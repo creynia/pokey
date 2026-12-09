@@ -210,9 +210,11 @@ describe('scenes', () => {
     expect(s('l04-s1').steps![0]!.expect).toEqual([{ type: 'raise', minTo: 500, maxTo: 500 }]);
     // l04-s2: UTG raise to pot = 100 + (50 + 100 + 100) = 350
     expect(s('l04-s2').steps![0]!.expect).toEqual([{ type: 'raise', minTo: 350, maxTo: 350 }]);
-    // l03-s1: pot 250 + 250 + 50 = 550, half = 275 (C7: copy quotes the snapped amount)
-    expect(s('l03-s1').steps![1]!.expect).toEqual([{ type: 'bet', minTo: 275, maxTo: 275 }]);
-    expect(s('l03-s1').steps![1]!.text).toContain('$2.75');
+    // l03-s1: the open is any size from $2 (the default) to $3, so the pot varies; the flop asks
+    // for the half-pot chip and quotes no amount
+    expect(s('l03-s1').steps![0]!.expect).toEqual([{ type: 'raise', minTo: 200, maxTo: 300 }]);
+    expect(s('l03-s1').steps![1]!.expect).toEqual([{ type: 'bet', size: 'half' }]);
+    expect(s('l03-s1').steps![1]!.text).not.toMatch(/\$\d/);
     // l10-s1: half of 550 is 275
     expect(s('l10-s1').steps![0]!.script).toEqual([{ seat: 4, type: 'bet', to: 275 }]);
     // l12-s1: a pot bet into 550 is 550; l13-s1: river pot after 550 + 2*300 = 1150 is 1150
@@ -244,15 +246,17 @@ describe('scenes', () => {
     expect(hearts + aces).toBe(12);
     const e = q(12, 46);
     expect(pct(e, 0)).toBe('26');
-    // EV(call) = e * 16.50 - 5.50 in cents
-    const ev = sub(mul(e, q(1650)), q(550));
-    expect(eq(ev, -55 * 100, 46)).toBe(true); // -55/46 dollars = -1.1957
-    expect((Number(ev[0]) / Number(ev[1]) / 100).toFixed(2)).toBe('-1.20');
-    expect(eq(q(12, 44), 3, 11)).toBe(true); // C5: against the K-Q the panel could see
+    // On this exact deal the bot's Ks Qd are known: 44 cards left, 12 win = 3/11 (C5)
+    const known = q(12, 44);
+    expect(eq(known, 3, 11)).toBe(true);
+    // EV(call) = 3/11 * 16.50 - 5.50 = -1.00 exactly (in cents: 450 - 550)
+    const ev = sub(mul(known, q(1650)), q(550));
+    expect(eq(ev, -100, 1)).toBe(true);
     const t = text('pot-odds');
     expect(t).toContain('about 26%');
-    expect(t).toContain('about $1.20');
+    expect(t).toContain('−$1.00');
     expect(t).toContain('12 of 46');
+    expect(t).toContain('12 of the 44');
   });
   it('lesson 10 scene: JhTh vs AsAd on 9h 8c 2h is 557/990 for the draw; 15 outs', () => {
     expect(9 + 8 - 2).toBe(15);
@@ -523,7 +527,7 @@ describe('static decks', () => {
     'askd-v-ahqc': [1267381n, 1712304n],
     'askd-v-jhth': [671453n, 1141536n],
     'asks-v-8h7h': [1039199n, 1712304n],
-    'jsts-v-2h2c': [168053n, 311328n],
+    '2h2c-v-jsts': [168053n, 311328n],
     'askd-v-7h2c': [764855n, 1141536n],
   };
   it('matchups: 17 cards, each answer is the exact equity rounded to the nearest 5 points', () => {

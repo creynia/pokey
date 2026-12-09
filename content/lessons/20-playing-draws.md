@@ -18,7 +18,7 @@ A **semi-bluff** is a bet or raise with a hand that is probably behind right now
 
 A flush draw (9 outs) or an open-ender (8 outs) hits by the river about 1 time in 3. Bet or raise them in position when the opponent can fold; call when the price is right.[^2] On the turn, with one card to come, they hit only about 1 time in 5 or 6, so fold to big bets there.
 
-| Draw | Outs | By the river from the flop | On the next card |
+| Draw | Outs | By the river from the flop | Turn → river (one card) |
 |---|---|---|---|
 | Gutshot | 4 | 16.5% | 8.7% |
 | Open-ended straight draw | 8 | 31.5% | 17.4% |
@@ -64,7 +64,7 @@ prelude:
 steps:
   - id: flop
     text: "You defended the big blind with {{Jh Th}}. The flop is {{9h 8c 2h}}. You check and the button bets $3 into a pot of $5.50. Look at your equity in the panel."
-    hint: "15 outs: about 54% to hit by the river. Raise. (A pot-sized raise is $14.50.)"
+    hint: "15 outs: about 54% to hit by the river. Raise. The panel rates the all-in best (a favourite wants the money in) and the smaller raises, a pot-sized $14.50 included, as costly because they leave money on the table. Pick a size chip first, then tap **Raise**."
     deals: [{hole: {0: [Jh, Th], 4: [As, Ad]}, board: [9h, 8c, 2h]}]
     script: [{seat: 4, type: bet, to: 300}, {seat: 4, type: call}]
     allowedActions: [fold, call, raise]

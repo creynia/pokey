@@ -86,15 +86,15 @@ seats:
   - {seat: 4, kind: bot, style: lag}
   - {seat: 5, kind: bot, style: rock}
 button: 4
-adviceMode: before
+adviceMode: never
 steps:
   - id: h2
     text: "Same spot, new hand: the button opens to $2.50, the small blind folds, and you hold {{Ah Qd}}."
-    hint: "AQ offsuit is in the 3-bet range. Raise to $10 (4× out of position)."
+    hint: "AQ offsuit is in the 3-bet range. Out of position make it about 3 to 4 times the open: $8 is the **Pot** chip, and anything from $6 to $10 counts. Pick the size first, then tap **Raise**."
     deals: [{hole: {0: [Ah, Qd]}}]
     script: [{seat: 1, type: fold}, {seat: 2, type: fold}, {seat: 3, type: fold}, {seat: 4, type: raise, to: 250}, {seat: 5, type: fold}]
     allowedActions: [fold, call, raise]
-    expect: [{type: raise, minTo: 1000, maxTo: 1000}]
+    expect: [{type: raise, minTo: 600, maxTo: 1000}]
     completeWhen: {action: {type: raise}}
   - id: h2-finish
     text: "Play it out."

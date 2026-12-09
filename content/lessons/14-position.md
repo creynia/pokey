@@ -47,7 +47,7 @@ adviceMode: before
 steps:
   - id: utg
     text: "You are **under the gun** with {{Kc 8d}}. Five players act after you. Check the advice panel, then make your choice."
-    hint: "K8 offsuit is not in the UTG chart. Fold."
+    hint: "K8 offsuit is not in the UTG chart: fold. The panel agrees it is close (folding is a close call by its numbers, a marginal hand rather than a clear one)."
     deals: [{hole: {0: [Kc, 8d]}}]
     allowedActions: [fold, call, raise]
     expect: [{type: fold}]
@@ -71,11 +71,11 @@ adviceMode: before
 steps:
   - id: btn
     text: "Now you are on the **button** with the very same {{Kc 8d}}. Everyone folds to you."
-    hint: "On the button K8 offsuit is a standard open. Raise to $2.50."
+    hint: "On the button K8 offsuit is a standard open. Raise: $2.50 is usual and anything from $2 to $3 counts (pick a size chip or drag the slider first, then tap **Raise**; the default is $2)."
     deals: [{hole: {0: [Kc, 8d]}}]
     script: [{seat: 3, type: fold}, {seat: 4, type: fold}, {seat: 5, type: fold}]
     allowedActions: [fold, call, raise]
-    expect: [{type: raise, minTo: 250, maxTo: 250}]
+    expect: [{type: raise, minTo: 200, maxTo: 300}]
     completeWhen: {action: {type: raise}}
   - id: finish
     text: "Play it out."

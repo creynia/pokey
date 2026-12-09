@@ -13,7 +13,7 @@ The best Hi-Lo hands can win **both ways**. In rough order of strength:[^1]
 1. **A-2 plus more.** A-2 with a suited ace, a third low card (A-2-3, A-2-4) for protection, or two
    high cards such as {{As 2s Kd Kc}}. That hand wins **65.6%** of the pot against {{Qh Qd Jh Td}}.
 2. **A-3 hands** that also have a suited ace or a third low card.
-3. **Big double-suited hands.** Four cards ten or higher, like {{Kd Kc Qh Qd}}, scoop when no low is
+3. **Big double-suited hands.** Four cards ten or higher, like {{Kd Kc Qd Qc}}, scoop when no low is
    possible, which is about 40% of boards.
 
 **Avoid the middle.** {{9d 8d 7c 6c}} looks great in PLO. In Hi-Lo it has no ace and no deuce, so it

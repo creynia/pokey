@@ -65,7 +65,7 @@ seats:
   - {seat: 1, kind: bot, style: rock}
   - {seat: 2, kind: bot, style: station}
 button: 0
-adviceMode: before
+adviceMode: never
 prelude:
   - {seat: 0, type: raise, to: 250}
   - {seat: 1, type: fold}
@@ -80,7 +80,7 @@ prelude:
 steps:
   - id: river
     text: "River. You hold {{Ad Jc}} on {{Jh 8s 4c 2d 9h}}: top pair with the top kicker. The pot is $21.50 and the calling station checks to you. Your move."
-    hint: "Stations call with any pair. Bet big for value: ⅔ pot is $14.30, a full pot bet is $21.50."
+    hint: "Stations call with any pair. Bet big for value: ⅔ pot is $14.30, a full pot bet is $21.50. Pick a size chip first, then tap **Bet**."
     deals: [{hole: {0: [Ad, Jc], 2: [8h, 7h]}, board: [Jh, 8s, 4c, 2d, 9h]}]
     script: [{seat: 2, type: call}]
     allowedActions: [fold, check, call, bet, raise]

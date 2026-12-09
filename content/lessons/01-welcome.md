@@ -63,9 +63,9 @@ steps:
     completeWhen: { acknowledged: true }
     advance: button
   - id: raise
-    text: "Ace-king is a strong start. Tap **Raise** to $2.50."
+    text: "Ace-king is a strong start. **Raise**: $2.50 is the usual size, and anything from $2 to $3 counts. (Pick a size chip or drag the slider first, then tap **Raise**; the default is $2.)"
     allowedActions: [raise]
-    expect: [{ type: raise, minTo: 250, maxTo: 250 }]
+    expect: [{ type: raise, minTo: 200, maxTo: 300 }]
     completeWhen: { action: { type: raise } }
   - id: finish
     text: "The small blind folded and the big blind called. Play the hand out: **bet** or **check** when it's your turn, and **call** or **fold** if someone bets."

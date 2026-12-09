@@ -347,6 +347,8 @@ function playScene(scene: SceneConfig): Played {
         const b = t.bounds(HERO);
         if (size === 'pot') to = b.maxTo;
         else if (size === 'half') to = t.cs.get(HERO)! + snapDown(t.pot() / 2);
+        else if (size === 'third') to = t.cs.get(HERO)! + snapDown(t.pot() / 3);
+        else if (size === 'two-thirds') to = t.cs.get(HERO)! + snapDown((t.pot() * 2) / 3);
         else to = b.minTo;
         if (m?.minTo !== undefined) to = Math.max(to, m.minTo);
       }
@@ -436,14 +438,14 @@ describe('scenes (lessons 22-35)', () => {
     expect(frac(4150n, 8300n + 4150n)).toBe('1/3');
     expect(pct(4150n, 12450n, 1)).toBe('33.3');
     const l28 = playScene(scenesOf('hilo-rules')[0]!);
-    expect(l28.heroActions).toEqual(['bet 775']); // the half-pot bet, on the unit
-    expect(l28.table.pot()).toBe(3100);
+    expect(l28.heroActions).toEqual(['bet 1550']); // the pot-sized bet (the Pot chip), on the unit
+    expect(l28.table.pot()).toBe(4650);
     const l23 = playScene(scenesOf('plo-starting-hands')[1]!);
     expect(l23.heroActions).toEqual(['raise 350']); // pot-limit open: 100 + 150 + 100
     const l27 = playScene(scenesOf('plo5-strategy')[0]!);
     expect(l27.heroActions).toEqual(['raise 350']);
     const l32 = playScene(scenesOf('player-types')[0]!);
-    expect(l32.heroActions).toEqual(['bet 275']); // half of 550
+    expect(l32.heroActions).toEqual(['bet 365']); // two-thirds of 550, on the unit
     expect(l32.final.street).toBe('done');
   });
 });

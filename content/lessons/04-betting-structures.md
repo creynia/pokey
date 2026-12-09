@@ -44,8 +44,9 @@ pot.
 :::
 
 :::tip
-In a live card room you can say "**pot**" and let the dealer work it out. Saying a number and then
-putting out a different amount is a **string bet**; make your bet in one motion.
+In a live card room you can say "**pot**" and let the dealer work it out. Putting chips out in
+several motions without first saying the amount is a **string bet**; say the amount first, or push the
+chips out in one motion. What you say out loud is binding.
 :::
 
 First a no-limit minimum re-raise, then the **Pot** button in Omaha.
@@ -66,7 +67,7 @@ button: 0
 adviceMode: never
 steps:
   - id: minraise
-    text: "The cutoff raised to $3, a raise of $2. What's the smallest re-raise? Tap **Raise** and pick **Min**."
+    text: "The cutoff raised to $3, a raise of $2. What's the smallest re-raise? Pick **Min**, then tap **Raise**."
     deals: [{ hole: { 0: [Ks, Kh], 5: [Ac, Jc] } }]
     script: [{ seat: 3, type: fold }, { seat: 4, type: fold }, { seat: 5, type: raise, to: 300 }]
     allowedActions: [raise]
@@ -96,7 +97,7 @@ button: 3
 adviceMode: never
 steps:
   - id: pot
-    text: "Pot-limit Omaha. You're first to act with {{As Ah Ks Qh}}. Tap **Raise**, then **Pot**. How much is it?"
+    text: "Pot-limit Omaha. You're first to act with {{As Ah Ks Qh}}. Pick **Pot**, then tap **Raise**. How much is it?"
     deals: [{ hole: { 0: [As, Ah, Ks, Qh] } }]
     allowedActions: [raise]
     allowedSizes: [pot]

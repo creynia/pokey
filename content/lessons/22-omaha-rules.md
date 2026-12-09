@@ -25,7 +25,7 @@ That rule is called [[Exactly two]], and it sets traps for anyone who learned Ho
 - **Quads on the board.** On {{7s 7d 7h 7c Ks}} you can use only three of the sevens. {{Ac Ad 4s 2h}}
   makes 7-7-7-A-A, a full house, not four of a kind.
 - **Three of a kind in your hand is weak.** You can use only two of the three, and the third card is
-  one nobody can use against you.
+  wasted: it also removes one of your own outs from the deck (with three kings in your hand, only one king is left in the deck to improve you).
 
 Here is an easy way to think about it. Pick two cards from your hand, pick three from the board, and
 read the five. The best five you can build that way is your hand.
@@ -118,5 +118,5 @@ steps:
 
 :::practise
 - [Flashcards: which Omaha hand wins?](/practice/cards/winner-plo)
-- [Play a pot-limit Omaha table](/play)
+- [Play a pot-limit Omaha table](/play?game=plo4)
 :::

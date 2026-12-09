@@ -116,12 +116,16 @@ prelude:
 steps:
   - id: maniac
     text: "Now the same cards against the **maniac**, who bets the pot, $24, on the river."
-    hint: "A maniac bets with nothing a lot of the time. A pot bet needs 33%: call."
+    hint: "A maniac bets with nothing a lot of the time. A pot bet needs 33%, and you have far more: call. The panel rates a raise higher still, because a maniac pays off with worse hands, and calls it a blunder only by comparison."
     deals: [{hole: {0: [Ah, Td], 1: [Qd, Jd], 2: [3c, 2c]}, board: [Ts, 9c, 4h, 2d, 6s]}]
     script: [{seat: 1, type: bet, to: 2400}]
     allowedActions: [fold, call, raise]
-    expect: [{type: call}]
-    completeWhen: {action: {type: call}}
+    expect: [{type: [call, raise]}]
+    completeWhen: {action: {type: [call, raise]}}
+  - id: finish
+    text: "Finish the hand."
+    allowedActions: [fold, check, call, bet, raise]
+    completeWhen: {street: complete}
   - id: wrap
     text: "In the first hand the rock held {{9s 9d}}, a set, so folding was right. This maniac held {{Qd Jd}}, a missed straight draw, so calling was right. Same cards, opposite answers: the price was the same, the player was not."
     allowedActions: []

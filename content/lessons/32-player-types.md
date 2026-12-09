@@ -72,11 +72,11 @@ prelude:
 steps:
   - id: rock
     text: "Against the **rock**. You raised from the button and the rock called in the big blind. You missed with {{Qc Jc}} on {{As 8d 3h}}, and it checks. The rock has {{Kh Qh}}, which missed too. Bet or give up?"
-    hint: "Rocks only keep going with a real hand. A small bet usually takes the pot."
+    hint: "Rocks only keep going with a real hand, so a bet usually takes the pot. The panel rates ⅔ ($3.65) best, ⅓ ($1.80) a small mistake and ½ a costly one: pick a size chip first, then tap **Bet**."
     deals: [{hole: {0: [Qc, Jc], 1: [4d, 2c], 2: [Kh, Qh]}, board: [As, 8d, 3h]}]
     script: [{seat: 2, type: fold}]
     allowedActions: [check, bet]
-    allowedSizes: [half]
+    allowedSizes: [two-thirds, third, pot]
     expect: [{type: bet}]
     completeWhen: {action: {type: bet}}
   - id: rock-finish
@@ -119,7 +119,6 @@ steps:
     hint: "A station calls with any pair, so a bluff just loses chips. Check, and give up unless you improve."
     deals: [{hole: {0: [Qc, Jc], 1: [9s, 9h], 2: [4d, 2c]}, board: [As, 8d, 3h]}]
     allowedActions: [check, bet]
-    allowedSizes: [half]
     expect: [{type: check}]
     completeWhen: {action: {type: check}}
   - id: station-finish

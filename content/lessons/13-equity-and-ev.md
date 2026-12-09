@@ -70,11 +70,11 @@ prelude:
 steps:
   - id: river
     text: "River. The **maniac** bets pot into you ($11.50). You hold {{Kc Jd}} on {{Kh 8s 4d 2c 3h}}: top pair. Look at the panel: equity vs the maniac's range, the price, and the verdict. Then decide."
-    hint: "A pot bet needs 33.3%. Against a maniac's wide range, top pair has far more. Call."
+    hint: "A pot bet needs 33.3%. Against a maniac's wide range, top pair has about 95%. Both call and raise are profitable; the panel ranks the all-in best because a maniac pays off with worse, and rates the call a blunder only by comparison with that. (Tiers measure the gap to the best option, not whether a play makes money.)"
     deals: [{ hole: { 0: [Kc, Jd], 4: [9c, 7c] }, board: [Kh, 8s, 4d, 2c, 3h] }]
     script: [{ seat: 4, type: bet, to: 1150 }]
     allowedActions: [fold, call, raise]
-    expect: [{ type: call }]
+    expect: [{ type: [call, raise] }]
     completeWhen: { street: complete }
 ```
 

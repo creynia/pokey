@@ -51,7 +51,7 @@ steps:
     allowedActions: [check, call, fold]
     completeWhen: { street: complete }
   - id: wrap
-    text: "Your best five was Q-J-T-9-8, a straight that uses both your cards. The board paired the tens and the fours, but two pair is still no match for a straight."
+    text: "Your best five was Q-J-T-9-8, a straight that uses both your cards. The board paired the fours, and the {{Ts}} in the other hand paired the ten on the board, but two pair is still no match for a straight."
     allowedActions: []
     completeWhen: { acknowledged: true }
     advance: button

@@ -48,18 +48,18 @@ button: 1
 adviceMode: never
 steps:
   - id: preflop
-    text: "Everyone before you folded. With {{Qs Qd}}, **raise** to $2.50."
+    text: "Everyone before you folded. With {{Qs Qd}}, **raise**: $2.50 is the usual size, and anything from $2 to $3 counts. (Pick a size chip or drag the slider first, then tap **Raise**; the default is $2.)"
     deals: [{ hole: { 0: [Qs, Qd], 3: [Jh, 9h] }, board: [Qh, 8c, 3s, 2d, Kc] }]
     script: [{ seat: 4, type: fold }, { seat: 5, type: fold }]
     allowedActions: [raise]
-    expect: [{ type: raise, minTo: 250, maxTo: 250 }]
+    expect: [{ type: raise, minTo: 200, maxTo: 300 }]
     completeWhen: { action: { type: raise } }
   - id: flop
-    text: "The button and small blind fold; the big blind calls. The flop gives you three queens, and the big blind checks. The pot is $5.50: **bet** half of it, $2.75."
+    text: "The button and small blind fold; the big blind calls. The flop gives you three queens, and the big blind checks. **Bet** half the pot: pick the **½** chip first (it shows the amount), then tap **Bet**."
     script: [{ seat: 1, type: fold }, { seat: 2, type: fold }, { seat: 3, type: call }, { seat: 3, type: check }]
     allowedActions: [bet]
     allowedSizes: [half]
-    expect: [{ type: bet, minTo: 275, maxTo: 275 }]
+    expect: [{ type: bet, size: half }]
     completeWhen: { action: { type: bet } }
   - id: finish
     text: "The big blind calls. Play the turn and river however you like."

@@ -55,11 +55,11 @@ adviceMode: before
 steps:
   - id: co
     text: "Cutoff, folded to you, {{Qd 7d}}. Open or fold?"
-    hint: "Q7s is the last queen in the cutoff chart (Q7s+). Raise to $2.50."
+    hint: "Q7s is the last queen in the cutoff chart (Q7s+). Raise: $2.50 is usual, anything from $2 to $3 counts (pick a size chip or drag the slider first, then tap **Raise**)."
     deals: [{hole: {0: [Qd, 7d]}}]
     script: [{seat: 4, type: fold}, {seat: 5, type: fold}]
     allowedActions: [fold, call, raise]
-    expect: [{type: raise, minTo: 250, maxTo: 250}]
+    expect: [{type: raise, minTo: 200, maxTo: 300}]
     completeWhen: {action: {type: raise}}
   - id: co-finish
     text: "Play it out."
@@ -67,11 +67,11 @@ steps:
     completeWhen: {street: complete}
   - id: hj
     text: "Next hand you are in the hijack with {{Ah 9c}}, folded to you."
-    hint: "A9 offsuit is in the hijack chart (A9o+). Raise to $2.50."
+    hint: "A9 offsuit is in the hijack chart (A9o+). Raise: $2.50 is usual, anything from $2 to $3 counts."
     deals: [{hole: {0: [Ah, 9c]}}]
     script: [{seat: 5, type: fold}]
     allowedActions: [fold, call, raise]
-    expect: [{type: raise, minTo: 250, maxTo: 250}]
+    expect: [{type: raise, minTo: 200, maxTo: 300}]
     completeWhen: {action: {type: raise}}
   - id: hj-finish
     text: "Play the hand out."
@@ -79,7 +79,7 @@ steps:
     completeWhen: {street: complete}
   - id: utg
     text: "Last one: under the gun with {{Kh Td}}."
-    hint: "K-T offsuit is not in the UTG chart (KJo+). Fold."
+    hint: "K-T offsuit is not in the UTG chart (KJo+): fold. The panel rates folding close, at worst a small mistake, since the hand is just outside the chart."
     deals: [{hole: {0: [Kh, Td]}}]
     allowedActions: [fold, call, raise]
     expect: [{type: fold}]

@@ -28,7 +28,7 @@ Overcards are often dirty too: against a better ace, your ace "out" isn't one. W
 dirty outs as half.
 
 **Outs are a guess about your opponent's hand.** In pokey's simulator, the advice panel counts
-equity against the bot's likely range, which takes care of this for you. Counting outs is how you
+**equity** (your chance to win the pot) against the bot's likely hands, which takes care of this for you. Counting outs is how you
 do it at a real table.
 
 ```scene
@@ -50,7 +50,7 @@ prelude:
 steps:
   - id: count
     text: "You called a raise from the big blind with {{Jh Th}}. The flop is {{9h 8c 2h}}; you check and the button bets half the pot ($2.75). Count your outs, then **call** or **raise**."
-    hint: "Fifteen outs: 9 hearts + 4 queens + 4 sevens − 2 counted twice. Don't fold this."
+    hint: "Fifteen outs: 9 hearts + 4 queens + 4 sevens − 2 counted twice. Don't fold this. Calling is fine for this lesson, but the panel rates a raise higher and a plain call a costly mistake: a 15-out draw is a favourite, so you want more money in (lesson 20)."
     deals: [{ hole: { 0: [Jh, Th], 4: [As, Ad] }, board: [9h, 8c, 2h] }]
     script: [{ seat: 4, type: bet, to: 275 }]
     allowedActions: [fold, call, raise]
