@@ -64,6 +64,8 @@ export interface ControllerInit {
   now?: () => number;
 }
 
+let controllerSeq = 0;
+
 export interface SheetState {
   option: OptionKey;
   mode: 'confirm' | 'inspect';
@@ -130,8 +132,11 @@ export class TableController {
   private adviceTimer: unknown = null;
   private finalized = 0;
   private decisionKey = '';
+  /** The worker client keeps one latest-wins job per key: each table has its own. */
+  private readonly jobKey = `advice-${++controllerSeq}`;
   private toastSeq = 0;
   private disposed = false;
+  private botBatch: string[] = [];
   private tracked = false;
   private opts: SimOptions;
   private ev: EvClient | null = null;
@@ -154,6 +159,9 @@ export class TableController {
     this.styles = made.styles;
     this.stats = this.host.stats(this.game);
     this.bankroll = this.host.bankroll(this.game);
+    // The buy-in was debited from the bankroll while making the driver: save the table now so a
+    // visit without a Deal cannot burn it.
+    this.persist();
   }
 
   // ---------- plumbing ----------
@@ -235,8 +243,8 @@ export class TableController {
     }
     if (snap) {
       // A table for another game or stakes: cash its chips back into that bankroll.
-      host.setBankroll(snap.game, host.bankroll(snap.game) + snap.hero);
       host.clearTable();
+      host.setBankroll(snap.game, host.bankroll(snap.game) + snap.hero);
     }
     const seed = newSeed();
     const preset = host.botPreset?.() ?? 'mixed';
@@ -369,7 +377,8 @@ export class TableController {
     const h = this.hand;
     if (!h) return null;
     const hero = this.driver.hero;
-    const me = h.players.find((p) => p.seat === hero)!;
+    const me = h.players.find((p) => p.seat === hero);
+    if (!me) return null; // not dealt in (unfunded)
     const legal = legalActions(h, hero);
     const seats = this.seatInfo();
     return {
@@ -446,6 +455,7 @@ export class TableController {
 
   private apply(events: DriverEvent[]): void {
     const seats = this.seatInfo();
+    this.botBatch = [];
     for (const e of events) {
       if (e.type === 'game') {
         for (const g of e.events) this.applyGame(g, seats);
@@ -454,8 +464,16 @@ export class TableController {
           this.init.onEvent?.({ type: 'step-completed', sceneId: this.scene.id, stepId: e.stepId });
       } else if (e.type === 'scene-completed') {
         if (this.scene) this.init.onEvent?.({ type: 'scene-completed', sceneId: this.scene.id });
+      } else if (e.type === 'script-rejected') {
+        // A scripted bot action the engine refused: a content bug. Loud in dev, silent in production.
+        if (import.meta.env.DEV) {
+          console.warn(`scene script rejected: ${e.message}`);
+          this.toast(`Scene script rejected: ${e.message}`);
+        }
       }
     }
+    if (this.botBatch.length) announce(this.botBatch.join(', '), { dedupeKey: 'bot-action' });
+    this.botBatch = [];
   }
 
   private applyGame(g: GameEvent, seats: Partial<Record<SeatIndex, SeatInfo>>): void {
@@ -472,7 +490,7 @@ export class TableController {
       this.labels = { ...this.labels, [r.seat]: text };
       if (r.seat !== this.driver.hero) {
         const nm = seats[r.seat]?.name ?? `Seat ${r.seat + 1}`;
-        announce(`${nm}: ${text}`, { dedupeKey: 'bot-action' });
+        this.botBatch.push(`${nm} ${text.charAt(0).toLowerCase()}${text.slice(1)}`);
       }
     } else if (g.type === 'street') {
       const keep: Partial<Record<SeatIndex, string>> = {};
@@ -540,7 +558,7 @@ export class TableController {
     const mine = this.advice;
     this.client()
       .run('advice', req, {
-        key: 'advice',
+        key: this.jobKey,
         onProgress: (_p, partial) => {
           if (this.advice !== mine || !partial) return;
           this.advice = { ...mine, advice: partial as Advice };
@@ -606,7 +624,7 @@ export class TableController {
     const a = this.advice?.advice;
     const o = a ? findOption(a, p.option) : undefined;
     const settled = !!o && !o.provisional && !!a?.done;
-    const expired = this.now() >= p.deadline;
+    const expired = this.now() >= p.deadline && !this.driver.needsTier;
     if (!settled && !expired) {
       if (this.confirmOn === 'all' && !this.sheet)
         this.sheet = { option: p.option, mode: 'confirm' };
@@ -784,9 +802,7 @@ export class TableController {
     const h = this.hand!;
     if (this.finalized === h.handNo) return;
     this.finalized = h.handNo;
-    const text = this.resultText(h);
-    this.toast(text, (h.result?.net[this.driver.hero] ?? 0) > 0 ? 'win' : 'info');
-    announce(text, { politeness: 'assertive', dedupeKey: 'hand-result' });
+    // The result is announced once, by the status line (a live region); no toast or second announcement.
     this.lastRecord = this.driver.record();
     if (this.free) {
       const rec = this.lastRecord!;
@@ -795,8 +811,10 @@ export class TableController {
         this.stats = updateStats(this.stats, o, rec.verdicts);
         this.host.setStats(this.game, this.stats);
       }
-      this.host.pushHistory(historyItem(rec, h, this.driver.hero, this.now()));
-      this.persist();
+      if (!this.ephemeral) {
+        this.host.pushHistory(historyItem(rec, h, this.driver.hero, this.now()));
+        this.persist();
+      }
     }
   }
 

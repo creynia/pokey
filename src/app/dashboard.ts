@@ -100,8 +100,8 @@ export function quickPlayAction(
   const s = STAKES[stakes];
   if (isBusted(play, game, stakes, stackCents))
     return { label: 'Busted: reset bankroll', to: '/settings' };
-  if (stackCents !== undefined && stackCents < s.bb && bankrollCents(play, game) >= buyInCents(s))
-    return { label: 'Rebuy to play', to: '/play' };
+  // Not busted (above), so the bankroll still covers a minimum buy-in: the table offers the rebuy.
+  if (stackCents !== undefined && stackCents < s.bb) return { label: 'Rebuy to play', to: '/play' };
   return { label: 'Play a hand', to: '/play' };
 }
 

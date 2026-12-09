@@ -17,10 +17,17 @@ export function appSimHost(store: Store, ev: SimHost['ev'] = getEvClient()): Sim
   return {
     ev,
     bankroll: (g) => store.play.bankrollCents[g] ?? START_BANKROLL_CENTS,
-    setBankroll: (g, c) =>
-      store.setPlay({ ...store.play, bankrollCents: { ...store.play.bankrollCents, [g]: c } }),
+    // Written through at once: the table snapshot is saved immediately, so a debounced bankroll
+    // could be lost with a killed tab and the chips would then exist twice.
+    setBankroll: (g, c) => {
+      store.setPlay({ ...store.play, bankrollCents: { ...store.play.bankrollCents, [g]: c } });
+      store.flush();
+    },
     stats: (g) => store.play.stats[g] ?? emptyPlayStats(),
-    setStats: (g, st) => store.setPlay({ ...store.play, stats: { ...store.play.stats, [g]: st } }),
+    setStats: (g, st) => {
+      store.setPlay({ ...store.play, stats: { ...store.play.stats, [g]: st } });
+      store.flush();
+    },
     resetBankroll: (g) => store.resetBankroll(g),
     loadTable: () => store.readTable(),
     saveTable: (t) => store.writeTable(t),

@@ -1,0 +1,210 @@
+import { describe, expect, it } from 'vitest';
+import type { Advice } from '../math/types';
+import type { EvClient } from '../worker/protocol';
+import { TableController } from './controller';
+import type { ControllerInit } from './controller';
+import { START_BANKROLL, memoryHost } from './host';
+import type { SimSettings } from './types';
+import { DEFAULT_SIM_SETTINGS } from './types';
+
+/** Manual clock and timer queue: nothing in the controller depends on real time. */
+function clock() {
+  let t = 0;
+  const q: { at: number; fn: () => void; id: number }[] = [];
+  let n = 0;
+  return {
+    now: () => t,
+    timers: {
+      set: (fn: () => void, ms: number) => {
+        q.push({ at: t + ms, fn, id: ++n });
+        return n;
+      },
+      clear: (h: unknown) => {
+        const i = q.findIndex((x) => x.id === h);
+        if (i >= 0) q.splice(i, 1);
+      },
+    },
+    advance(ms: number) {
+      const end = t + ms;
+      for (;;) {
+        q.sort((a, b) => a.at - b.at);
+        const next = q[0];
+        if (!next || next.at > end) break;
+        q.shift();
+        t = next.at;
+        next.fn();
+      }
+      t = end;
+    },
+  };
+}
+
+/** An advice client that never answers (the estimate "is still computing"). */
+const silentEv: EvClient = {
+  mode: 'inthread',
+  run: () => new Promise(() => undefined),
+  dispose: () => undefined,
+};
+
+const settings = (over: Partial<SimSettings> = {}): SimSettings => ({
+  ...DEFAULT_SIM_SETTINGS,
+  adviceMode: 'never',
+  confirmOn: 'never',
+  pacing: 'instant',
+  reduceMotion: true,
+  ...over,
+});
+
+function make(over: Partial<SimSettings> = {}, init: Partial<ControllerInit> = {}) {
+  const host = memoryHost({ ev: silentEv });
+  const c = clock();
+  const ctl = new TableController({
+    settings: settings(over),
+    host,
+    now: c.now,
+    timers: c.timers,
+    ...init,
+  });
+  const sub = ctl.subscribe(() => undefined);
+  void sub;
+  ctl.start();
+  return { ctl, host, c };
+}
+
+/** Plays the current hand: the hero calls or checks, folding to anything over a bet if `fold`. */
+function playHand(ctl: TableController, fold = false): void {
+  for (let i = 0; i < 200 && ctl.driver.handInProgress; i++) {
+    if (ctl.driver.heroTurn) {
+      const l = ctl.driver.legal()!;
+      ctl.act(l.canCheck ? 'check' : fold ? 'fold' : 'call');
+    } else ctl.pump();
+  }
+  expect(ctl.driver.handInProgress).toBe(false);
+}
+
+describe('TableController: table creation', () => {
+  it('saves the table at once, so a visit without a Deal cannot burn the buy-in', () => {
+    const { ctl, host } = make();
+    expect(host.loadTable()).not.toBeNull();
+    expect(host.bankroll('nlhe') + ctl.heroStack).toBe(START_BANKROLL);
+    // a second visit resumes it instead of debiting again
+    const again = new TableController({ settings: settings(), host });
+    expect(host.bankroll('nlhe') + again.heroStack).toBe(START_BANKROLL);
+    expect(host.bankroll('nlhe')).toBe(START_BANKROLL - ctl.buyIn);
+  });
+
+  it('a spot table (?seed=) neither debits, saves nor writes history', () => {
+    const host = memoryHost();
+    const ctl = new TableController({ settings: settings(), host, options: { seed: 7 } });
+    ctl.start();
+    ctl.next();
+    playHand(ctl);
+    expect(host.bankroll('nlhe')).toBe(START_BANKROLL);
+    expect(host.loadTable()).toBeNull();
+    expect(host.history()).toHaveLength(0);
+  });
+});
+
+describe('TableController: advice not ready', () => {
+  it('a tap before the estimate settles commits after the wait with no verdict', () => {
+    const { ctl, c } = make({ adviceMode: 'before', confirmOn: 'costly' });
+    ctl.next();
+    for (let i = 0; i < 50 && !ctl.driver.heroTurn; i++) ctl.pump();
+    expect(ctl.driver.heroTurn).toBe(true);
+    const before = ctl.driver.hand!.actions.length;
+    ctl.act('fold');
+    expect(ctl.pending).not.toBeNull();
+    expect(ctl.driver.hand!.actions.length).toBe(before);
+    c.advance(1700);
+    expect(ctl.pending).toBeNull();
+    expect(ctl.notReady).toBe(1);
+    expect(ctl.driver.verdicts).toHaveLength(0);
+  });
+});
+
+describe('TableController: chips', () => {
+  it('a top-up survives the next deal', () => {
+    const { ctl, host } = make();
+    ctl.next();
+    playHand(ctl, true);
+    // lose a little, then top up to a full buy-in
+    const short = ctl.heroStack < ctl.buyIn;
+    ctl.topUp();
+    if (short) expect(ctl.heroStack).toBe(ctl.buyIn);
+    const stack = ctl.heroStack;
+    ctl.next();
+    const start = ctl.driver.record()!.startStacks[0];
+    expect(start).toBe(stack);
+    expect(host.bankroll('nlhe') + ctl.driver.heroTotal).toBe(
+      START_BANKROLL + host.stats('nlhe').netCents,
+    );
+  });
+
+  it('bust, rebuy and reset', () => {
+    const { ctl, host } = make();
+    host.setBankroll('nlhe', 0);
+    ctl.bankroll = 0;
+    // an unfunded hero cannot be dealt in and nothing throws
+    ctl.driver.topUp(0);
+    expect(() => ctl.next()).not.toThrow();
+    ctl.resetBankroll();
+    expect(host.stats('nlhe').resets).toBe(1);
+    expect(host.bankroll('nlhe') + ctl.heroStack).toBe(START_BANKROLL);
+    expect(() => {
+      ctl.next();
+      playHand(ctl);
+    }).not.toThrow();
+  });
+
+  it('bankroll plus the hero stack follows the results exactly, over many hands with top-ups and rebuys', () => {
+    const { ctl, host } = make();
+    let seed = 12345;
+    const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+    let netBase = 0; // a reset gives a fresh $1,000 and drops whatever dust was left on the table
+    for (let h = 0; h < 60; h++) {
+      if (ctl.needsRebuy) {
+        if (ctl.busted) {
+          ctl.resetBankroll();
+          netBase = host.stats('nlhe').netCents;
+        } else ctl.rebuy();
+      } else if (rnd() < 0.4) ctl.topUp();
+      ctl.next();
+      if (!ctl.driver.handInProgress) continue;
+      playHand(ctl, rnd() < 0.5);
+      const stats = host.stats('nlhe');
+      // chips in the system: the starting bankroll plus hero results since the last reset
+      expect(host.bankroll('nlhe') + ctl.driver.heroTotal).toBe(
+        START_BANKROLL + stats.netCents - netBase,
+      );
+    }
+  });
+});
+
+describe('TableController: confirm tiers', () => {
+  it('asks again under confirm "all" even before any advice', () => {
+    const { ctl } = make({ adviceMode: 'before', confirmOn: 'all' });
+    ctl.next();
+    for (let i = 0; i < 50 && !ctl.driver.heroTurn; i++) ctl.pump();
+    ctl.act('fold');
+    expect(ctl.sheet?.mode).toBe('confirm');
+    ctl.cancel();
+    expect(ctl.sheet).toBeNull();
+    expect(ctl.driver.heroTurn).toBe(true);
+  });
+
+  it('never asks when confirm is off and advice is hidden', () => {
+    const { ctl } = make({ adviceMode: 'never', confirmOn: 'never' });
+    ctl.next();
+    for (let i = 0; i < 50 && !ctl.driver.heroTurn; i++) ctl.pump();
+    ctl.act('fold');
+    expect(ctl.sheet).toBeNull();
+    expect(ctl.driver.heroTurn).toBe(false);
+  });
+});
+
+describe('TableController: advice types', () => {
+  it('Advice is the real type (compile-time guard for the silent client)', () => {
+    const none: Advice | null = null;
+    expect(none).toBeNull();
+  });
+});

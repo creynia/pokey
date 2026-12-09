@@ -308,7 +308,13 @@ export function Simulator(props: SimulatorOwnProps) {
       data-testid="simulator"
       data-game={ctl.game}
       data-speed={speed}
-      onClick={() => ctl.skip()}
+      onClick={(e) => {
+        // Tap to skip the bots' pacing, but never on a control (Deal, an action, Confirm, a sheet).
+        const t = e.target as Element | null;
+        if (t?.closest('button, a, summary, details, [role="button"], [role="dialog"], .sim-rail'))
+          return;
+        ctl.skip();
+      }}
     >
       <TableFrame
         layout={layout}

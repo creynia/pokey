@@ -219,10 +219,11 @@ export class Store {
     }
   }
 
-  /** The hero's chips at the saved table, in cents, or undefined when there is none. */
-  heroStackCents(): number | undefined {
+  /** The hero's chips at the saved table of `game`, in cents, or undefined when there is none. */
+  heroStackCents(game?: GameId): number | undefined {
     const t = this.readTable();
     if (typeof t !== 'object' || t === null) return undefined;
+    if (game !== undefined && (t as { game?: unknown }).game !== game) return undefined;
     const h = (t as { hero?: unknown }).hero;
     return typeof h === 'number' && Number.isFinite(h) && h >= 0 ? h : undefined;
   }
@@ -235,6 +236,7 @@ export class Store {
       bankrollCents: { ...this.data.play.bankrollCents, [game]: START_BANKROLL_CENTS },
       stats: { ...this.data.play.stats, [game]: { ...stats, resets: stats.resets + 1 } },
     });
+    this.flush();
   }
 
   updateSettings(patch: Partial<Settings>) {

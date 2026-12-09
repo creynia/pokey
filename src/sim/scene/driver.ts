@@ -529,6 +529,13 @@ export class TableDriver {
   }
 
   // ---------- between hands ----------
+  /** The current step judges the tier of the hero's action, so a tap must wait for the advice. */
+  get needsTier(): boolean {
+    const s = this.step;
+    if (!s) return false;
+    return /tierAtLeast|goodDecisions/.test(JSON.stringify([s.expect, s.completeWhen]));
+  }
+
   /** Chips the hero may add: capped to a buy-in. */
   topUp(to: Cents): boolean {
     if (this.handInProgress) return false;
@@ -536,7 +543,21 @@ export class TableDriver {
     const target = Math.floor(to / unit) * unit;
     const cur = this.table.stacks[this.hero] ?? 0;
     if (target <= cur) return false;
-    this.table = { ...this.table, stacks: { ...this.table.stacks, [this.hero]: target } };
+    // startHand settles the finished hand's stacks back into the table, so the top-up must be
+    // written into that hand too or the added chips would vanish at the next deal.
+    const hand = this.table.hand;
+    const topped =
+      hand && hand.phase === 'complete'
+        ? {
+            ...hand,
+            players: hand.players.map((p) => (p.seat === this.hero ? { ...p, stack: target } : p)),
+          }
+        : hand;
+    this.table = {
+      ...this.table,
+      stacks: { ...this.table.stacks, [this.hero]: target },
+      hand: topped,
+    };
     return true;
   }
 
