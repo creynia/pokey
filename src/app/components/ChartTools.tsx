@@ -275,10 +275,3 @@ export function ChartTool({ id, game }: { id: string; game: GameId }) {
       return null;
   }
 }
-export const CHARTS_WITH_TOOLS = new Set([
-  'pot-odds',
-  'pl-max',
-  'rake-cost',
-  'variance',
-  'plo-open-guide',
-]);

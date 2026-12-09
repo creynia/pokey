@@ -1,12 +1,12 @@
 import '../styles/study.css';
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { ChartBlockData } from '../../content/types';
 import { getChart } from '../../sim/charts';
 import type { ChartCell, ChartData, ChartDef, Exactness } from '../../sim/charts/types';
 import type { GameId } from '../../sim/engine/types';
 import { GAMES } from '../../sim/engine/games';
 import { InlineText } from './Cards';
-import { ChartTool } from './ChartTools';
+import { CHARTS_WITH_TOOLS } from './chartToolIds';
 
 /** Charts that are models (stated assumptions), not counts or simulations. */
 const MODEL_CHARTS = new Set(['rake-cost', 'variance']);
@@ -145,6 +145,20 @@ export interface ChartViewProps {
  * One chart: selectors, the table or 13x13 grid, an Exact / Simulated badge and the footnote.
  * Used by the lesson `chart` block and by `#/practice/charts/:chartId`.
  */
+type ToolComponent = typeof import('./ChartTools').ChartTool;
+/** The calculators (and the PLO points math behind them) load only for charts that have one. */
+function LazyTool({ id, game }: { id: string; game: GameId }) {
+  const [Tool, setTool] = useState<ToolComponent | null>(null);
+  useEffect(() => {
+    let live = true;
+    void import('./ChartTools').then((m) => live && setTool(() => m.ChartTool));
+    return () => {
+      live = false;
+    };
+  }, []);
+  return Tool ? <Tool id={id} game={game} /> : null;
+}
+
 export function ChartView({ chart, onChange, fixed, tools }: ChartViewProps) {
   const def: ChartDef | undefined = getChart(chart.id);
   const [game, setGame] = useState<GameId>(
@@ -216,7 +230,7 @@ export function ChartView({ chart, onChange, fixed, tools }: ChartViewProps) {
         <Grid key={`${chart.id}-${g}`} data={data} highlight={highlight} />
       )}
       {data.note && <p class="chart-note muted">{data.note}</p>}
-      {tools && <ChartTool id={chart.id} game={g} />}
+      {tools && CHARTS_WITH_TOOLS.has(chart.id) && <LazyTool id={chart.id} game={g} />}
     </div>
   );
 }

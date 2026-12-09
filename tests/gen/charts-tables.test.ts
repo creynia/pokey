@@ -25,7 +25,7 @@ import {
   impliedOddsExtra,
 } from '../../src/sim/charts/calc/potodds';
 import { RAKE_PRESETS, interval95, rakeCost, riskOfRuin } from '../../src/sim/charts/calc/bankroll';
-import { VSRAND169 } from './vsrand169.fixture';
+import { VSRAND169 } from '../../src/sim/charts/tables/vsrand169';
 import { classLabel } from '../../src/sim/math/combos';
 import { vsRandomEquity } from '../../src/sim/math/vsRandom';
 import { ALL_CLASSES, classCombos } from '../../src/sim/charts/ranges';

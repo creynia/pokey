@@ -2,8 +2,7 @@ import { frac, toNumber } from '../../math/fraction';
 import { ALL_CLASSES, classCombos, parseRange, rangeCombos } from '../ranges';
 import { DEFEND_RANGES, OPEN_RANGES } from '../tables/teaching-ranges';
 import type { DefendSpot, Seat } from '../tables/teaching-ranges';
-import { classLabel } from '../../math/combos';
-import { vsRandomEquity } from '../../math/vsRandom';
+import { VSRAND169 } from '../tables/vsrand169';
 import type { ChartCell, ChartDef } from '../types';
 import { cell, pctText } from '../util';
 
@@ -82,9 +81,6 @@ function defendChart(spot: DefendSpot): ChartDef {
 export const OPEN_CHARTS: ChartDef[] = (['utg', 'hj', 'co', 'btn', 'sb'] as const).map(openChart);
 export const DEFEND_CHARTS: ChartDef[] = (['bb-vs-btn', 'btn-vs-open'] as const).map(defendChart);
 
-const CLASS_ID = new Map(
-  Array.from({ length: 169 }, (_, i): [string, number] => [classLabel(i), i]),
-);
 const bucket = (p: number) => Math.max(0, Math.min(9, Math.floor((p - 30) / 6)));
 export const equity169: ChartDef = {
   id: 'equity-169',
@@ -102,7 +98,7 @@ export const equity169: ChartDef = {
     },
   ],
   data(_g, params) {
-    const eq = (l: string) => vsRandomEquity(CLASS_ID.get(l)!);
+    const eq = (l: string) => frac(...VSRAND169[l]!);
     if (params.view === 'list') {
       const sorted = [...ALL_CLASSES].sort((a, b) => toNumber(eq(b)) - toNumber(eq(a)));
       return {
