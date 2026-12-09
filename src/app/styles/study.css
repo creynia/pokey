@@ -518,3 +518,38 @@
     gap: 0.35rem;
   }
 }
+
+/* answered choices stay readable: only the choices that are neither right nor picked dim a little */
+.fc-choice:disabled {
+  opacity: 1;
+}
+.fc-choice:disabled:not(.fc-right):not(.fc-wrong) {
+  opacity: 0.75;
+}
+.chart-list .tile > strong,
+.chart-list .tile > span,
+.deck-text > strong,
+.deck-text > span {
+  display: block;
+}
+.how-to-read > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.flash-card {
+  grid-template-columns: minmax(0, 1fr);
+}
+.fc-prompt,
+.fc-text,
+.fc-controls {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fc-prompt .cards,
+.fc-hand .cards {
+  display: inline-flex;
+  flex-wrap: wrap;
+}

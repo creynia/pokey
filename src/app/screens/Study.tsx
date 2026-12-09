@@ -33,18 +33,25 @@ export function Study({ query }: { query: URLSearchParams }) {
   const [queue, setQueue] = useState<Entry[] | null>(null);
   const [idx, setIdx] = useState(0);
   const [score, setScore] = useState({ right: 0, wrong: 0 });
+  const [run, setRun] = useState(0);
   const tracked = useRef(false);
 
+  // Build (or rebuild) the session when the deck changes or "Study more" bumps `run`.
   useEffect(() => {
-    if (!content || queue) return;
+    if (!content) return;
+    seed.current = (Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
+    today.current = localDay();
     const plan = buildSession(store.flash, today.current, {
       size: store.settings.flashSessionSize,
       seed: seed.current,
       decks: deckSources(content.staticDecks),
       ...(deck ? { deck } : {}),
     });
+    tracked.current = false;
+    setIdx(0);
+    setScore({ right: 0, wrong: 0 });
     setQueue(plan.cards);
-  }, [content, queue]);
+  }, [content, deck, run]);
 
   const entry = queue?.[idx];
   const card = useMemo(
@@ -110,12 +117,9 @@ export function Study({ query }: { query: URLSearchParams }) {
             ` Streak: ${store.flash.streak.current} day${store.flash.streak.current === 1 ? '' : 's'}.`}
         </p>
         {left.due > 0 && (
-          <Link
-            to={deck ? `/practice/cards/study?deck=${deck}` : '/practice/cards/study'}
-            class="btn btn-big"
-          >
+          <button type="button" class="btn btn-big" onClick={() => setRun((n) => n + 1)}>
             Study more ({left.due} due)
-          </Link>
+          </button>
         )}
         <Link to="/practice/cards" class="btn btn-ghost">
           Back to decks

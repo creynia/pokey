@@ -1,6 +1,6 @@
 // "Which hand wins?" for Hold'em, Omaha and PLO5. The winner comes from `evaluateShowdown`
 // (exactly two from the hand in Omaha); the traps are the templates.
-import { describeHand, evaluateShowdown } from '../../engine/eval';
+import { describeHand, evaluateN, evaluateShowdown } from '../../engine/eval';
 import { GAMES } from '../../engine/games';
 import type { Card, GameId, HandCategory, ShowdownHand } from '../../engine/types';
 import { makeHand } from './hands';
@@ -117,7 +117,8 @@ const nlheTemplates: Template[] = [
       const a = r.deal(2, board);
       const b = r.deal(2, [...board, ...a]);
       const s = spot('nlhe', board, a, b);
-      return s.cmp === 0
+      const plays = evaluateN(board).value;
+      return s.cmp === 0 && s.ea.hi === plays && s.eb.hi === plays
         ? build(s, 'Both players’ best five cards are the five on the board: the board plays.')
         : null;
     },
@@ -172,7 +173,10 @@ const nlheTemplates: Template[] = [
       if (a.length !== 2) return null;
       const b = r.deal(2, [...board, ...a]);
       const s = spot('nlhe', board, a, b);
-      return rankOf(b[0]!) !== rankOf(b[1]!) && s.cmp !== 0
+      return rankOf(b[0]!) !== rankOf(b[1]!) &&
+        s.cmp !== 0 &&
+        cat(s.ea) === 'two-pair' &&
+        cat(s.eb) === 'two-pair'
         ? build(
             s,
             'The board’s two pair is better than A’s pocket pair, so the pocket pair is counterfeited: only the kicker is left to play.',

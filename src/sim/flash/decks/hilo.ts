@@ -41,7 +41,7 @@ function qualifyTemplates(game: GameId): Template[] {
         if (yes !== want) return null;
         return {
           prompt: {
-            text: 'Can any player make a low (8 or better) on this board?',
+            text: 'Right now, with only these board cards, can any player make a low (8 or better)?',
             game,
             board: codesOf(board),
           },

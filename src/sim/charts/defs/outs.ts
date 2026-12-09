@@ -14,7 +14,13 @@ import { cell, pctCell, ratioText } from '../util';
 
 function table(game: GameId, view: string, max: number): ChartData {
   const u = unseenOnFlop(game);
-  const note = `${u} cards are unseen on the flop and ${u - 1} on the turn (every card you cannot see counts, including opponents’ hands). Rule of 4 is within 1.2 points of the exact number up to 8 outs and drifts high after; the corrected rule (4n − (n − 8) above 8 outs) stays within 1.2 points.`;
+  const err = (f: (n: number) => number) =>
+    Math.max(
+      ...Array.from({ length: max }, (_, i) =>
+        Math.abs(f(i + 1) - toNumber(bothCards(i + 1, u)) * 100),
+      ),
+    );
+  const note = `${u} cards are unseen on the flop and ${u - 1} on the turn (every card you cannot see counts, including opponents’ hands). Over 1 to ${max} outs, the rule of 4 is off by at most ${err(rule4).toFixed(1)} points here and the corrected rule (4n − (n − 8) above 8 outs) by at most ${err(rule4Corrected).toFixed(1)}. The rules are tuned for Hold’em’s 47 unseen cards; with fewer unseen cards the estimates drift further.`;
   if (view === 'rules') {
     return {
       kind: 'table',

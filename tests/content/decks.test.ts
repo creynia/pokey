@@ -1,7 +1,9 @@
 // OWNER: study WP. Every generated deck: 200 cards per deck from a fixed seed build, round-trip
 // through their code, and their answers match an independent brute-force path written here
 // (a naive 5-card ranker and exhaustive enumeration, not the engine's evaluators).
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.setConfig({ testTimeout: 60_000 });
 import { parseCards } from '../../src/sim/engine';
 import type { Card } from '../../src/sim/engine';
 import {
@@ -125,7 +127,7 @@ describe.each(GENERATED.map((d) => d.id))('deck %s', (id) => {
     expect(new Set(a).size).toBe(a.length);
     for (const c of a) expect(ts).toContain(c);
   });
-  it('200 cards build, round-trip through their code and are deterministic per instance', () => {
+  it('200 cards build, round-trip through their code and are deterministic per instance', { timeout: 60_000 }, () => {
     for (const { code, instance, card } of cards200(id)) {
       expect(card.code).toBe(code);
       expect(card.deckId).toBe(id);

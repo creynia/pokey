@@ -75,3 +75,83 @@ describe('flashcards', () => {
     expect(el.querySelector('a[href="#/practice/cards/study?deck=rank-hands"]')).toBeTruthy();
   });
 });
+
+describe('study session lifecycle', () => {
+  const answerAll = async (el: HTMLElement) => {
+    for (let guard = 0; guard < 40 && !el.querySelector('[data-testid="study-summary"]'); guard++) {
+      const card = el.querySelector('[data-testid="flash-card"]')!;
+      const kind = card.getAttribute('data-kind');
+      if (kind === 'choice') await click(card.querySelector('.fc-choice'));
+      else if (kind === 'order') {
+        for (const b of card.querySelectorAll('.fc-choice')) await click(b);
+        await click(
+          [...card.querySelectorAll('button')].find((b) =>
+            /check order/i.test(b.textContent ?? ''),
+          ),
+        );
+      } else if (kind === 'multi') {
+        await click(card.querySelector('.fc-choice'));
+        await click(
+          [...card.querySelectorAll('button')].find((b) => /check/i.test(b.textContent ?? '')),
+        );
+      } else await click(card.querySelector('button'));
+      await click(el.querySelector('.fc-next'));
+    }
+  };
+  it('"Study more" starts a fresh session', async () => {
+    const store = new Store(new MemoryStorage());
+    store.settings.flashSessionSize = 10;
+    const { el } = await mount('#/practice/cards/study?deck=hand-names', store);
+    await answerAll(el);
+    expect(el.querySelector('[data-testid="study-summary"]')).toBeTruthy();
+    const more = [...el.querySelectorAll('button')].find((b) =>
+      /Study more/.test(b.textContent ?? ''),
+    );
+    expect(more).toBeTruthy();
+    await click(more);
+    expect(el.querySelector('[data-testid="flash-card"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="study-summary"]')).toBeFalsy();
+  });
+  it('changing only ?deck= rebuilds the queue', async () => {
+    const { el } = await mount('#/practice/cards/study?deck=hand-names');
+    expect(el.querySelector('.study-session')?.getAttribute('data-deck')).toBe('hand-names');
+    await act(() => {
+      location.hash = '#/practice/cards/study?deck=rank-hands';
+    });
+    await act(() => new Promise((r) => setTimeout(r, 20)));
+    expect(el.querySelector('.study-session')?.getAttribute('data-deck')).toBe('rank-hands');
+    expect(el.querySelector('[data-testid="flash-card"]')?.getAttribute('data-code')).toMatch(
+      /^rank-hands\//,
+    );
+  });
+});
+
+describe('placeholder decks are never scheduled', () => {
+  it('are excluded from sources, sessions and counts', async () => {
+    const { deckSources, buildSession, dueToday, dueCountFromState, localDay } =
+      await import('../../src/sim/flash');
+    const { content } = await import('./mount');
+    const sources = deckSources(content.staticDecks);
+    expect(sources.some((s) => /^_?sample-/.test(s.id))).toBe(false);
+    const state = new Store(new MemoryStorage()).flash;
+    const today = localDay();
+    const plan = buildSession(state, today, { size: 500, seed: 1, decks: sources });
+    expect(plan.cards.length).toBeGreaterThan(0);
+    expect(plan.cards.some((c) => /^_?sample-/.test(c.deckId))).toBe(false);
+    expect(dueToday(state, today, sources).fresh).toBeGreaterThan(0);
+    // a stale due item in a placeholder deck, or for a code that no longer exists, is not counted
+    const stale = {
+      ...state,
+      decks: {
+        ...state.decks,
+        'sample-deck': { include: true, newPerDay: 10, items: { x: { box: 1, due: 0 } } },
+        'hand-names': {
+          include: true,
+          newPerDay: 10,
+          items: { 'hand-names/gone': { box: 1, due: 0 } },
+        },
+      },
+    } as never;
+    expect(dueCountFromState(stale, today, sources).due).toBe(0);
+  });
+});

@@ -254,11 +254,21 @@ export function staticSource(id: DeckId, cards: readonly FlashCard[]): DeckSourc
 export function dueCountFromState(
   state: FlashState,
   today: number,
+  sources?: readonly DeckSource[],
 ): { due: number; streak: number } {
+  const known = sources
+    ? new Map(sources.map((x): [string, Set<string>] => [x.id, new Set(x.codes())]))
+    : undefined;
   let due = 0;
-  for (const deck of Object.values(state.decks)) {
-    if (!deck.include) continue;
-    for (const item of Object.values(deck.items)) if (item.due <= today) due++;
+  for (const [id, deck] of Object.entries(state.decks)) {
+    if (!deck.include || isPlaceholderDeck(id)) continue;
+    const codes = known?.get(id);
+    if (known && !codes) continue;
+    for (const [code, item] of Object.entries(deck.items))
+      if (item.due <= today && (!codes || codes.has(code))) due++;
   }
   return { due, streak: streakNow(state, today) };
 }
+
+/** WP0 placeholder decks (`sample-*`, `_sample-*`) are never scheduled or counted. */
+export const isPlaceholderDeck = (id: string): boolean => /^_?sample-/.test(id);

@@ -1,7 +1,7 @@
 import { getDeckGenerator, DECK_GENERATORS } from './registry';
 import type { TemplateDeck } from './decks/kit';
 import type { DeckSource } from './srs';
-import { staticSource } from './srs';
+import { isPlaceholderDeck, staticSource } from './srs';
 import type { DeckId, FlashCard, FlashCode } from './types';
 
 /** Every template of a generated deck, in the order new ones are introduced. */
@@ -16,7 +16,7 @@ export function deckSources(staticDecks: Record<DeckId, readonly FlashCard[]> = 
   return [
     ...DECK_GENERATORS.map((g) => ({ id: g.id, codes: () => templatesOf(g.id) })),
     ...Object.entries(staticDecks).map(([id, cards]) => staticSource(id, cards)),
-  ];
+  ].filter((d) => !isPlaceholderDeck(d.id));
 }
 
 /**

@@ -36,6 +36,18 @@ function wrongPcts(r: R, right: number, extra: number[]): string[] {
     out.push(c);
     if (out.length === 3) break;
   }
+  // always three distractors: widen the net until three distinct, well-separated ones fit
+  for (let d = 3; out.length < 3 && d < 100; d++)
+    for (const c of r.shuffle([right + d, right - d])) {
+      if (
+        out.length < 3 &&
+        c >= 1 &&
+        c <= 99 &&
+        out.every((o) => Math.abs(o - c) >= 3) &&
+        Math.abs(c - right) >= 3
+      )
+        out.push(c);
+    }
   return out.map(pct);
 }
 

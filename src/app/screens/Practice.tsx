@@ -1,5 +1,5 @@
 import { useEffect } from 'preact/hooks';
-import { dueCountFromState, localDay } from '../../sim/flash';
+import { deckSources, dueCountFromState, localDay } from '../../sim/flash';
 import { useStore } from '../context';
 
 /**
@@ -9,7 +9,9 @@ import { useStore } from '../context';
 export function Practice() {
   const store = useStore();
   const last = store.settings.practiceTab;
-  const tab = last ?? (dueCountFromState(store.flash, localDay()).due > 0 ? 'cards' : 'charts');
+  const tab =
+    last ??
+    (dueCountFromState(store.flash, localDay(), deckSources()).due > 0 ? 'cards' : 'charts');
   useEffect(() => {
     location.replace(`#/practice/${tab}`);
   }, [tab]);

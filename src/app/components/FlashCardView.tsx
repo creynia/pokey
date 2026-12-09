@@ -271,27 +271,29 @@ export function FlashCardView({ card, onGrade, onNext, nextLabel }: FlashCardVie
             )}
           </div>
         )}
-        {result && (
-          <div class="fc-result" role="status" data-testid="fc-result">
-            <p class={`fc-verdict ${result.correct ? 'fc-right' : 'fc-wrong'}`}>
-              <strong>{result.correct ? '✓ Correct' : '✗ Not quite'}</strong>
-              {a.kind === 'number' && !result.correct && (
-                <span>
-                  {' '}
-                  The answer is {a.answer}
-                  {a.unit ? ` ${a.unit}` : ''}.
-                </span>
-              )}
-            </p>
-            <p class="fc-explain">
-              <InlineText text={card.explain} />
-            </p>
-            {onNext && (
-              <button ref={nextRef} type="button" class="btn btn-big fc-next" onClick={onNext}>
-                {nextLabel ?? 'Next'}
-              </button>
-            )}
-          </div>
+        <div class="fc-result" role="status" aria-live="polite" data-testid="fc-result">
+          {result && (
+            <>
+              <p class={`fc-verdict ${result.correct ? 'fc-right' : 'fc-wrong'}`}>
+                <strong>{result.correct ? '✓ Correct' : '✗ Not quite'}</strong>
+                {a.kind === 'number' && !result.correct && (
+                  <span>
+                    {' '}
+                    The answer is {a.answer}
+                    {a.unit ? ` ${a.unit}` : ''}.
+                  </span>
+                )}
+              </p>
+              <p class="fc-explain">
+                <InlineText text={card.explain} />
+              </p>
+            </>
+          )}
+        </div>
+        {result && onNext && (
+          <button ref={nextRef} type="button" class="btn btn-big fc-next" onClick={onNext}>
+            {nextLabel ?? 'Next'}
+          </button>
         )}
       </div>
     </div>

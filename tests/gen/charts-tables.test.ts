@@ -1,5 +1,7 @@
 // Independent re-derivations of the precomputed chart numbers (curriculum.md section 10 pins).
 import { describe, expect, it } from 'vitest';
+import { omahaHigh, parseCards, randBelow, seedRng } from '../../src/sim/engine';
+import { getChart } from '../../src/sim/charts';
 import { add, frac, toNumber } from '../../src/sim/math/fraction';
 import { HAND_COUNTS } from '../../src/sim/charts/defs/hand-rankings';
 import { NLHE_ROWS, PLO4_ROWS, PLO5_ROWS } from '../../src/sim/charts/defs/preflop-odds';
@@ -354,5 +356,59 @@ describe('rake and variance models', () => {
     expect(interval95(160, 10000)).toBeCloseTo(31.4, 1);
     expect(riskOfRuin(5, 100, 3000)).toBeCloseTo(0.0498, 4);
     expect(riskOfRuin(5, 160, 6000)).toBeCloseTo(0.096, 3);
+  });
+});
+
+describe('plo-hand-classes: random-hand tables per game', () => {
+  const rows = (game: string) => {
+    const d = getChart('plo-hand-classes')!.data(game as never, { section: 'random' });
+    if (d.kind !== 'table') throw new Error('table');
+    return d;
+  };
+  it('PLO5 and Big O have their own five-card hands and values', () => {
+    const tables = ['plo4', 'plo5', 'plo8', 'plo5-8'].map((g) => rows(g));
+    expect(new Set(tables.map((t) => JSON.stringify(t.rows))).size).toBe(4);
+    for (const g of ['plo5', 'plo5-8']) {
+      for (const r of rows(g).rows)
+        expect(r[0]!.text.match(/\{\{([^}]*)\}\}/)![1]!.split(' ').length).toBe(5);
+    }
+    expect(rows('plo5').exactness).toEqual({ exact: false, samples: 400_000, method: 'mc' });
+  });
+  it('a quick seeded simulation agrees with the pinned AAKKQ double-suited share', () => {
+    const hero = parseCards('As Ah Ks Kh Qc');
+    const rest = Array.from({ length: 52 }, (_, i) => i).filter((c) => !hero.includes(c));
+    let rng = seedRng(7);
+    let w = 0;
+    const N = 20000;
+    for (let t = 0; t < N; t++) {
+      for (let i = 0; i < 10; i++) {
+        const [j, r2] = randBelow(rng, rest.length - i);
+        rng = r2;
+        [rest[i], rest[i + j]] = [rest[i + j]!, rest[i]!];
+      }
+      const a = omahaHigh(hero, rest.slice(5, 10));
+      const b = omahaHigh(rest.slice(0, 5), rest.slice(5, 10));
+      w += a > b ? 1 : a === b ? 0.5 : 0;
+    }
+    expect((w / N) * 100).toBeGreaterThan(62);
+    expect((w / N) * 100).toBeLessThan(65.5);
+  });
+});
+
+describe('plo-hand-classes: Big O matchups are their own five-card table', () => {
+  it('differs from the PLO Hi-Lo table and uses five-card hands', () => {
+    const get = (g: string) => {
+      const d = getChart('plo-hand-classes')!.data(g as never, { section: 'matchups' });
+      if (d.kind !== 'table') throw new Error('table');
+      return d;
+    };
+    const a = get('plo8');
+    const b = get('plo5-8');
+    expect(JSON.stringify(a.rows)).not.toBe(JSON.stringify(b.rows));
+    for (const r of b.rows) {
+      for (const side of r[0]!.text.match(/\{\{([^}]*)\}\}/g)!)
+        expect(side.slice(2, -2).split(' ').length).toBe(5);
+    }
+    expect(b.note).toContain('850,668');
   });
 });

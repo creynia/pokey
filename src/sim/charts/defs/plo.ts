@@ -1,6 +1,6 @@
 import { frac } from '../../math/fraction';
 import type { GameId } from '../../engine/types';
-import type { ChartCell, ChartDef, Exactness } from '../types';
+import type { ChartCell, ChartDef } from '../types';
 import { cell, pctCell, pctText } from '../util';
 import { PLO4_ROWS, PLO5_ROWS } from './preflop-odds';
 
@@ -73,6 +73,36 @@ export const HILO_MATCHUPS: readonly HiLoMatchup[] = [
     quarters: 279810,
   },
 ];
+/** Big O (5-card hi-lo), exact pot share over all 850,668 boards each (num/den in quarter-pots). */
+export const BIGO_MATCHUPS: readonly HiLoMatchup[] = [
+  {
+    a: 'As 2s 3d Kc Qh',
+    b: 'Kh Kd Qd Qc Jh',
+    num: 1966988,
+    den: 3402672,
+    scoopsA: 322313,
+    scoopsB: 191602,
+    quarters: 4230,
+  },
+  {
+    a: 'Ah 2h 3s 4s 5d',
+    b: '9d 8d 7c 6c 5h',
+    num: 1928066,
+    den: 3402672,
+    scoopsA: 366373,
+    scoopsB: 253008,
+    quarters: 0,
+  },
+  {
+    a: 'As 2s 3d Kc Qh',
+    b: 'Ad 2d 7h 7c 9s',
+    num: 1974759,
+    den: 3402672,
+    scoopsA: 323265,
+    scoopsB: 155251,
+    quarters: 237003,
+  },
+];
 export const RANDOM_N = 2_000_000;
 /** Simulated, N = 2,000,000 each (percent). */
 export const PLO4_RANDOM: readonly { hand: string; label: string; pct: number }[] = [
@@ -94,8 +124,29 @@ export const PLO8_RANDOM: readonly { hand: string; label: string; pct: number }[
   { hand: '9d 8d 7c 6c', label: '9876 double-suited', pct: 49.1 },
 ];
 
+/** Simulated, N = 400,000 random opponents and boards each (seeded; standard error about 0.08 points). */
+export const RANDOM_N_5CARD = 400_000;
+export const PLO5_RANDOM: readonly { hand: string; label: string; pct: number }[] = [
+  { hand: 'As Ah Ks Kh Qc', label: 'AAKKQ double-suited', pct: 63.8 },
+  { hand: 'As Ah Kd Qc Jh', label: 'AA with three broadway cards', pct: 60.6 },
+  { hand: 'As Ah 8d 5c 2h', label: 'AA with rags', pct: 58.0 },
+  { hand: 'Kd Qd Jc Tc 9h', label: 'KQJT9 double-suited', pct: 57.7 },
+  { hand: 'Jh Th 9h 8c 7c', label: 'JT987, double-suited', pct: 53.5 },
+  { hand: 'Ah Ks 8d 5c 2s', label: 'Unconnected', pct: 49.5 },
+  { hand: '7h 6h 5c 4c 3d', label: 'Low rundown', pct: 45.1 },
+  { hand: '9s 8h 4d 2c Kc', label: 'Junk', pct: 45.2 },
+];
+/** Big O: share of the hi-lo pot, same method and N as PLO5_RANDOM. */
+export const BIGO_RANDOM: readonly { hand: string; label: string; pct: number }[] = [
+  { hand: 'As 2s 3d Kc Qh', label: 'A-2-3 with two big cards', pct: 60.7 },
+  { hand: 'Ad 2d Kh Qh Jc', label: 'A-2 with three broadway cards', pct: 58.8 },
+  { hand: 'As 2s Kd Kc Qh', label: 'A-2 with KKQ', pct: 59.1 },
+  { hand: 'Ah 2h 3s 4s 5d', label: 'A-2-3-4-5, double-suited', pct: 55.4 },
+  { hand: 'Kd Kc Qh Qd Jc', label: 'KKQQJ, no low', pct: 45.9 },
+  { hand: '9d 8d 7c 6c 5h', label: '98765, no ace', pct: 47.2 },
+];
+
 const GAMES_ALL: GameId[] = ['plo4', 'plo5', 'plo8', 'plo5-8'];
-const sim: Exactness = { exact: false, samples: RANDOM_N, method: 'mc' };
 
 export const ploHandClasses: ChartDef = {
   id: 'plo-hand-classes',
@@ -127,7 +178,16 @@ export const ploHandClasses: ChartDef = {
       };
     }
     if (section === 'random') {
-      const list = game === 'plo8' || game === 'plo5-8' ? PLO8_RANDOM : PLO4_RANDOM;
+      const hiLo = game === 'plo8' || game === 'plo5-8';
+      const list =
+        game === 'plo5'
+          ? PLO5_RANDOM
+          : game === 'plo5-8'
+            ? BIGO_RANDOM
+            : hiLo
+              ? PLO8_RANDOM
+              : PLO4_RANDOM;
+      const n = five ? RANDOM_N_5CARD : RANDOM_N;
       return {
         kind: 'table',
         columns: ['Hand', 'Equity (≈)'],
@@ -135,15 +195,15 @@ export const ploHandClasses: ChartDef = {
           cell(`{{${r.hand}}} ${r.label}`),
           cell(`≈ ${r.pct.toFixed(1)}%`, { value: r.pct }),
         ]),
-        exactness: sim,
-        note: `Simulated, N = ${RANDOM_N.toLocaleString('en-US')} deals each (standard error under 0.04 points), precomputed. ${game === 'plo8' || game === 'plo5-8' ? 'Share of the pot for hi-lo.' : 'High-only equity.'} Compare Hold’em: AA is 85.2% against a random hand.`,
+        exactness: { exact: false, samples: n, method: 'mc' },
+        note: `Simulated, N = ${n.toLocaleString('en-US')} deals each (standard error under ${five ? '0.08' : '0.04'} points), precomputed. ${hiLo ? 'Share of the pot for hi-lo.' : 'High-only equity.'} Compare Hold’em: AA is 85.2% against a random hand.`,
       };
     }
     if (game === 'plo8' || game === 'plo5-8') {
       return {
         kind: 'table',
         columns: ['Matchup', 'First hand’s share', 'Scoops v scoops'],
-        rows: HILO_MATCHUPS.map((m): ChartCell[] => {
+        rows: (five ? BIGO_MATCHUPS : HILO_MATCHUPS).map((m): ChartCell[] => {
           const f = frac(m.num, m.den);
           return [
             cell(`{{${m.a}}} v {{${m.b}}}`),
@@ -152,7 +212,9 @@ export const ploHandClasses: ChartDef = {
           ];
         }),
         exactness: { exact: true },
-        note: 'Hi-lo pot share heads-up, exact over all 1,086,008 boards, quarters and scoops included. The last matchup is quartered on 279,810 boards (25.77%).',
+        note: five
+          ? 'Big O pot share heads-up, exact over all 850,668 boards, quarters and scoops included. Quartered pots: 4,230, none, and 237,003 boards (27.9%) in the three matchups.'
+          : 'Hi-lo pot share heads-up, exact over all 1,086,008 boards, quarters and scoops included. The last matchup is quartered on 279,810 boards (25.77%).',
       };
     }
     const list = five ? PLO5_MATCHUPS : PLO4_MATCHUPS;

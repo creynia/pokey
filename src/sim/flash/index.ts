@@ -12,6 +12,7 @@ export {
   localDay,
   dueToday,
   dueCountFromState,
+  isPlaceholderDeck,
   deckProgress,
   streakNow,
   setDeckOption,

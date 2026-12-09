@@ -90,11 +90,7 @@ export function Cards() {
         Spaced repetition: right answers come back later, misses come back soon.
         {totals.streak > 0 && ` Streak: ${totals.streak} day${totals.streak === 1 ? '' : 's'}.`}
       </p>
-      <Link
-        to="/practice/cards/study"
-        class="btn btn-big"
-        aria-label={`Study all due: ${totals.due} due, ${totals.fresh} new`}
-      >
+      <Link to="/practice/cards/study" class="btn btn-big">
         Study all due ({totals.due})
         {totals.fresh > 0 && <span class="btn-sub"> {totals.fresh} new</span>}
       </Link>
