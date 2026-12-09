@@ -66,10 +66,13 @@ export function ChartScreen({ id, query }: { id: string; query: URLSearchParams 
       <PracticeTabs active="charts" />
       <h1>{copy?.title ?? meta?.title ?? 'Chart'}</h1>
       {(copy?.summary ?? meta?.summary) && <p class="muted">{copy?.summary ?? meta?.summary}</p>}
-      {copy?.howToRead && (
-        <details class="card how-to-read" open>
+      {/* Closed and always present until the copy is known: the copy arrives with the content chunk,
+          and a large paragraph painting that late would become the page's LCP (and push the chart
+          down). A closed card is small and holds its place. */}
+      {(!content || copy?.howToRead) && (
+        <details class="card how-to-read">
           <summary>How to read it</summary>
-          <Html html={copy.howToRead} />
+          {copy?.howToRead ? <Html html={copy.howToRead} /> : <p class="muted">Loading…</p>}
         </details>
       )}
       {View ? (

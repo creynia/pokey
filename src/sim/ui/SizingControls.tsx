@@ -68,10 +68,13 @@ export function SizingControls({
             aria-label={`${PRESET_LABEL[p.preset]} ${money(p.to)}${evByPreset?.[p.preset] ? ` ${evByPreset[p.preset]}` : ''}, ${PRESET_NAME[p.preset]}`}
             onClick={() => onChange(p.to)}
           >
-            <span class="sim-chip-label">{PRESET_LABEL[p.preset]}</span>
+            <span class="sim-chip-label">{PRESET_LABEL[p.preset]}</span>{' '}
             <span class="sim-chip-sub">{money(p.to)}</span>
             {evByPreset?.[p.preset] ? (
-              <span class="sim-chip-ev">{evByPreset[p.preset]}</span>
+              <>
+                {' '}
+                <span class="sim-chip-ev">{evByPreset[p.preset]}</span>
+              </>
             ) : null}
           </button>
         ))}

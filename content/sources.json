@@ -1,0 +1,55 @@
+[
+  {
+    "group": "Books",
+    "items": [
+      {
+        "id": "sklansky-tpfap",
+        "title": "The Theory of Poker",
+        "author": "David Sklansky",
+        "note": "Fold equity, implied odds and the idea that you win by out-playing people, not the house."
+      },
+      {
+        "id": "harrington-holdem",
+        "title": "Harrington on Hold'em",
+        "author": "Dan Harrington and Bill Robertie",
+        "note": "Position, starting-hand discipline and pot-odds thinking for no-limit Hold'em."
+      },
+      {
+        "id": "janda-applications",
+        "title": "Applications of No-Limit Hold'em",
+        "author": "Matthew Janda",
+        "note": "Ranges, continuation bets and bet sizing as used in the postflop lessons."
+      },
+      {
+        "id": "hwang-plo",
+        "title": "Pot-Limit Omaha Poker: The Big Play Strategy",
+        "author": "Jeff Hwang",
+        "note": "Nut-focused Omaha strategy and starting-hand structure."
+      },
+      {
+        "id": "zee-hilo",
+        "title": "High-Low-Split Poker for Advanced Players",
+        "author": "Ray Zee",
+        "note": "Omaha Hi-Lo: scooping, quartering and counterfeited lows."
+      },
+      {
+        "id": "roberts-rules",
+        "title": "Robert's Rules of Poker",
+        "author": "Bob Ciaffone",
+        "note": "Card-room procedure: string bets, odd chips and side pots."
+      }
+    ]
+  },
+  {
+    "group": "Online references",
+    "items": [
+      {
+        "id": "wizard-poker-probabilities",
+        "title": "Poker probability pages",
+        "author": "Wizard of Odds",
+        "url": "https://wizardofodds.com/",
+        "note": "Used to cross-check hand frequencies. Every number in pokey is recomputed here, not copied."
+      }
+    ]
+  }
+]

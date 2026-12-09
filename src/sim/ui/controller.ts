@@ -668,10 +668,17 @@ export class TableController {
     const regret =
       ready && o ? (best ? Math.max(0, best.ev.value - o.ev.value) : o.regret.value) : 0;
     const advice = this.advice?.advice;
+    // The advice job failed: a step that judges the tier cannot be failed by that (runner: passed).
+    const adviceFailed = this.adviceMode !== 'never' && !!this.advice?.error;
+    const skipTier = adviceFailed && d.needsTier;
     const r = d.heroAct(
       { type: option.type, to: option.to },
-      { tier, regretCbb: Math.round(regret * 100) },
+      { tier, regretCbb: Math.round(regret * 100), ...(skipTier ? { adviceFailed: true } : {}) },
     );
+    if (r.ok && skipTier)
+      this.toast(
+        "Advice isn't available right now, so this step's quality check counts as passed.",
+      );
     this.sheet = null;
     this.pending = null;
     if (!r.ok) {

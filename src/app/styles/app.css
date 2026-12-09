@@ -273,6 +273,10 @@ main:has(> .page-wide) {
 .hero h1 {
   margin: 0;
 }
+/* Same box as .ring-skel, so the hero does not reflow when the real ring replaces it. */
+.hero .ring {
+  flex: none;
+}
 .ring-bg {
   fill: none;
   stroke: var(--surface-2);
@@ -1000,6 +1004,9 @@ html[data-route='play'] body {
   margin: 1rem 0;
   border-radius: 12px;
   background: var(--surface-2);
+}
+.continue-skel .btn {
+  visibility: hidden;
 }
 .ring-skel {
   display: block;

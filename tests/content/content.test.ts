@@ -38,6 +38,6 @@ describe('content bundle (structure only; the lessons are written by later WPs)'
   it('every practise link points at a registered route', () => {
     for (const l of bundle.lessons)
       for (const b of l.blocks)
-        if (b.kind === 'practise') for (const k of b.links) expect(matchesPractiseRoute(k.to)).toBe(true);
+        if (b.kind === 'practise') for (const k of b.links) expect(matchesPractiseRoute(k.to.split('?')[0]!)).toBe(true); // the compiler checks the path, not the query
   });
 });

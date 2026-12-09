@@ -82,10 +82,23 @@ re-derived; everything not listed below matched exactly).
 | # | Where | Correction |
 |---|---|---|
 | C1 | curriculum ~2091, ~2105 | AA vs KK is **about 4.8 to 1** (82.64%), not 4.5 or 4 to 1. |
-| C2 | curriculum ~221 | The corrected rule of 4 is within **1.2 points** (max gap 1.16 at 14 outs). |
+| C2 | curriculum ~221 | The corrected rule of 4 is within **1.2 points** (max gap 1.16 at 14 outs). Holds for Hold'em (47 unseen cards) only; with 45 (PLO4) or 44 (PLO5) unseen the error is larger, so Omaha copy and the outs chart state per-game bounds. |
 | C3 | curriculum ~152–160, ~2582, ~2952, `hand-rankings` chart | Use simulator §2.9's **exact** Omaha frequencies, not the simulated ones. PLO4: straight 11.28, flush 6.73, trips 8.78, two pair 36.84, pair 26.46, high card 2.99 (%). PLO5: straight 15.25, trips 9.66, two pair 37.61, pair 16.67. |
-| C4 | curriculum ~191, ~4002 | With "no straight **and no flush** yet", JTs open-ender / gutshot counts are 1904/19600 (9.71%) and 3296/19600 (16.82%); otherwise reword the label to match 1881 and 3258. Content WP picks one and pins it in a test. |
+| C4 | curriculum ~191, ~4002 | With "no straight yet" (flush flops **allowed**), JTs open-ender / gutshot counts are **1904/19600 (9.71%)** and **3296/19600 (16.82%)**; excluding flush flops gives 1881 and 3258. Lessons use 1904/3296 (pinned in `tests/content/lessons-a.test.ts`). *(Corrected: an earlier version of this row had the two pairs swapped.)* |
 | C5 | l12-s1, §8 ~3868 | Ah 6h vs scripted Ks Qd has **12 outs**: 3/11 = 27.3%, EV(call) −1.00bb, tier `small` (not ~20% / −2.3bb costly). |
 | C6 | l29-s1 | The 350¢ pot splits 175/175 at a 5¢ unit (R1); quarters per R2. Recompute the copy. |
 | C7 | l10-s1, l18-s1, l21-s1, l03, l08, l18, l19, l28, l32 | Amounts off the 5¢ unit or relying on unsnapped presets are fixed to on-unit values; copy quotes the snapped amounts. |
 | C8 | l01, l08, l19, l28 | Fix the scene dead ends (finish/river steps allow call and fold). Copy in l01, l07, l18, l28 must not assert unscripted bot actions; script them. |
+
+### 3.5 Contract changes made during implementation (approved by main)
+
+| # | Contract | Change | Why |
+|---|---|---|---|
+| K1 | `engine/types.ts` `HandState` | Adds `blindAmounts: { sb, bb }` and `chipUnit`; `PublicHandState` inherits them. | `legalActions` needs the big blind and unit from the hand alone. |
+| K2 | `engine/betting.ts` | `legalActions`, `validateAction`, `presetTo`, `sizePresets` take a structural `BettingView` (`HandState` or `PublicHandState`; never reads `hole` or `runout`). `potsOf` / `totalPot` take `PotPlayer`. | Bots and advice query the public view (R5). |
+| K3 | `engine/table.ts` `startHand(table, { forced? })` | Optional forced deck; throws mid-hand; settles a completed `table.hand` into stacks. Callers that change stacks between hands (top-up, rebuy) must start from a table without the settled hand. | Scenes and replays need forced decks (R1); top-ups must survive the next deal. |
+| K4 | `engine/betting.ts` `sizePresets` | Pot-limit `min / half / pot`; no-limit `min / third / half / two-thirds / pot / all-in`. | §3.7 / §5.2, R3. |
+| K5 | `math` `seatPosition(pub, seat)` | One position helper, used by bots (`positionsOf`) and the advice baseline. | Bots and advice must agree on positions. |
+| K6 | `math` `EquityResult` | No compatible sample returns `se = Infinity, n = 0`: equity is unknown, options are provisional. | Never report a certain 0% from an empty sample. |
+| K7 | `sim/ui` components | `SizingControls` takes `presets: PresetTarget[]`; `SeatView` adds `lowName`, `wonLabel`, `highlighted`; `TableFrame` adds `steps`; `Toasts` adds `inline`; `SessionPanel` adds `startBankroll`; helpers `needsConfirm`, `adviceRequestFor`, `winnersText`. | Table-UI review and integration. |
+| K8 | `app/store.ts` | `readTable`, `writeTable`, `writeHistory`, `heroStackCents(game)`, `discardTable()` (credits the table's chips back before clearing). Bankroll is flushed before the table is saved. | A crash can lose chips but never duplicate them. |

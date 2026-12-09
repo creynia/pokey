@@ -108,7 +108,12 @@ export function Home() {
       <section class="card" aria-label="Continue learning">
         <h2>{started ? 'Continue learning' : 'Start learning'}</h2>
         {!content ? (
-          <div class="skel-block" aria-hidden="true" />
+          // Same boxes as the loaded card (a line of text and the big button), so the card keeps
+          // its height when the lesson list arrives and nothing below it jumps.
+          <div aria-hidden="true" class="continue-skel">
+            <p class="muted">&nbsp;</p>
+            <span class="btn btn-big">Start: a lesson title that is long enough to wrap</span>
+          </div>
         ) : nextL ? (
           <>
             <p class="muted">

@@ -35,19 +35,8 @@ function chooseHero(d: TableDriver): Pick | null {
     for (const p of sizePresets(d.hand!, d.hero))
       cands.push({ type: legal.aggressive.type, to: p.to });
   if (legal.canFold) cands.push({ type: 'fold' });
-  // The exact amounts a step names (the player would drag the slider there).
-  if (legal.aggressive && d.step) {
-    const ms = [...actionMatchers(d.step.completeWhen), ...(d.step.expect ?? [])];
-    for (const m of ms)
-      for (const to of [m.minTo, m.maxTo])
-        if (
-          to !== undefined &&
-          to >= legal.aggressive.minTo &&
-          to <= legal.aggressive.maxTo &&
-          !cands.some((c) => c.to === to)
-        )
-          cands.push({ type: legal.aggressive.type, to });
-  }
+  // Only what the UI offers without dragging: the default (min) and the preset chips. A step that
+  // asks for an exact slider amount is not completable by following its copy.
   const want = d.step ? actionMatchers(d.step.completeWhen) : [];
   const asLog = (a: Pick) => ({
     record: {

@@ -1,0 +1,109 @@
+[
+  {
+    "id": "basics",
+    "title": "Basics",
+    "summary": "The table, the blinds, one full hand, how betting works, and who wins the pot.",
+    "game": "both",
+    "lessons": [
+      "welcome",
+      "table-and-positions",
+      "a-hand-of-holdem",
+      "betting-structures",
+      "pots-and-showdown"
+    ]
+  },
+  {
+    "id": "hands",
+    "title": "Hands and boards",
+    "summary": "Which hand beats which, how often each happens, and how to read any board.",
+    "game": "both",
+    "lessons": [
+      "hand-rankings",
+      "reading-the-board",
+      "finding-the-nuts"
+    ]
+  },
+  {
+    "id": "odds",
+    "title": "Odds and outs",
+    "summary": "The numbers every decision rests on: outs, the rule of 2 and 4, pot odds and EV.",
+    "game": "both",
+    "lessons": [
+      "starting-odds",
+      "counting-outs",
+      "rule-of-2-and-4",
+      "pot-odds",
+      "equity-and-ev"
+    ]
+  },
+  {
+    "id": "holdem-preflop",
+    "title": "Hold'em: before the flop",
+    "summary": "Position, which hands to open, and what to do when someone raises.",
+    "game": "holdem",
+    "lessons": [
+      "position",
+      "opening-ranges",
+      "facing-a-raise",
+      "preflop-matchups"
+    ]
+  },
+  {
+    "id": "holdem-postflop",
+    "title": "Hold'em: after the flop",
+    "summary": "Continuation bets, value and bluffs, draws, and the turn and river.",
+    "game": "holdem",
+    "lessons": [
+      "c-betting",
+      "value-and-bluffs",
+      "playing-draws",
+      "turn-and-river"
+    ]
+  },
+  {
+    "id": "plo",
+    "title": "Pot-Limit Omaha",
+    "summary": "Four cards, exactly two: the rules, the hands, and why the nuts matter.",
+    "game": "omaha",
+    "lessons": [
+      "omaha-rules",
+      "plo-starting-hands",
+      "plo-postflop",
+      "plo-outs-and-wraps"
+    ]
+  },
+  {
+    "id": "plo5",
+    "title": "Five-card PLO",
+    "summary": "One more card: what changes, and what doesn't.",
+    "game": "omaha",
+    "lessons": [
+      "plo5-basics",
+      "plo5-strategy"
+    ]
+  },
+  {
+    "id": "hilo",
+    "title": "Hi-Lo",
+    "summary": "Two pots in one: lows, scoops, quarters and the hands that win both ways.",
+    "game": "omaha",
+    "lessons": [
+      "hilo-rules",
+      "scoop-and-quarter",
+      "hilo-starting-hands",
+      "big-o"
+    ]
+  },
+  {
+    "id": "practical",
+    "title": "Playing well",
+    "summary": "Player types, bankroll and rake, real-table manners, and the final exam.",
+    "game": "both",
+    "lessons": [
+      "player-types",
+      "bankroll-and-rake",
+      "playing-for-real",
+      "final-exam"
+    ]
+  }
+]
