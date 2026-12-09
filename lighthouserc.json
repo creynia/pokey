@@ -5,8 +5,8 @@
       "startServerReadyPattern": "Local",
       "url": [
         "http://localhost:4173/?lh=home#/",
-        "http://localhost:4173/?lh=play#/practice/charts/sample-chart",
-        "http://localhost:4173/?lh=lesson#/learn/sample-cards"
+        "http://localhost:4173/?lh=play#/play",
+        "http://localhost:4173/?lh=lesson#/learn"
       ],
       "numberOfRuns": 3,
       "settings": {

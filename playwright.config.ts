@@ -13,24 +13,8 @@ export default defineConfig({
   projects: [
     // 390x844 phone portrait
     { name: 'mobile', use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } } },
-    // 844x390 phone landscape
-    {
-      name: 'phone-landscape',
-      use: { ...devices['Pixel 7 landscape'], viewport: { width: 844, height: 390 } },
-      testMatch: /(layout|tabs)\.spec\.ts/,
-    },
-    // 360x740: the narrowest invariant viewport (no horizontal scroll, tab bar overlaps)
-    {
-      name: 'narrow',
-      use: { ...devices['Pixel 7'], viewport: { width: 360, height: 740 } },
-      testMatch: /(tabs|a11y|layout)\.spec\.ts/,
-    },
-    // 667x375: the short landscape invariant viewport (answer buttons under the tab bar)
-    {
-      name: 'landscape-small',
-      use: { ...devices['Pixel 7 landscape'], viewport: { width: 667, height: 375 } },
-      testMatch: /(tabs|a11y|layout)\.spec\.ts/,
-    },
+    // Other phone sizes (844x390, 360x740, 667x375, 360x640) are looped inside the specs
+    // (tests/e2e/routes.ts VIEWPORTS), which set their own viewport in this project.
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
   ],
   webServer: {

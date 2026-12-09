@@ -82,7 +82,7 @@ jobs:
           path: playwright-report
 
   # Lighthouse budgets for the Pages build (I077): mobile emulation (Moto G Power, 4x CPU) on #/,
-  # #/play and #/learn/a-full-hand. Serves the check job's build artifact (no rebuild, I043).
+  # #/play and #/learn. Serves the check job's build artifact (no rebuild, I043).
   # Not a required check yet: make it required after two green weeks. LCP must be <= 2.5 s on Home
   # and Play; the lesson page waits for the lazy lesson bundle (3.2-3.6 s measured), so it gets 4 s
   # until that is fixed (lighthouserc.json assertMatrix).

@@ -4,7 +4,7 @@
   --danger: var(--tier-blunder);
   --bad: var(--tier-blunder);
   --link: var(--accent);
-  --focus: var(--tier-close);
+  --focus: light-dark(#7b3fa8, #f2c14e); /* >= 4.5:1 on the page; felt chrome uses gold */
   --border: color-mix(in srgb, var(--text) 18%, transparent);
   --surface-2: color-mix(in srgb, var(--text) 7%, var(--surface));
   --accent-ink: light-dark(#ffffff, #0e1620);
@@ -62,6 +62,11 @@ h3 {
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
+}
+/* On the purple chrome the ring and toast button are gold in both themes. */
+.topbar,
+.tabbar {
+  --focus: #f2c14e;
 }
 
 :root {
@@ -664,7 +669,7 @@ textarea {
   border: 0;
   border-radius: 8px;
   background: var(--focus);
-  color: #0b2e4a;
+  color: #1b1220;
   font: inherit;
   font-weight: 700;
 }
@@ -1070,4 +1075,13 @@ html[data-route='play'] body {
 .sd-q .btn.sd-wrong {
   outline: 3px solid var(--tier-blunder, #c0262d);
   outline-offset: -3px;
+}
+
+/* Forced colours replace the purple chrome with the system canvas: use system colours for text
+   that is gold on purple otherwise. */
+@media (forced-colors: active) {
+  .brand,
+  .toast button {
+    color: LinkText;
+  }
 }

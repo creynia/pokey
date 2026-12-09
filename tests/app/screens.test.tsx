@@ -1,38 +1,14 @@
+// OWNER: app WP (shell, Learn, Lesson, Settings, About, storage prompts). Study screens live in
+// screens-study.test.tsx, the table in screens-play.test.tsx.
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { waitFor } from '@testing-library/preact';
-import { buildContent } from '../../src/content/load';
-import { App } from '../../src/app/App';
-import { preloadRoutes } from '../../src/app/lazy';
-import { AppProviders } from '../../src/app/context';
+import { btn, content, mount } from './mount';
 import { About } from '../../src/app/screens/About';
 import { MemoryStorage } from '../../src/app/storage';
 import { Store } from '../../src/app/store';
 import { resetAnnouncer } from '../../src/sim/ui/announcer';
-
-// The repo's own `_sample-*` content (the fallback while the real lessons are missing).
-const content = buildContent(process.cwd());
-
-async function mount(hash: string, store = new Store(new MemoryStorage())) {
-  location.hash = hash;
-  const el = document.createElement('div');
-  document.body.appendChild(el);
-  await preloadRoutes(false);
-  await act(() => {
-    render(
-      <AppProviders content={content} store={store}>
-        <App />
-      </AppProviders>,
-      el,
-    );
-  });
-  return { el, store };
-}
-const btn = (el: HTMLElement, text: string | RegExp) =>
-  [...el.querySelectorAll<HTMLElement>('button, a.btn')].find((b) =>
-    typeof text === 'string' ? b.textContent?.trim() === text : text.test(b.textContent ?? ''),
-  )!;
 
 beforeEach(() => {
   document.body.innerHTML = '';
@@ -167,13 +143,6 @@ describe('Learn and Lesson (sample content)', () => {
     expect(el2.querySelector('h1')).toBeTruthy();
     await act(() => btn(el2, 'Mark complete').click());
     expect(store.status(lesson.id)).toBe('done');
-  });
-});
-
-describe('Play', () => {
-  it('mounts the simulator placeholder', async () => {
-    const { el } = await mount('#/play');
-    expect(el.querySelector('[data-testid="simulator"]')).not.toBeNull();
   });
 });
 
