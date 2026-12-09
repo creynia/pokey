@@ -1,6 +1,6 @@
 // Range text for the teaching charts: the standard notation "22+, A2s+, K9o+, A6s-ATs".
 // Class labels are 'AA', 'AKs', 'AKo' (higher rank first). Combos: pair 6, suited 4, offsuit 12.
-// TODO(math): range text + parser live in src/sim/math (R15) once that WP lands; swap then.
+
 export const RANK_ORDER = 'AKQJT98765432';
 
 export type HandClass = string;

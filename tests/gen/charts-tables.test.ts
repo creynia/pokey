@@ -23,7 +23,9 @@ import {
   impliedOddsExtra,
 } from '../../src/sim/charts/calc/potodds';
 import { RAKE_PRESETS, interval95, rakeCost, riskOfRuin } from '../../src/sim/charts/calc/bankroll';
-import { VSRAND169 } from '../../src/sim/charts/tables/vsrand169';
+import { VSRAND169 } from './vsrand169.fixture';
+import { classLabel } from '../../src/sim/math/combos';
+import { vsRandomEquity } from '../../src/sim/math/vsRandom';
 import { ALL_CLASSES, classCombos } from '../../src/sim/charts/ranges';
 import { choose } from '../../src/sim/charts/util';
 
@@ -235,6 +237,15 @@ describe('equity-169', () => {
       d *= e.den;
     }
     expect(frac(n, d)).toEqual(frac(663));
+  });
+});
+
+describe('equity-169 agrees with the math WP table (two independent computations)', () => {
+  it('every class', () => {
+    for (let id = 0; id < 169; id++) {
+      const [n, d] = VSRAND169[classLabel(id)]!;
+      expect(vsRandomEquity(id), classLabel(id)).toEqual(frac(n, d));
+    }
   });
 });
 

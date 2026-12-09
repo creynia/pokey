@@ -173,8 +173,7 @@ export const ploHandClasses: ChartDef = {
   },
 };
 
-// TODO(math): shares come from math's `ploPoints` (R16); these are decisions.md R16's regenerated
-// counts, cross-checked by tests/gen once that module lands.
+// Decisions.md R16's regenerated counts; src/sim/math/ploPoints.test.ts re-counts them with `ploPoints`.
 export const PLO_POINT_SHARES = {
   plo4: { total: 270725, utg: 41270, co: 64414, btn: 122221 },
   plo5: { total: 2598960, utg: 471284, co: 703452, btn: 1108960 },
@@ -184,7 +183,7 @@ export const POINT_RULES: readonly [string, string][] = [
   ['Suited ace', '+1'],
   ['Double-suited (PLO5: two suits with 2+ cards each)', '+1'],
   ['Four-card rundown, span of 4 or less (ace may play low)', '+2'],
-  ['Otherwise three connected cards', '+1'],
+  ['Otherwise three connected cards, the lowest an 8 or higher', '+1'],
   ['Pair of aces / pair of kings or queens', '+2 / +1'],
   ['All four cards ten or higher', '+1'],
   ['Three or more of one rank', '−2'],
