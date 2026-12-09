@@ -29,27 +29,45 @@ describe('ploPoints', () => {
     expect(ploOpens('plo4', 'BTN', h)).toBe(true);
     expect(ploOpens('plo5', 'BTN', parseCards('As 8s 5d 2h Kc'))).toBe(false);
   });
-  it('PLO5 open shares: seeded sample agrees with the pinned exact shares (4 sigma)', () => {
-    let seed = 12345;
-    const rnd = () => {
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      return seed / 4294967296;
-    };
-    const N = 20000;
-    const hit: Record<PloSeat, number> = { UTG: 0, HJ: 0, CO: 0, BTN: 0, SB: 0 };
-    for (let i = 0; i < N; i++) {
-      const hole = new Set<number>();
-      while (hole.size < 5) hole.add(Math.floor(rnd() * 52));
-      const h = [...hole];
-      for (const s of Object.keys(hit) as PloSeat[]) if (ploOpens('plo5', s, h)) hit[s]++;
-    }
-    for (const [s, exact] of Object.entries(PLO5_SHARES) as [PloSeat, number][]) {
-      const p = exact / 2598960;
-      expect(Math.abs(hit[s] / N - p)).toBeLessThan(4 * Math.sqrt((p * (1 - p)) / N));
-    }
-  });
-  it('pinned exact shares (regenerate with npm run gen:tables)', () => {
+  it.each([
+    ['plo5', 5, 2598960, PLO5_SHARES],
+    ['plo4', 4, 270725, PLO4_SHARES],
+  ] as const)(
+    '%s open shares: seeded sample agrees with the table (4 sigma)',
+    (game, k, total, shares) => {
+      let seed = 12345;
+      const rnd = () => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+      const N = 20000;
+      const hit: Record<PloSeat, number> = { UTG: 0, HJ: 0, CO: 0, BTN: 0, SB: 0 };
+      for (let i = 0; i < N; i++) {
+        const hole = new Set<number>();
+        while (hole.size < k) hole.add(Math.floor(rnd() * 52));
+        const h = [...hole];
+        for (const s of Object.keys(hit) as PloSeat[]) if (ploOpens(game, s, h)) hit[s]++;
+      }
+      for (const [s, exact] of Object.entries(shares) as [PloSeat, number][]) {
+        const p = exact / total;
+        expect(Math.abs(hit[s] / N - p)).toBeLessThan(4 * Math.sqrt((p * (1 - p)) / N));
+      }
+    },
+  );
+  it('pinned shares equal the R16 decision numbers (regenerate with npm run gen:tables)', () => {
     expect(PLO5_SHARES).toEqual({ UTG: 471284, HJ: 471284, CO: 703452, SB: 703452, BTN: 1108960 });
     expect(PLO4_SHARES).toEqual({ UTG: 41270, HJ: 41270, CO: 64414, SB: 64414, BTN: 122221 });
+  });
+  it('table shape follows the seat rules: looser later, never above the deck', () => {
+    for (const [sh, total] of [
+      [PLO5_SHARES, 2598960],
+      [PLO4_SHARES, 270725],
+    ] as const) {
+      expect(sh.UTG).toBe(sh.HJ);
+      expect(sh.CO).toBe(sh.SB);
+      expect(sh.UTG).toBeLessThan(sh.CO);
+      expect(sh.CO).toBeLessThan(sh.BTN);
+      expect(sh.BTN).toBeLessThan(total);
+    }
   });
 });

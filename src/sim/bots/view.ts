@@ -9,11 +9,17 @@ import type {
   PublicPlayerState,
   SeatIndex,
 } from '../engine/types';
+import { seatPosition } from '../math/history';
 import type { Position } from './types';
 
 /** The engine's legalActions reads only chips and betting state, never hole cards or the runout. */
+const legalCache = new WeakMap<PublicHandState, Map<SeatIndex, LegalActions>>();
 export function legalOf(hand: PublicHandState, seat: SeatIndex): LegalActions {
-  return legalActions(hand, seat);
+  let m = legalCache.get(hand);
+  if (!m) legalCache.set(hand, (m = new Map<SeatIndex, LegalActions>()));
+  let l = m.get(seat);
+  if (!l) m.set(seat, (l = legalActions(hand, seat)));
+  return l;
 }
 
 export const bbOf = (hand: PublicHandState): Cents => hand.blindAmounts.bb;
@@ -24,27 +30,20 @@ export function playerOf(hand: PublicHandState, seat: SeatIndex): PublicPlayerSt
   return p;
 }
 
-const EARLY: readonly Position[][] = [[], ['CO'], ['HJ', 'CO'], ['UTG', 'HJ', 'CO']];
-
 /** Position names of every occupied seat (decisions: fewer seats drop UTG first; heads-up button = SB). */
+const posCache = new WeakMap<PublicHandState, Map<SeatIndex, Position>>();
+export function positionOf(hand: PublicHandState, seat: SeatIndex): Position {
+  return positionsOf(hand).get(seat)!;
+}
 export function positionsOf(hand: PublicHandState): Map<SeatIndex, Position> {
-  const seats = hand.players.map((p) => p.seat);
+  let c = posCache.get(hand);
+  if (!c) posCache.set(hand, (c = computePositions(hand)));
+  return c;
+}
+function computePositions(hand: PublicHandState): Map<SeatIndex, Position> {
+  // one shared helper (math's), so the baseline charts and the bots read positions identically
   const out = new Map<SeatIndex, Position>();
-  out.set(hand.bb, 'BB');
-  out.set(hand.sb, 'SB');
-  out.set(hand.button, 'BTN'); // heads-up: the button posts the small blind and opens like the button
-  // seats strictly between the big blind and the button, clockwise from the big blind
-  const n = seats.length;
-  const sorted = [...seats].sort((a, b) => a - b);
-  const startIdx = sorted.indexOf(hand.bb);
-  const mid: SeatIndex[] = [];
-  for (let k = 1; k < n; k++) {
-    const s = sorted[(startIdx + k) % n]!;
-    if (s === hand.button || s === hand.sb) break;
-    mid.push(s);
-  }
-  const names = EARLY[Math.min(3, mid.length)]!;
-  mid.forEach((s, i) => out.set(s, names[i + names.length - mid.length]!));
+  for (const p of hand.players) out.set(p.seat, seatPosition(hand, p.seat)!);
   return out;
 }
 
@@ -68,7 +67,15 @@ export interface PreflopInfo {
   currentBet: Cents;
 }
 
+const infoCache = new WeakMap<PublicHandState, Map<SeatIndex, PreflopInfo>>();
 export function preflopInfo(hand: PublicHandState, seat: SeatIndex): PreflopInfo {
+  let m = infoCache.get(hand);
+  if (!m) infoCache.set(hand, (m = new Map<SeatIndex, PreflopInfo>()));
+  let i = m.get(seat);
+  if (!i) m.set(seat, (i = computePreflopInfo(hand, seat)));
+  return i;
+}
+function computePreflopInfo(hand: PublicHandState, seat: SeatIndex): PreflopInfo {
   let raises = 0;
   let limpers = 0;
   let opener: SeatIndex | null = null;

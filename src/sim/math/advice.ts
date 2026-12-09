@@ -7,9 +7,9 @@ import type { Job, Progress } from '../engine/job';
 import type { Action } from '../engine/types';
 import { GAMES } from '../engine/games';
 import { baselineFor } from './baseline';
-import { equityGen, perHoldingMc } from './equity';
+import { equityGen, perHoldingMcGen } from './equity';
 import {
-  evHeadsUp,
+  evHeadsUpGen,
   huClosing,
   isClosed,
   linearValue,
@@ -24,7 +24,8 @@ import { div, frac, sub } from './fraction';
 import { buildHoldings } from './holdings';
 import { replayPublic } from './history';
 import { impliedOddsNeeded, potOddsOf } from './potOdds';
-import { buildRanges, type OppRange } from './rangeModel';
+import { countDrawOuts } from './draws';
+import { buildRangesGen, type OppRange } from './rangeModel';
 import { isProvisional, tierOf } from './tiers';
 import type {
   Advice,
@@ -39,11 +40,15 @@ import type {
 
 export type PolicyFor = (style: string) => PolicyFn;
 
-/** Equity computed by enumeration (no sampling error), even when range weights are not integers. */
-const enumerated = (e: Estimate): boolean => e.n === 0 && e.se === 0;
+/**
+ * Equity computed by exact enumeration over the real range (no sampling error), even when the
+ * weights are not integers. Omaha particle posteriors enumerate a sample ('exact-over-sample'),
+ * which is not exact and is not labelled so.
+ */
+const enumerated = (r: EquityResult): boolean =>
+  r.method === 'exact' && r.equity.n === 0 && r.equity.se === 0;
 
 const DEFAULT_MAX_MS = 1500;
-const ROLLOUT_FIRST = 400;
 const ROLLOUT_MAX = 4000;
 const ROLLOUT_RUNOUTS = 4;
 
@@ -130,13 +135,14 @@ function* adviceInner(
     .filter((p) => p.seat !== hero && p.status !== 'folded')
     .map((p) => p.seat);
 
-  const ranges = buildRanges({
+  const ranges = yield* buildRangesGen({
     pub,
     before: replay.before,
     live: liveOpps,
     styles: req.styles,
     policyFor,
     seed: req.seed,
+    deadline: t0 + maxMs * 0.4,
   });
   const blocked = new Uint8Array(52);
   for (const c of pub.board) blocked[c] = 1;
@@ -149,11 +155,14 @@ function* adviceInner(
     board: pub.board,
     opponents: ranges.map((r) => r.range),
     seed: req.seed,
-    maxMs: Math.max(200, maxMs * 0.5),
+    maxMs: Math.max(100, maxMs * 0.5 - (performance.now() - t0)),
   };
   const potNow = totalPot(pub.players);
   const po = potOddsOf(legal.potIfCall, legal.call);
   const presets = sizePresets(pub, hero).map((p) => ({ preset: p.preset, to: p.to }));
+
+  // Implied odds only matter for a counted draw (at least four outs to a straight or better).
+  const drawOuts = countDrawOuts(game, pub.viewerHole, pub.board);
 
   const baseDone = (equity: EquityResult, opts: OptionAdvice[], done: boolean): Advice => {
     const required = po ? Number(po.required.num) / Number(po.required.den) : null;
@@ -173,12 +182,7 @@ function* adviceInner(
       done,
     };
     if (base.chartLine) advice.chartLine = base.chartLine;
-    if (
-      po &&
-      equity.equity.value < (required ?? 0) &&
-      equity.equity.value > 0 &&
-      pub.phase !== 'river'
-    ) {
+    if (po && equity.equity.value < (required ?? 0) && equity.equity.value > 0 && drawOuts >= 4) {
       const x = impliedOddsNeeded(
         equity.equity.exact ?? approxFraction(equity.equity.value),
         legal.potIfCall,
@@ -216,7 +220,7 @@ function* adviceInner(
 
   function closingRaw(lin: { c0: number; c1: number }, exactOk: boolean): RawEv {
     const cents = lin.c0 + lin.c1 * E.value;
-    if (exactOk && enumerated(E)) {
+    if (exactOk && enumerated(equity!)) {
       return { cents, seCents: 0, model: 'closing-exact' };
     }
     return { cents, seCents: lin.c1 * E.se, model: 'closing' };
@@ -234,7 +238,7 @@ function* adviceInner(
           ev: {
             cents: lin.c0 + lin.c1 * eq.equity.value,
             seCents: lin.c1 * eq.equity.se,
-            model: enumerated(eq.equity) ? 'closing-exact' : 'closing',
+            model: enumerated(eq) ? 'closing-exact' : 'closing',
           },
         });
       }
@@ -308,7 +312,7 @@ function* adviceInner(
     let per = equity.perHolding;
     let perSe: Float64Array | null = null;
     if (!per) {
-      const m = perHoldingMc(eqReq, holeN === 2 ? 200 : 40);
+      const m = yield* perHoldingMcGen(eqReq, holeN === 2 ? 200 : 40);
       per = m.value;
       perSe = m.se;
     }
@@ -334,7 +338,7 @@ function* adviceInner(
   const oppRanges: OppRange[] = ranges;
   if (hu) {
     for (const { action } of nonClosing) {
-      const raw = evHeadsUp(s0, hero, action, hu, oppRanges[0]!.style);
+      const raw = yield* evHeadsUpGen(s0, hero, action, hu, oppRanges[0]!.style);
       if (!raw) continue;
       built.push({ action, ev: raw });
     }
@@ -365,7 +369,6 @@ function* adviceInner(
     const acts = nonClosing.map((n) => n.action);
     const samples = acts.map(() => new Float64Array(ROLLOUT_MAX));
     let done = 0;
-    let target = ROLLOUT_FIRST;
     const rawFor = (n: number): Built[] => {
       const extra: Built[] = acts.map((action, i) => {
         const v = samples[i]!.subarray(0, n);
@@ -384,10 +387,19 @@ function* adviceInner(
       });
       return [...built, ...extra];
     };
+    // Batches are sized from the measured time per rollout so one slice never overruns the
+    // budget (the old doubling only checked the clock after a batch had already run).
+    const SLICE_MS = 200;
+    const MIN_BATCH = 25;
+    let batch = MIN_BATCH;
     for (;;) {
+      const target = Math.min(ROLLOUT_MAX, done + batch);
+      const tb = performance.now();
       rolloutBatch(rctx, acts, done, target, samples);
+      const perRollout = Math.max(1e-3, (performance.now() - tb) / (target - done));
       done = target;
-      const finalStep = done >= ROLLOUT_MAX || performance.now() - t0 > maxMs;
+      const left = maxMs - (performance.now() - t0);
+      const finalStep = done >= ROLLOUT_MAX || left < perRollout * MIN_BATCH;
       const opts = finish(rawFor(done));
       if (finalStep) {
         const out = baseDone(equity, opts, true);
@@ -395,7 +407,10 @@ function* adviceInner(
         return out;
       }
       yield { done, total: ROLLOUT_MAX, partial: baseDone(equity, opts, false) };
-      target = Math.min(ROLLOUT_MAX, target * 2);
+      batch = Math.max(
+        MIN_BATCH,
+        Math.min(ROLLOUT_MAX - done, Math.floor(Math.min(SLICE_MS, left * 0.5) / perRollout)),
+      );
     }
   }
   const out = baseDone(equity, finish(built), true);

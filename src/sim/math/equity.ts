@@ -5,7 +5,7 @@
 import { Prng } from './prng';
 import type { Job, Progress } from '../engine/job';
 import { frac } from './fraction';
-import { buildHoldings, pickIndex, type Holdings } from './holdings';
+import { buildHoldings, drawJoint, type Holdings } from './holdings';
 import {
   BoardCtx,
   NO_LOW,
@@ -61,6 +61,9 @@ const newAcc = (): Acc => ({
   scoop2: 0,
   low2: 0,
 });
+
+/** Longest stretch of sampling between yields (keeps worker slices short and cancellable). */
+const SLICE_MS = 200;
 
 function mcEstimate(sum: number, sum2: number, n: number, scale: number): Estimate {
   if (n === 0) return { value: 0, exact: null, se: 0, n: 0 };
@@ -206,6 +209,7 @@ function* exactHeadsUp(
   const lo2 = new Int32Array(2);
   const out: ShareOut = { eq: 0, hi: 0, lo: 0, scoop: 0, lowExists: 0 };
   const pairVals = omaha ? new Int32Array(U * U) : null;
+  const cs: number[] = [];
   const pos = new Int16Array(52);
   const total = choose(U, k);
   const useTable =
@@ -226,7 +230,7 @@ function* exactHeadsUp(
       let m = 0;
       if (useTable) {
         // pair table over the cards not in hero/board/runout
-        const cs: number[] = [];
+        cs.length = 0;
         for (let i = 0; i < U; i++) {
           const c = unseenCards[i]!;
           if (mark[c]) pos[c] = -1;
@@ -477,6 +481,19 @@ function* monteCarlo(
   const acc = newAcc();
   const snapshot = (): EquityResult => {
     const n = acc.n;
+    // No compatible sample at all (e.g. ranges that cannot coexist): the equity is unknown, not
+    // 0%. An infinite standard error says so and makes every dependent option provisional.
+    if (n === 0) {
+      const unknown: Estimate = { value: 0, exact: null, se: Infinity, n: 0 };
+      return {
+        equity: unknown,
+        hi: unknown,
+        lo: hiLo ? unknown : null,
+        scoop: hiLo ? unknown : null,
+        lowPossible: hiLo ? unknown : null,
+        method: 'mc',
+      };
+    }
     return {
       equity: mcEstimate(acc.eq, acc.eq2, n, 120),
       hi: mcEstimate(acc.hi, acc.hi2, n, 120),
@@ -488,23 +505,7 @@ function* monteCarlo(
   };
 
   const sample = (): boolean => {
-    used.set(blocked);
-    // opponents: weighted draws with rejection on card collisions
-    for (let i = 0; i < nOpp; i++) {
-      const o = opps[i]!;
-      let ok = false;
-      for (let attempt = 0; attempt < 60 && !ok; attempt++) {
-        const idx = pickIndex(o, rng.next());
-        let clash = false;
-        for (let j = 0; j < holeN; j++) if (used[o.cards[idx * holeN + j]!]) clash = true;
-        if (!clash) {
-          for (let j = 0; j < holeN; j++) used[o.cards[idx * holeN + j]!] = 1;
-          pick[i] = idx;
-          ok = true;
-        }
-      }
-      if (!ok) return false;
-    }
+    if (!drawJoint(opps, blocked, used, () => rng.next(), pick)) return false;
     for (let j = 0; j < k; j++) {
       let c = rng.below(52);
       while (used[c]) c = rng.below(52);
@@ -544,13 +545,22 @@ function* monteCarlo(
 
   let stageEnd = firstN;
   let attempts = 0;
+  let lastYield = performance.now();
   for (;;) {
     while (acc.n < stageEnd && attempts < stageEnd * 4) {
       attempts++;
       sample();
-      if ((attempts & 63) === 0 && performance.now() - t0 > maxMs) {
-        stageEnd = acc.n;
-        break;
+      if ((attempts & 15) === 0) {
+        const now = performance.now();
+        if (now - t0 > maxMs) {
+          stageEnd = acc.n;
+          break;
+        }
+        if (now - lastYield > SLICE_MS) {
+          // keep worker slices short and cancellable even inside one stage
+          lastYield = now;
+          yield acc.n > 0 ? { done: acc.n, total: targetN, partial: snapshot() } : undefined;
+        }
       }
     }
     const done = acc.n >= targetN || performance.now() - t0 > maxMs || attempts >= targetN * 4;
@@ -586,6 +596,18 @@ export function perHoldingMc(
   req: EquityRequest,
   runs: number,
 ): { value: Float64Array; se: Float64Array } {
+  const g = perHoldingMcGen(req, runs);
+  for (;;) {
+    const r = g.next();
+    if (r.done) return r.value;
+  }
+}
+
+/** As `perHoldingMc`, yielding about every 200 holdings so the worker can slice and cancel. */
+export function* perHoldingMcGen(
+  req: EquityRequest,
+  runs: number,
+): Generator<undefined, { value: Float64Array; se: Float64Array }, void> {
   const p = prepare(req);
   const { shape, hero, board, blocked, k } = p;
   const opp = p.opps[0]!;
@@ -604,18 +626,19 @@ export function perHoldingMc(
   const hi = new Int32Array(2);
   const lo = new Int32Array(2).fill(NO_LOW);
   const out: ShareOut = { eq: 0, hi: 0, lo: 0, scoop: 0, lowExists: 0 };
+  const taken = new Int32Array(5);
   for (let h = 0; h < opp.n; h++) {
+    if (h % 200 === 0) yield undefined;
     used.set(blocked);
     for (let j = 0; j < holeN; j++) used[opp.cards[h * holeN + j]!] = 1;
     let s = 0;
     let s2 = 0;
     for (let r = 0; r < runs; r++) {
-      const taken: number[] = [];
       for (let j = 0; j < k; j++) {
         let c = rng.below(52);
         while (used[c]) c = rng.below(52);
         used[c] = 1;
-        taken.push(c);
+        taken[j] = c;
         full[board.length + j] = c;
       }
       ctx.set(full);
@@ -634,7 +657,7 @@ export function perHoldingMc(
       const x = out.eq / 120;
       s += x;
       s2 += x * x;
-      for (const c of taken) used[c] = 0;
+      for (let j = 0; j < k; j++) used[taken[j]!] = 0;
     }
     const mean = s / runs;
     const idx = opp.src[h]!;

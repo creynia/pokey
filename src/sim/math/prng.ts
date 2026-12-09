@@ -13,6 +13,14 @@ export class Prng {
     this.c = s[2];
     this.d = s[3];
   }
+  /** Restarts the stream (no allocation of a new generator). */
+  reseed(seed: number): void {
+    const s = seedRng(seed).s;
+    this.a = s[0];
+    this.b = s[1];
+    this.c = s[2];
+    this.d = s[3];
+  }
   /** xoshiro128**, uniform u32. */
   u32(): number {
     const { a, b } = this;

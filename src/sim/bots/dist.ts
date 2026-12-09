@@ -39,13 +39,16 @@ export function buildDistribution(
   };
   let raiseTotal = 0;
   const raiseOpts: { to: Cents; p: number }[] = [];
+  let dropped = 0;
   for (const r of intent.raises) {
     const to = legalTo(legal, r.to, chipUnit);
+    // no raise is legal (facing an all-in, or no chips behind): the hand continues instead of folding
+    if (to === null) dropped += Math.max(0, r.p);
     if (to === null || r.p <= 0) continue;
     raiseOpts.push({ to, p: r.p });
     raiseTotal += r.p;
   }
-  let passive = Math.max(0, intent.passive);
+  let passive = Math.max(0, intent.passive) + dropped;
   if (raiseTotal + passive > 1) {
     const k = raiseTotal + passive;
     for (const r of raiseOpts) r.p /= k;

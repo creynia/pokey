@@ -5,7 +5,7 @@ import { cardCode } from '../engine/cards';
 import type { ActionRecord, Card, HandState, PublicHandState, SeatIndex } from '../engine/types';
 import { GAMES } from '../engine/games';
 import { COMBO_CARDS, COMBO_CLASS, NUM_CLASSES, classLabel, classSize } from './combos';
-import { botView, withHoles } from './history';
+import { botView } from './history';
 import { omahaValue, BoardCtx } from './showdown';
 import { categoryOf } from '../engine/eval/high';
 import { Prng } from './prng';
@@ -22,6 +22,7 @@ import { ploPoints } from './ploPoints';
 /** Probability floor so a surprising action never zeroes a whole range. */
 export const PROB_FLOOR = 1e-6;
 export const PARTICLES = 2000;
+const MIN_PROPOSALS = 200;
 const PROPOSAL_BATCH = 4000;
 const MAX_PROPOSALS = 24000;
 
@@ -60,36 +61,60 @@ export interface RangeInputs {
   styles: Readonly<Partial<Record<SeatIndex, string>>>;
   policyFor: (style: string) => PolicyFn;
   seed: number;
+  /** Absolute `performance.now()` time by which range building should finish (optional). */
+  deadline?: number;
 }
 
+/** Synchronous convenience wrapper (tests); the advice job uses `buildRangesGen` so it can yield. */
 export function buildRanges(inp: RangeInputs): OppRange[] {
+  const g = buildRangesGen(inp);
+  for (;;) {
+    const r = g.next();
+    if (r.done) return r.value;
+  }
+}
+
+/** How many policy evaluations between yields (keeps worker slices short and cancellable). */
+const YIELD_EVERY = 200;
+const STYLE_RE = /^[a-z][a-z0-9_-]{0,31}$/i;
+
+export function* buildRangesGen(inp: RangeInputs): Generator<undefined, OppRange[], void> {
   const { pub } = inp;
   const holeN = GAMES[pub.game].holeCards;
   const blocked = new Uint8Array(52);
   for (const c of pub.board) blocked[c] = 1;
   for (const c of pub.viewerHole) blocked[c] = 1;
   const out: OppRange[] = [];
+  const startT = performance.now();
+  let seatIdx = 0;
   for (const seat of inp.live) {
+    seatIdx++;
+    const seatDeadline =
+      inp.deadline === undefined
+        ? Infinity
+        : startT + ((inp.deadline - startT) * seatIdx) / inp.live.length;
     const style = inp.styles[seat] ?? 'tag';
+    if (!STYLE_RE.test(style)) throw new Error(`rangeModel: invalid style '${style}'`);
     const policy = inp.policyFor(style);
     const recs: { idx: number; rec: ActionRecord }[] = [];
     pub.actions.forEach((rec, idx) => {
       if (rec.seat === seat) recs.push({ idx, rec });
     });
-    if (holeN === 2) out.push(holdemRange(inp, seat, style, policy, recs, blocked));
-    else out.push(particleRange(inp, seat, style, policy, recs, blocked, holeN));
+    if (holeN === 2) out.push(yield* holdemRange(inp, seat, style, policy, recs, blocked));
+    else
+      out.push(yield* particleRange(inp, seat, style, policy, recs, blocked, holeN, seatDeadline));
   }
   return out;
 }
 
-function holdemRange(
+function* holdemRange(
   inp: RangeInputs,
   seat: SeatIndex,
   style: string,
   policy: PolicyFn,
   recs: { idx: number; rec: ActionRecord }[],
   blocked: Uint8Array,
-): OppRange {
+): Generator<undefined, OppRange, void> {
   const w = new Float64Array(1326);
   for (let i = 0; i < 1326; i++) {
     const [a, b] = COMBO_CARDS[i]!;
@@ -101,6 +126,7 @@ function holdemRange(
     const state = inp.before[idx]!;
     const view = botView(state, seat, style);
     for (let i = 0; i < 1326; i++) {
+      if (i % YIELD_EVERY === 0) yield undefined;
       if (w[i] === 0) continue;
       const hole: Card[] = [COMBO_CARDS[i]![0], COMBO_CARDS[i]![1]];
       w[i]! *= probOfAction(policy(view, hole), rec);
@@ -141,43 +167,48 @@ function summarizeHoldem(seat: SeatIndex, w: Float64Array, unblocked: number): R
   };
 }
 
-function particleRange(
+function* particleRange(
   inp: RangeInputs,
   seat: SeatIndex,
   style: string,
   policy: PolicyFn,
   recs: { idx: number; rec: ActionRecord }[],
   blocked: Uint8Array,
-  holeN: 4 | 5,
-): OppRange {
+  holeN: number,
+  deadline: number,
+): Generator<undefined, OppRange, void> {
   const rng = new Prng(inp.seed * 31 + seat * 7919 + 17);
   const unseen: Card[] = [];
   for (let c = 0; c < 52; c++) if (!blocked[c]) unseen.push(c);
   const propCards: number[] = [];
   const propW: number[] = [];
   let proposals = 0;
-  const holes = new Map<SeatIndex, readonly Card[]>();
   const views = recs.map(({ idx }) => botView(inp.before[idx]!, seat, style));
-  const drawBatch = (n: number): void => {
+  // Partial Fisher-Yates stays uniform from any starting permutation, so one scratch pool is reused.
+  const pool = unseen.slice();
+  const h: Card[] = new Array<Card>(holeN).fill(0);
+  const drawBatch = function* (n: number): Generator<undefined, void, void> {
     for (let t = 0; t < n; t++) {
-      // partial Fisher-Yates over a scratch copy
-      const pool = unseen.slice();
-      const h: Card[] = [];
+      if (t % YIELD_EVERY === 0) {
+        yield undefined;
+        // out of time: stop topping up (a minimum sample is always drawn)
+        if (proposals >= MIN_PROPOSALS && performance.now() > deadline) return;
+      }
       for (let j = 0; j < holeN; j++) {
         const r = j + rng.below(pool.length - j);
-        [pool[j], pool[r]] = [pool[r]!, pool[j]!];
-        h.push(pool[j]!);
+        const tmp = pool[j]!;
+        pool[j] = pool[r]!;
+        pool[r] = tmp;
+        h[j] = pool[j]!;
       }
       let wt = 1;
-      holes.set(seat, h);
       for (let v = 0; v < views.length; v++) wt *= probOfAction(policy(views[v]!, h), recs[v]!.rec);
-      propCards.push(...h);
+      for (let j = 0; j < holeN; j++) propCards.push(h[j]!);
       propW.push(wt);
       proposals++;
     }
   };
-  void withHoles;
-  drawBatch(PARTICLES);
+  yield* drawBatch(PARTICLES);
   const ess = (): number => {
     let s = 0;
     let s2 = 0;
@@ -187,7 +218,13 @@ function particleRange(
     }
     return s2 > 0 ? (s * s) / s2 : 0;
   };
-  while (recs.length > 0 && ess() < 200 && proposals < MAX_PROPOSALS) drawBatch(PROPOSAL_BATCH);
+  while (
+    recs.length > 0 &&
+    ess() < 200 &&
+    proposals < MAX_PROPOSALS &&
+    performance.now() < deadline
+  )
+    yield* drawBatch(PROPOSAL_BATCH);
   const sumW = propW.reduce((a, b) => a + b, 0);
   const essNow = ess();
   // systematic resampling to PARTICLES equal-weight particles
@@ -205,7 +242,7 @@ function particleRange(
     }
     for (let j = 0; j < holeN; j++) cards[m * holeN + j] = propCards[i * holeN + j]!;
   }
-  const range: ParticleRange = { kind: 'particles', holeCards: holeN, cards, weights };
+  const range: ParticleRange = { kind: 'particles', holeCards: holeN as 4 | 5, cards, weights };
   return {
     seat,
     style,

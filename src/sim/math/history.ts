@@ -82,32 +82,29 @@ export function botView(h: HandState, seat: SeatIndex, style: string): BotView {
   return { game: h.game, hand: publicView(h, seat), seat, style };
 }
 
-/** 6-max position names, fewer seats drop from the front. */
+/** 6-max position names. */
 export type PositionName = 'UTG' | 'HJ' | 'CO' | 'BTN' | 'SB' | 'BB';
-export function positionOf(
-  seatsInHand: readonly SeatIndex[],
-  button: SeatIndex,
-  seat: SeatIndex,
-): PositionName | null {
-  const n = seatsInHand.length;
+const EARLY: readonly PositionName[][] = [[], ['CO'], ['HJ', 'CO'], ['UTG', 'HJ', 'CO']];
+
+/**
+ * Seat position from the hand's own button/blind seats. The bots' `positionsOf` is built on this
+ * helper (one definition); `src/sim/worker/advice.test.ts` pins hand-by-hand parity.
+ */
+export function seatPosition(pub: PublicHandState, seat: SeatIndex): PositionName | null {
+  const sorted = pub.players.map((p) => p.seat).sort((a, b) => a - b);
+  const n = sorted.length;
   if (n < 2) return null;
-  const order = [...seatsInHand].sort((a, b) => a - b);
-  const start = order.findIndex((s) => s > button);
-  const clockwise = start < 0 ? order : [...order.slice(start), ...order.slice(0, start)];
-  // clockwise from the seat after the button: SB, BB, then the rest, button last
-  const names: PositionName[] = ['UTG', 'HJ', 'CO', 'BTN', 'SB', 'BB'];
-  const used = names.slice(6 - n);
-  // `used` runs UTG-first; the seat after the button is SB.
-  const bySeat = new Map<SeatIndex, PositionName>();
-  if (n === 2) {
-    bySeat.set(button, 'BTN');
-    bySeat.set(clockwise[0]!, 'BB');
-    return bySeat.get(seat) ?? null;
+  if (seat === pub.button) return 'BTN';
+  if (seat === pub.sb) return 'SB';
+  if (seat === pub.bb) return 'BB';
+  const startIdx = sorted.indexOf(pub.bb);
+  const mid: SeatIndex[] = [];
+  for (let k = 1; k < n; k++) {
+    const s = sorted[(startIdx + k) % n]!;
+    if (s === pub.button || s === pub.sb) break;
+    mid.push(s);
   }
-  clockwise.forEach((s, i) => {
-    // i = 0 SB, 1 BB, 2.. UTG ... BTN (last)
-    const name = i === 0 ? 'SB' : i === 1 ? 'BB' : used[i - 2]!;
-    bySeat.set(s, name);
-  });
-  return bySeat.get(seat) ?? null;
+  const names = EARLY[Math.min(3, mid.length)]!;
+  const i = mid.indexOf(seat);
+  return i < 0 ? null : (names[i + names.length - mid.length] ?? null);
 }

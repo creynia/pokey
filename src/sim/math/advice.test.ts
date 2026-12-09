@@ -178,7 +178,7 @@ describe('advice: honesty and multiway', () => {
         [2, 'check'],
       ],
     });
-    const req = adviceReq(sc.pub, { seed: 21, maxMs: 0 });
+    const req = adviceReq(sc.pub, { seed: 21, maxMs: 20000 });
     const a = run(req, mockPolicy);
     const b = run(req, mockPolicy);
     expect(JSON.stringify(a)).toEqual(JSON.stringify(b));
