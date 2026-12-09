@@ -1,6 +1,5 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { DeckBlockData } from '../../content/types';
-import { getDeckGenerator } from '../../sim/flash';
 import type { FlashAnswer, FlashCard } from '../../sim/flash/types';
 import { useContent, useStore } from '../context';
 import { localDay } from '../dashboard';
@@ -23,10 +22,11 @@ export function answerText(a: FlashAnswer): string {
   }
 }
 
-/** `count` cards for the embed: static decks in file order, generated decks from a fixed seed. */
-function sampleCards(id: string, count: number, staticDeck: FlashCard[] | undefined): FlashCard[] {
-  if (staticDeck) return staticDeck.slice(0, count);
-  const gen = getDeckGenerator(id);
+type FlashModule = typeof import('../../sim/flash');
+
+/** `count` cards from a generated deck, from a fixed seed. */
+function generatedSamples(flash: FlashModule, id: string, count: number): FlashCard[] {
+  const gen = flash.getDeckGenerator(id);
   if (!gen) return [];
   return gen
     .sample(1, count)
@@ -83,9 +83,23 @@ export function DeckBlock({ deck }: { deck: DeckBlockData }) {
     (i) => i.due <= today,
   ).length;
   const staticDeck = content.staticDecks[deck.id];
+  // Static decks are in the content already; generated ones load the flash module after the
+  // lesson has painted, so the generators stay off the lesson's critical path.
+  const [generated, setGenerated] = useState<FlashCard[]>([]);
+  useEffect(() => {
+    if (!deck.embed || staticDeck) return;
+    let live = true;
+    import('../../sim/flash').then(
+      (m) => live && setGenerated(generatedSamples(m, deck.id, deck.embed ?? 0)),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [deck.id, deck.embed, staticDeck]);
   const samples = useMemo(
-    () => (deck.embed ? sampleCards(deck.id, deck.embed, staticDeck) : []),
-    [deck.id, deck.embed, staticDeck],
+    () => (staticDeck ? staticDeck.slice(0, deck.embed ?? 0) : generated),
+    [staticDeck, deck.embed, generated],
   );
   return (
     <section class="card practise deck-block" aria-label="Practise" data-testid="deck-block">

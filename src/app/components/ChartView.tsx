@@ -164,7 +164,6 @@ export function ChartView(props: ChartViewProps) {
   // undefined: still loading; null: no such chart
   const [def, setDef] = useState<ChartDef | null | undefined>(undefined);
   const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
   const id = props.chart.id;
   useEffect(() => {
     let live = true;
@@ -177,8 +176,8 @@ export function ChartView(props: ChartViewProps) {
     return () => {
       live = false;
     };
-  }, [id, attempt]);
-  if (failed) return <ChartLoadFailed id={id} onRetry={() => setAttempt((n) => n + 1)} />;
+  }, [id]);
+  if (failed) return <ChartLoadFailed id={id} />;
   if (def === undefined)
     return (
       <div

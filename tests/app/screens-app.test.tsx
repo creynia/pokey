@@ -198,6 +198,9 @@ describe('Lesson deck block', () => {
     );
     if (!withDeck) return;
     const { el, store } = await mount(`#/learn/${withDeck.id}`);
+    // generated decks load their module after the lesson has painted
+    for (let i = 0; i < 100 && !el.querySelector('[data-testid="deck-sample"]'); i++)
+      await act(() => new Promise<void>((r) => setTimeout(r, 20)));
     const samples = el.querySelectorAll('[data-testid="deck-sample"]');
     expect(samples.length).toBeGreaterThan(0);
     const before = JSON.stringify(store.flash);

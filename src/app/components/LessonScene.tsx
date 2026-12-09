@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Simulator } from '../../sim/ui/Simulator';
 import type { SceneConfig, SimulatorEvent } from '../../sim';
+import type { SimulatorProps } from '../../sim/ui/types';
 import { useStore } from '../context';
 import { simSettings } from '../theme';
+
+type SimulatorType = (props: SimulatorProps) => preact.JSX.Element | null;
 
 /**
  * Renders <Simulator scene settings onEvent> once the scene scrolls near the viewport, inside a
@@ -30,6 +32,20 @@ export function LessonScene(props: { lessonId: string; scene: SceneConfig }) {
     return () => io.disconnect();
   }, [visible]);
 
+  // The simulator's code (engine, bots, worker client) loads only once the scene is near the viewport.
+  const [Simulator, setSimulator] = useState<SimulatorType | null>(null);
+  useEffect(() => {
+    if (!visible) return;
+    let live = true;
+    import('../../sim/ui/Simulator').then(
+      (m) => live && setSimulator(() => m.Simulator as SimulatorType),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [visible]);
+
   const done = store.lesson(lessonId)?.scenes[scene.id]?.completed === true;
   const onEvent = (e: SimulatorEvent) => {
     if (e.type === 'step-completed') {
@@ -44,7 +60,7 @@ export function LessonScene(props: { lessonId: string; scene: SceneConfig }) {
         {done && <span class="badge tier-good">Done</span>}
       </header>
       <div ref={ref} class="scene-body" data-live={visible ? 'true' : 'false'}>
-        {visible && (
+        {visible && Simulator && (
           <Simulator scene={scene} settings={simSettings(store.settings)} onEvent={onEvent} />
         )}
       </div>

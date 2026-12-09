@@ -19,7 +19,6 @@ export function ChartScreen({ id, query }: { id: string; query: URLSearchParams 
   // the chart page has painted, so the content chunk stays off the critical path to LCP.
   const [painted, setPainted] = useState(false);
   const [viewFailed, setViewFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
   const [View, setView] = useState<typeof import('../components/ChartView').ChartView | null>(null);
   useEffect(() => {
     const raf = requestAnimationFrame(() => requestAnimationFrame(() => setPainted(true)));
@@ -34,7 +33,7 @@ export function ChartScreen({ id, query }: { id: string; query: URLSearchParams 
       live = false;
       cancelAnimationFrame(raf);
     };
-  }, [attempt]);
+  }, []);
   const content = useRouteContent(useProvidedContent(), painted);
   const def = CHART_INDEX.find((c) => c.id === id);
   const store = useStore();
@@ -83,7 +82,7 @@ export function ChartScreen({ id, query }: { id: string; query: URLSearchParams 
           tools
         />
       ) : viewFailed ? (
-        <ChartLoadFailed id={id} onRetry={() => setAttempt((n) => n + 1)} />
+        <ChartLoadFailed id={id} />
       ) : (
         <div
           class="chart-view"
