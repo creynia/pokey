@@ -1,0 +1,487 @@
+[
+  {
+    "term": "All-in",
+    "definition": "Betting all your chips. You can only win from each opponent what you put in.",
+    "seeAlso": "betting-structures",
+    "see": [
+      "side-pot"
+    ]
+  },
+  {
+    "term": "Big blind (BB)",
+    "slug": "big-blind",
+    "definition": "The larger forced bet, posted two seats left of the button; also the unit for stakes and win rates (bb).",
+    "seeAlso": "table-and-positions",
+    "see": [
+      "small-blind",
+      "button"
+    ]
+  },
+  {
+    "term": "Small blind (SB)",
+    "slug": "small-blind",
+    "definition": "The smaller forced bet, half the big blind, one seat left of the button.",
+    "seeAlso": "table-and-positions",
+    "see": [
+      "big-blind",
+      "button"
+    ]
+  },
+  {
+    "term": "Button (BTN)",
+    "slug": "button",
+    "definition": "The dealer disc; the seat that acts last after the flop.",
+    "seeAlso": "table-and-positions",
+    "see": [
+      "position"
+    ]
+  },
+  {
+    "term": "UTG / HJ / CO",
+    "slug": "utg-hj-co",
+    "definition": "Under the gun, hijack, cutoff: the 6-max seats from first to act to just before the button.",
+    "seeAlso": "table-and-positions",
+    "see": [
+      "position",
+      "button"
+    ]
+  },
+  {
+    "term": "Position",
+    "definition": "Where you act relative to others; \"in position\" means acting after your opponent.",
+    "seeAlso": "position",
+    "see": [
+      "button",
+      "utg-hj-co"
+    ]
+  },
+  {
+    "term": "Preflop / flop / turn / river",
+    "slug": "betting-rounds",
+    "definition": "The four betting rounds: before the board, after three cards, after the fourth, after the fifth.",
+    "seeAlso": "a-hand-of-holdem"
+  },
+  {
+    "term": "Board",
+    "definition": "The community cards everyone shares.",
+    "seeAlso": "a-hand-of-holdem",
+    "see": [
+      "hole-cards"
+    ]
+  },
+  {
+    "term": "Hole cards",
+    "definition": "Your private cards: two in Hold'em, four or five in Omaha.",
+    "seeAlso": "a-hand-of-holdem",
+    "see": [
+      "board"
+    ]
+  },
+  {
+    "term": "Check / bet / call / raise / fold",
+    "slug": "actions",
+    "definition": "The five things you can do on your turn: pass, put chips in first, match a bet, increase it, or give up the hand.",
+    "seeAlso": "a-hand-of-holdem"
+  },
+  {
+    "term": "Limp",
+    "definition": "Calling the big blind preflop instead of raising.",
+    "seeAlso": "opening-ranges"
+  },
+  {
+    "term": "Open",
+    "definition": "The first raise of a hand.",
+    "seeAlso": "opening-ranges"
+  },
+  {
+    "term": "3-bet / 4-bet",
+    "slug": "3-bet",
+    "definition": "A re-raise of a raise; the re-raise of that.",
+    "seeAlso": "facing-a-raise"
+  },
+  {
+    "term": "Range",
+    "definition": "All the hands a player could have in a spot.",
+    "seeAlso": "opening-ranges"
+  },
+  {
+    "term": "Combo",
+    "definition": "One specific pair of cards; AK has 16 combos (4 suited, 12 offsuit).",
+    "seeAlso": "opening-ranges"
+  },
+  {
+    "term": "Suited / offsuit",
+    "slug": "suited",
+    "definition": "Same suit / different suits.",
+    "seeAlso": "starting-odds"
+  },
+  {
+    "term": "No-limit (NL)",
+    "slug": "no-limit",
+    "definition": "You may bet any amount up to all your chips.",
+    "seeAlso": "betting-structures",
+    "see": [
+      "pot-limit",
+      "min-raise"
+    ]
+  },
+  {
+    "term": "Pot-limit (PL)",
+    "slug": "pot-limit",
+    "definition": "The biggest raise is: call, then raise the size of the pot.",
+    "seeAlso": "betting-structures",
+    "see": [
+      "no-limit"
+    ]
+  },
+  {
+    "term": "Min-raise",
+    "definition": "The smallest legal raise: by at least the last bet or raise.",
+    "seeAlso": "betting-structures"
+  },
+  {
+    "term": "String bet",
+    "definition": "Putting chips in over several motions without declaring; not allowed.",
+    "seeAlso": "playing-for-real"
+  },
+  {
+    "term": "Showdown",
+    "definition": "Players still in after the river show their hands.",
+    "seeAlso": "pots-and-showdown",
+    "see": [
+      "muck",
+      "split-pot"
+    ]
+  },
+  {
+    "term": "Muck",
+    "definition": "Throw away your cards face down; also the discard pile.",
+    "seeAlso": "pots-and-showdown"
+  },
+  {
+    "term": "Side pot",
+    "definition": "A separate pot for chips an all-in player can't win.",
+    "seeAlso": "pots-and-showdown",
+    "see": [
+      "all-in",
+      "split-pot"
+    ]
+  },
+  {
+    "term": "Split pot",
+    "definition": "A pot shared by tied hands (or by high and low in Hi-Lo).",
+    "seeAlso": "pots-and-showdown",
+    "see": [
+      "side-pot",
+      "showdown"
+    ]
+  },
+  {
+    "term": "Rake",
+    "definition": "The card room's cut of each pot.",
+    "seeAlso": "bankroll-and-rake"
+  },
+  {
+    "term": "Kicker",
+    "definition": "A side card that breaks ties between equal hands.",
+    "seeAlso": "hand-rankings",
+    "see": [
+      "counterfeit"
+    ]
+  },
+  {
+    "term": "Set / trips",
+    "slug": "set",
+    "definition": "Three of a kind: a set uses a pocket pair, trips use a board pair.",
+    "seeAlso": "hand-rankings"
+  },
+  {
+    "term": "Wheel",
+    "definition": "5-4-3-2-A: the lowest straight and the best low.",
+    "seeAlso": "hand-rankings"
+  },
+  {
+    "term": "Counterfeit",
+    "definition": "When a board card makes your hand worse or ties it away (two pair overtaken, A-2 low duplicated).",
+    "seeAlso": "scoop-and-quarter",
+    "see": [
+      "kicker"
+    ]
+  },
+  {
+    "term": "The nuts",
+    "definition": "The best possible hand on the current board.",
+    "seeAlso": "finding-the-nuts",
+    "see": [
+      "outs"
+    ]
+  },
+  {
+    "term": "Outs",
+    "definition": "Cards that should turn your hand into the winner.",
+    "seeAlso": "counting-outs",
+    "see": [
+      "dirty-outs",
+      "draw",
+      "rule-of-2-and-4"
+    ]
+  },
+  {
+    "term": "Dirty outs",
+    "definition": "Outs that also improve an opponent past you.",
+    "seeAlso": "counting-outs",
+    "see": [
+      "outs"
+    ]
+  },
+  {
+    "term": "Draw",
+    "definition": "A hand that needs more cards: flush draw, straight draw.",
+    "seeAlso": "counting-outs",
+    "see": [
+      "outs"
+    ]
+  },
+  {
+    "term": "Open-ended straight draw",
+    "slug": "open-ended-straight-draw",
+    "definition": "Four in a row needing one of two ranks: 8 outs.",
+    "seeAlso": "counting-outs",
+    "see": [
+      "gutshot",
+      "outs"
+    ]
+  },
+  {
+    "term": "Gutshot",
+    "definition": "A straight draw needing one rank in the middle: 4 outs.",
+    "seeAlso": "counting-outs",
+    "see": [
+      "open-ended-straight-draw",
+      "outs"
+    ]
+  },
+  {
+    "term": "Rule of 2 and 4",
+    "definition": "Outs × 2 ≈ % with one card to come; × 4 with two (seen for one price).",
+    "seeAlso": "rule-of-2-and-4",
+    "see": [
+      "outs",
+      "pot-odds"
+    ]
+  },
+  {
+    "term": "Pot odds",
+    "definition": "The ratio of the pot to the price of a call.",
+    "seeAlso": "pot-odds",
+    "see": [
+      "required-equity",
+      "implied-odds"
+    ]
+  },
+  {
+    "term": "Required equity",
+    "definition": "The share of the time a call must win to break even: call ÷ pot after calling.",
+    "seeAlso": "pot-odds",
+    "see": [
+      "pot-odds",
+      "equity"
+    ]
+  },
+  {
+    "term": "Implied odds",
+    "definition": "Money you expect to win later when you hit, which can justify a call.",
+    "seeAlso": "pot-odds",
+    "see": [
+      "pot-odds",
+      "reverse-implied-odds"
+    ]
+  },
+  {
+    "term": "Reverse implied odds",
+    "definition": "Money you lose later when you hit a second-best hand.",
+    "seeAlso": "playing-draws",
+    "see": [
+      "implied-odds"
+    ]
+  },
+  {
+    "term": "Equity",
+    "definition": "Your share of the pot if all cards were dealt out with no more betting.",
+    "seeAlso": "equity-and-ev",
+    "see": [
+      "ev",
+      "required-equity"
+    ]
+  },
+  {
+    "term": "EV",
+    "definition": "Expected value: what a choice wins or loses on average.",
+    "seeAlso": "equity-and-ev",
+    "see": [
+      "equity",
+      "fold-equity"
+    ]
+  },
+  {
+    "term": "Fold equity",
+    "definition": "The value of the chance your opponent folds to your bet.",
+    "seeAlso": "equity-and-ev",
+    "see": [
+      "ev",
+      "mdf"
+    ]
+  },
+  {
+    "term": "MDF",
+    "definition": "Minimum defence frequency: how often you must continue so bluffs can't auto-profit: pot ÷ (pot + bet).",
+    "seeAlso": "equity-and-ev",
+    "see": [
+      "fold-equity",
+      "bluff"
+    ]
+  },
+  {
+    "term": "C-bet",
+    "definition": "A continuation bet on the flop by the preflop raiser.",
+    "seeAlso": "c-betting"
+  },
+  {
+    "term": "Board texture",
+    "definition": "How connected and suited a board is: dry or wet.",
+    "seeAlso": "c-betting"
+  },
+  {
+    "term": "Value bet",
+    "definition": "A bet that wants a call from a worse hand.",
+    "seeAlso": "value-and-bluffs"
+  },
+  {
+    "term": "Bluff",
+    "definition": "A bet that wants a better hand to fold.",
+    "seeAlso": "value-and-bluffs"
+  },
+  {
+    "term": "Semi-bluff",
+    "definition": "A bet with a draw: wins if they fold or if you hit.",
+    "seeAlso": "playing-draws"
+  },
+  {
+    "term": "Pot control",
+    "definition": "Keeping the pot small with a medium hand.",
+    "seeAlso": "turn-and-river"
+  },
+  {
+    "term": "Bluff-catcher",
+    "definition": "A hand that beats only bluffs.",
+    "seeAlso": "turn-and-river"
+  },
+  {
+    "term": "Exactly two",
+    "definition": "Omaha's rule: use exactly two hole cards and three board cards.",
+    "seeAlso": "omaha-rules"
+  },
+  {
+    "term": "Double-suited",
+    "definition": "An Omaha hand with two cards each of two suits.",
+    "seeAlso": "plo-starting-hands"
+  },
+  {
+    "term": "Rundown",
+    "definition": "Four connected cards in Omaha, like J-T-9-8.",
+    "seeAlso": "plo-starting-hands"
+  },
+  {
+    "term": "Dangler",
+    "definition": "An Omaha hole card that doesn't work with the other three.",
+    "seeAlso": "plo-starting-hands"
+  },
+  {
+    "term": "Wrap",
+    "definition": "An Omaha straight draw with more than 8 outs, up to 20.",
+    "seeAlso": "plo-outs-and-wraps"
+  },
+  {
+    "term": "Redraw",
+    "definition": "A draw to a better hand while already holding a good one.",
+    "seeAlso": "plo-outs-and-wraps"
+  },
+  {
+    "term": "SPR",
+    "definition": "Stack-to-pot ratio on the flop: how deep the remaining money is relative to the pot.",
+    "seeAlso": "plo-postflop"
+  },
+  {
+    "term": "Blocker",
+    "definition": "A card you hold that makes some opponent hands impossible.",
+    "seeAlso": "plo-postflop"
+  },
+  {
+    "term": "PLO / PLO5",
+    "slug": "plo",
+    "definition": "Pot-Limit Omaha with four / five hole cards.",
+    "seeAlso": "omaha-rules"
+  },
+  {
+    "term": "Hi-Lo (8-or-better)",
+    "slug": "hi-lo",
+    "definition": "Split-pot Omaha: half to the best high, half to the best low of five different cards 8 or lower.",
+    "seeAlso": "hilo-rules"
+  },
+  {
+    "term": "Qualify",
+    "definition": "A low qualifies if it has five different ranks 8 or lower.",
+    "seeAlso": "hilo-rules"
+  },
+  {
+    "term": "Scoop",
+    "definition": "Win the whole pot in Hi-Lo.",
+    "seeAlso": "scoop-and-quarter"
+  },
+  {
+    "term": "Quartered",
+    "definition": "Tie for one half of a Hi-Lo pot and get a quarter.",
+    "seeAlso": "scoop-and-quarter"
+  },
+  {
+    "term": "Big O",
+    "definition": "Five-card Omaha Hi-Lo, pot-limit.",
+    "seeAlso": "big-o"
+  },
+  {
+    "term": "VPIP",
+    "definition": "How often a player voluntarily puts money in preflop.",
+    "seeAlso": "player-types"
+  },
+  {
+    "term": "Rock / calling station / maniac / TAG / LAG",
+    "slug": "player-types",
+    "definition": "The five player types pokey's bots play.",
+    "seeAlso": "player-types"
+  },
+  {
+    "term": "bb/100",
+    "definition": "Big blinds won per 100 hands: the standard win rate.",
+    "seeAlso": "bankroll-and-rake"
+  },
+  {
+    "term": "Standard deviation",
+    "definition": "How much results swing around the win rate, in bb/100.",
+    "seeAlso": "bankroll-and-rake"
+  },
+  {
+    "term": "Risk of ruin",
+    "definition": "The chance a bankroll goes to zero at a given win rate and swing size.",
+    "seeAlso": "bankroll-and-rake"
+  },
+  {
+    "term": "Tilt",
+    "definition": "Playing worse because of emotion, usually after losses.",
+    "seeAlso": "playing-for-real"
+  },
+  {
+    "term": "Time bank",
+    "definition": "Extra thinking time online.",
+    "seeAlso": "playing-for-real"
+  }
+]
