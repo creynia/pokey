@@ -44,6 +44,10 @@ WPs read this before touching a contract.
 | 18 | `flash/types.ts` | `DeckGenerator.card(code, instance?)` and `SrsItem.box: Box` added. | Instanced cards and a typed box (R18). |
 | 19 | `strip grep` | Narrowed in architecture 2.5 to `trips (bet\|side\|paytable\|pay)`, so `HandCategory` keeps `'trips'` byte-for-byte; `round-trips` no longer matters. | Review. |
 | 20 | `bots/types.ts` | Verbatim from simulator 4.1 except R8: `facingRaise` replaces `threeBet` / `callOpen`; excluded from Prettier. | R8. |
+| 21 | `engine/types.ts` `HandState` | Added `blindAmounts: { sb, bb }` and `chipUnit` (approved by main; `PublicHandState` inherits them). | `legalActions` needs the big blind and the unit from the hand alone. |
+| 22 | `engine/betting.ts` | `legalActions`, `validateAction`, `presetTo`, `sizePresets` take a structural `BettingView` (satisfied by `HandState` and `PublicHandState`, never reads `hole` or `runout`). `potsOf` / `totalPot` take `PotPlayer`. | Bots and advice query the public view (R5). |
+| 23 | `engine/table.ts` | `startHand(table, { forced? })` has an extra optional argument; it throws while a hand is in progress and syncs stacks from a completed `table.hand`; `dealHandState` rejects stacks off the 5¢ unit. | Scenes and replays need forced decks; R1. |
+| 24 | `engine/betting.ts` `sizePresets` | Pot-limit offers `min / half / pot`; no-limit `min / third / half / two-thirds / pot / all-in`; an `all-in` label wins a dedup. | Spec 3.7 / 5.2, R3. |
 
 ## Branding
 
