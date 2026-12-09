@@ -40,7 +40,7 @@ export function LessonScene(props: { lessonId: string; scene: SceneConfig }) {
   return (
     <section class="scene card" aria-label={scene.title ?? 'Practice table'}>
       <header class="scene-head">
-        <h3>{scene.title ?? 'Try it'}</h3>
+        <h2>{scene.title ?? 'Try it'}</h2>
         {done && <span class="badge tier-good">Done</span>}
       </header>
       <div ref={ref} class="scene-body" data-live={visible ? 'true' : 'false'}>

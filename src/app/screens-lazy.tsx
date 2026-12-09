@@ -15,10 +15,12 @@ export const DeckScreen = lazyScreen(() =>
   import('./screens/DeckScreen').then((m) => m.DeckScreen),
 );
 export const Study = lazyScreen(() => import('./screens/Study').then((m) => m.Study));
-export const Play = lazyScreen(() => import('./screens/Play').then((m) => m.Play));
+export const Play = lazyScreen(() => import('./screens/Play').then((m) => m.Play), false, true);
 export const History = lazyScreen(() => import('./screens/History').then((m) => m.History));
-export const HandReplayScreen = lazyScreen(() =>
-  import('./screens/HandReplayScreen').then((m) => m.HandReplayScreen),
+export const HandReplayScreen = lazyScreen(
+  () => import('./screens/HandReplayScreen').then((m) => m.HandReplayScreen),
+  false,
+  true,
 );
 export const Learn = lazyScreen(() => import('./screens/Learn').then((m) => m.Learn), true);
 export const LessonView = lazyScreen(

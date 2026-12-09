@@ -84,7 +84,7 @@ export function Home() {
   const started =
     !!content && (done > 0 || content.lessons.some((l) => store.status(l.id) === 'progress'));
   const due = dueSummary(store.flash, content, localDay());
-  const action = quickPlayAction(store.play, s.game, s.stakes, store.heroStackCents());
+  const action = quickPlayAction(store.play, s.game, s.stakes, store.heroStackCents(s.game));
   const recent = store.snapshot.recentCharts;
   return (
     <div class="page home">

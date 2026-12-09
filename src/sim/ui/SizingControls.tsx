@@ -65,7 +65,7 @@ export function SizingControls({
             aria-pressed={p.to === value}
             disabled={disabled}
             data-preset={p.preset}
-            aria-label={`${PRESET_LABEL[p.preset]} ${money(p.to)}, ${PRESET_NAME[p.preset]}`}
+            aria-label={`${PRESET_LABEL[p.preset]} ${money(p.to)}${evByPreset?.[p.preset] ? ` ${evByPreset[p.preset]}` : ''}, ${PRESET_NAME[p.preset]}`}
             onClick={() => onChange(p.to)}
           >
             <span class="sim-chip-label">{PRESET_LABEL[p.preset]}</span>

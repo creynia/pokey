@@ -193,13 +193,39 @@ export class Store {
     }
   }
 
-  /**
-   * The hero's stack at the saved table, in cents, or undefined when there is none.
-   * TODO(integration): hero stack. The `pokey:table:v1` snapshot is owned by sim/ui and its shape
-   * is not defined yet, so the app cannot read the stack; callers treat undefined as "no table".
-   */
-  heroStackCents(): number | undefined {
-    return undefined;
+  /** The saved table snapshot (opaque; sim/ui owns the shape), or null. */
+  readTable(): unknown {
+    try {
+      const raw = this.storage.getItem(TABLE_KEY);
+      return raw ? (JSON.parse(raw) as unknown) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  writeTable(snapshot: unknown): void {
+    try {
+      this.storage.setItem(TABLE_KEY, JSON.stringify(snapshot));
+    } catch {
+      /* best effort: a table that cannot be saved is just not resumed */
+    }
+  }
+
+  writeHistory(items: unknown[]): void {
+    try {
+      this.storage.setItem(HISTORY_KEY, JSON.stringify(items));
+    } catch {
+      /* best effort */
+    }
+  }
+
+  /** The hero's chips at the saved table of `game`, in cents, or undefined when there is none. */
+  heroStackCents(game?: GameId): number | undefined {
+    const t = this.readTable();
+    if (typeof t !== 'object' || t === null) return undefined;
+    if (game !== undefined && (t as { game?: unknown }).game !== game) return undefined;
+    const h = (t as { hero?: unknown }).hero;
+    return typeof h === 'number' && Number.isFinite(h) && h >= 0 ? h : undefined;
   }
 
   /** R12: a busted hero starts over at the default bankroll; the reset is counted, never hidden. */
@@ -210,6 +236,7 @@ export class Store {
       bankrollCents: { ...this.data.play.bankrollCents, [game]: START_BANKROLL_CENTS },
       stats: { ...this.data.play.stats, [game]: { ...stats, resets: stats.resets + 1 } },
     });
+    this.flush();
   }
 
   updateSettings(patch: Partial<Settings>) {

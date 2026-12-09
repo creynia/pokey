@@ -64,6 +64,8 @@ export async function preloadRoutes(withContent = true): Promise<void> {
 export function lazyScreen<P extends object>(
   load: Loader<P>,
   needsContent = false,
+  /** The screen is `page-wide`: its placeholder is too, so `main` does not widen when it mounts. */
+  wide = false,
 ): ComponentType<P> {
   const entry: Entry<P> = { load, needsContent };
   entries.push(entry as Entry<never>);
@@ -101,7 +103,7 @@ export function lazyScreen<P extends object>(
       // A visible skeleton that reserves roughly a screen, so nothing blank flashes and the tab
       // bar and scroll position do not jump. Not a live region: it is silent.
       return (
-        <div class="page route-loading" aria-busy="true">
+        <div class={`page${wide ? ' page-wide' : ''} route-loading`} aria-busy="true">
           <p class="muted">Loading…</p>
           <span class="skel-block" aria-hidden="true" />
           <span class="skel-block" aria-hidden="true" />

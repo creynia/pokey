@@ -39,3 +39,14 @@ test('a cold load of a lesson page works', async ({ page }) => {
   await expect(page.locator('main h1').first()).toBeVisible();
   await expect(page.locator('.route-loading, .route-failed')).toHaveCount(0);
 });
+
+test('a real visit to Home fetches no simulator chunk or test hook', async ({ page }) => {
+  const scripts: string[] = [];
+  page.on('request', (r) => {
+    if (r.resourceType() === 'script') scripts.push(new URL(r.url()).pathname);
+  });
+  await page.goto('/');
+  await expect(page.locator('main h1').first()).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  expect(scripts.filter((s) => /\/(sim-[^/]*|test-hook-[^/]*)\.js$/.test(s))).toEqual([]);
+});

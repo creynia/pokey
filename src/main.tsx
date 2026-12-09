@@ -12,8 +12,9 @@ import './app/styles/app.css';
 const store = new Store();
 applyTheme(store.settings);
 registerSW();
-// The e2e test hook loads after first paint, so its EV clients stay out of Home's JS (I095).
-void import('./app/test-hook');
+// The e2e test hook (and the EV client chunks it pulls in) loads only when a test opts in, so
+// real visits never fetch or evaluate it before first paint (I095; Play LCP).
+if ('__POKEY_TEST__' in window) void import('./app/test-hook');
 
 render(
   <AppProviders content={content} store={store}>
