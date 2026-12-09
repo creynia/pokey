@@ -88,3 +88,38 @@ export function pickIndex(h: Holdings, u: number): number {
   }
   return lo;
 }
+
+/**
+ * Draws one joint holding per opponent, each by its own weights, and rejects the WHOLE draw when any
+ * two share a card (or touch `base`), so every marginal respects card removal exactly. `used` is
+ * scratch (52 entries); `pick` receives the holding index per opponent. False after `maxTries`.
+ */
+export function drawJoint(
+  opps: readonly Holdings[],
+  base: Uint8Array,
+  used: Uint8Array,
+  next: () => number,
+  pick: ArrayLike<number> & { [i: number]: number },
+  maxTries = 400,
+): boolean {
+  for (let t = 0; t < maxTries; t++) {
+    used.set(base);
+    let clash = false;
+    for (let i = 0; i < opps.length && !clash; i++) {
+      const o = opps[i]!;
+      const idx = pickIndex(o, next());
+      const holeN = o.holeN;
+      for (let j = 0; j < holeN; j++) {
+        const c = o.cards[idx * holeN + j]!;
+        if (used[c]) {
+          clash = true;
+          break;
+        }
+        used[c] = 1;
+      }
+      pick[i] = idx;
+    }
+    if (!clash) return true;
+  }
+  return false;
+}
