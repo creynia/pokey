@@ -57,6 +57,11 @@ export function dealHandState(
   forced?: ForcedDeal,
 ): { hand: HandState; events: GameEvent[] } {
   const seats = SEAT_IDS.filter((s) => (stacks[s] ?? 0) > 0);
+  for (const s of seats)
+    if (stacks[s]! % config.chipUnit !== 0)
+      throw new Error(
+        `Seat ${s} stack ${stacks[s]} is not a multiple of the ${config.chipUnit}c chip unit`,
+      );
   if (seats.length < 2) throw new Error('Need at least two funded seats to deal');
   const headsUp = seats.length === 2;
   const sbSeat = headsUp ? button : nextAfter(button, seats);
@@ -134,6 +139,8 @@ export function startHand(
   table: TableState,
   opts?: { forced?: ForcedDeal },
 ): { table: TableState; events: GameEvent[] } {
+  if (table.hand && table.hand.phase !== 'complete')
+    throw new Error('startHand: the current hand is still in progress');
   const base = table.hand?.phase === 'complete' ? settleTable(table, table.hand) : table;
   const { config } = base;
   const stacks: Partial<Record<SeatIndex, Cents>> = { ...base.stacks };
