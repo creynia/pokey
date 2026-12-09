@@ -22,7 +22,11 @@ export function ChartScreen({ id, query }: { id: string; query: URLSearchParams 
   const [View, setView] = useState<typeof import('../components/ChartView').ChartView | null>(null);
   useEffect(() => {
     const raf = requestAnimationFrame(() => requestAnimationFrame(() => setPainted(true)));
-    // the chart itself loads after the page frame is up, so the heading and summary paint first
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  // the chart itself loads after the page frame is up, so the heading and summary paint first
+  useEffect(() => {
+    if (!painted) return;
     let live = true;
     setViewFailed(false);
     import('../components/ChartView').then(
@@ -31,9 +35,8 @@ export function ChartScreen({ id, query }: { id: string; query: URLSearchParams 
     );
     return () => {
       live = false;
-      cancelAnimationFrame(raf);
     };
-  }, []);
+  }, [painted]);
   const content = useRouteContent(useProvidedContent(), painted);
   const def = CHART_INDEX.find((c) => c.id === id);
   const store = useStore();
