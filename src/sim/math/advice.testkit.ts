@@ -43,7 +43,7 @@ export function scenario(opts: {
   const stacks: Partial<Record<SeatIndex, Cents>> = {};
   for (const s of opts.seats) stacks[s] = opts.stack ?? 10000;
   const holes: Record<number, string[]> = {};
-  for (const [k, v] of Object.entries(opts.holes)) holes[Number(k)] = v!.split(' ');
+  for (const [k, v] of Object.entries(opts.holes)) holes[Number(k)] = v.split(' ');
   const forced = {
     hole: holes as Record<SeatIndex, string[]>,
     ...(opts.board ? { board: opts.board.split(' ') } : {}),

@@ -155,11 +155,13 @@ describe('advice: honesty and multiway', () => {
           [2, 'fold'],
         ],
       }).pub;
-    const a = run(adviceReq(mk('2c 3d'), { seed: 3, maxMs: 100000 }), mockPolicy);
-    const b = run(adviceReq(mk('Ad Ac'), { seed: 3, maxMs: 100000 }), mockPolicy);
-    expect(JSON.stringify(a, (_, v) => (typeof v === 'bigint' ? v.toString() : v))).toEqual(
-      JSON.stringify(b, (_, v) => (typeof v === 'bigint' ? v.toString() : v)),
-    );
+    const a = run(adviceReq(mk('2c 3d'), { seed: 3, maxMs: 0 }), mockPolicy);
+    const b = run(adviceReq(mk('Ad Ac'), { seed: 3, maxMs: 0 }), mockPolicy);
+    const ser = (x: unknown): string =>
+      JSON.stringify(x, (_k: string, v: unknown): unknown =>
+        typeof v === 'bigint' ? v.toString() : v,
+      );
+    expect(ser(a)).toEqual(ser(b));
   });
   it('multiway: rollout EVs with standard errors, deterministic per seed', () => {
     const sc = scenario({
@@ -176,7 +178,7 @@ describe('advice: honesty and multiway', () => {
         [2, 'check'],
       ],
     });
-    const req = adviceReq(sc.pub, { seed: 21, maxMs: 100000 });
+    const req = adviceReq(sc.pub, { seed: 21, maxMs: 0 });
     const a = run(req, mockPolicy);
     const b = run(req, mockPolicy);
     expect(JSON.stringify(a)).toEqual(JSON.stringify(b));

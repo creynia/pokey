@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseCards } from '../engine/cards';
 import { PLO4_SHARES, PLO5_SHARES } from './tables/ploShares';
-import { ploBreakdown, ploOpens, ploPoints, type PloGame, type PloSeat } from './ploPoints';
+import { ploBreakdown, ploOpens, ploPoints, type PloSeat } from './ploPoints';
 
 const pts = (s: string) => ploPoints(parseCards(s));
 
