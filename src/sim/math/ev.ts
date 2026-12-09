@@ -8,7 +8,7 @@ import { potsOf } from '../engine/pots';
 import type { Action, Card, HandState, LegalActions, SeatIndex } from '../engine/types';
 import { GAMES } from '../engine/games';
 import { botView, withHoles } from './history';
-import { buildHoldings, pickIndex, type Holdings } from './holdings';
+import { buildHoldings, drawJoint, type Holdings } from './holdings';
 import type { OppRange } from './rangeModel';
 import { Prng } from './prng';
 import {
@@ -145,6 +145,21 @@ export function evHeadsUp(
   hu: HuData,
   style: string,
 ): RawEv | null {
+  const g = evHeadsUpGen(s0, hero, a, hu, style);
+  for (;;) {
+    const r = g.next();
+    if (r.done) return r.value;
+  }
+}
+
+/** As `evHeadsUp`, yielding about every 200 holdings. */
+export function* evHeadsUpGen(
+  s0: HandState,
+  hero: SeatIndex,
+  a: Action,
+  hu: HuData,
+  style: string,
+): Generator<undefined, RawEv | null, void> {
   const s1 = tryApply(s0, a);
   if (!s1) return null;
   if (isClosed(s0, s1)) return null;
@@ -155,8 +170,10 @@ export function evHeadsUp(
   const view = botView(s1, oppSeat, style);
   // distributions per holding -> distinct responses
   const probs = new Map<string, { type: Action['type']; to?: number; p: Float64Array }>();
+  const hole: Card[] = new Array<Card>(holeN).fill(0);
   for (let h = 0; h < n; h++) {
-    const hole = Array.from(hu.hold.cards.subarray(h * holeN, (h + 1) * holeN));
+    if (h % 200 === 0) yield undefined;
+    for (let j = 0; j < holeN; j++) hole[j] = hu.hold.cards[h * holeN + j]!;
     const dist: ActionDistribution = hu.policy(view, hole);
     for (const o of dist.options) {
       const act = toEngineAction(s1, oppSeat, o);
@@ -269,35 +286,23 @@ export function rolloutBatch(
   const used = new Uint8Array(52);
   const hi = new Int32Array(7);
   const lo = new Int32Array(7);
-  const heroLegal0 = legalActions(s0, hero);
-  void heroLegal0;
+  const prng = new Prng(1);
+  const rng = new Prng(1);
+  const baseUsed = new Uint8Array(52);
+  for (const c of ctx.heroHole) baseUsed[c] = 1;
+  for (const c of ctx.board) baseUsed[c] = 1;
+  const holes = new Map<SeatIndex, readonly Card[]>();
+  const holdsOf = opps.map((o) => o.hold);
+  const pickBuf = new Array<number>(opps.length).fill(0);
   for (let i = from; i < to; i++) {
-    const prng = new Prng(ctx.seed * 1000003 + i * 7919 + 1);
-    // joint holdings
-    used.fill(0);
-    for (const c of ctx.heroHole) used[c] = 1;
-    for (const c of ctx.board) used[c] = 1;
-    const picked: number[] = [];
-    let ok = true;
-    for (const o of opps) {
-      let found = false;
-      for (let t = 0; t < 60 && !found; t++) {
-        const idx = pickIndex(o.hold, prng.next());
-        let clash = false;
-        for (let j = 0; j < holeN; j++) if (used[o.hold.cards[idx * holeN + j]!]) clash = true;
-        if (!clash) {
-          for (let j = 0; j < holeN; j++) used[o.hold.cards[idx * holeN + j]!] = 1;
-          picked.push(idx);
-          found = true;
-        }
-      }
-      if (!found) ok = false;
-    }
-    if (!ok) {
+    prng.reseed(ctx.seed * 1000003 + i * 7919 + 1);
+    // joint holdings (whole-draw rejection keeps every marginal exact)
+    const picked = pickBuf;
+    if (!drawJoint(holdsOf, baseUsed, used, () => prng.next(), picked)) {
       for (let c = 0; c < candidates.length; c++) out[c]![i] = NaN;
       continue;
     }
-    const holes = new Map<SeatIndex, readonly Card[]>();
+    holes.clear();
     holes.set(hero, ctx.heroHole);
     opps.forEach((o, k) => {
       holes.set(
@@ -311,18 +316,16 @@ export function rolloutBatch(
     const boards: number[][] = [];
     for (let r = 0; r < ctx.runouts; r++) {
       const take: number[] = [];
-      const mark = new Set<number>();
       for (let j = 0; j < need; j++) {
         let c = prng.below(52);
-        while (used[c] || mark.has(c)) c = prng.below(52);
-        mark.add(c);
+        while (used[c] || take.includes(c)) c = prng.below(52);
         take.push(c);
       }
       boards.push([...ctx.board, ...take]);
     }
     for (let ci = 0; ci < candidates.length; ci++) {
       const cand = candidates[ci]!;
-      const rng = new Prng(ctx.seed * 99991 + i * 104729 + 3);
+      rng.reseed(ctx.seed * 99991 + i * 104729 + 3);
       let s: HandState | null = tryApply(s0h, cand);
       if (!s) {
         out[ci]![i] = NaN;
@@ -394,23 +397,23 @@ function contestedValue(
   const out = { eq: 0, hi: 0, lo: 0, scoop: 0, lowExists: 0 };
   for (const b of boards) {
     ctx.set(b);
-    const value = new Map<SeatIndex, { hi: number; lo: number }>();
-    const need = new Set<SeatIndex>();
-    for (const p of pots) for (const e of p.eligible) need.add(e);
-    for (const seat of need) {
-      const hole = holes.get(seat)!;
+    needSeat.fill(0);
+    for (const p of pots) for (const e of p.eligible) needSeat[e] = 1;
+    for (let seat = 0; seat < needSeat.length; seat++) {
+      if (!needSeat[seat]) continue;
+      const hole = holes.get(seat as SeatIndex)!;
       const h = shape.omaha
         ? omahaValue(ctx, hole, 0, holeN)
         : holdemValue(ctx, hole[0]!, hole[1]!);
       const l = shape.omaha && shape.hiLo ? omahaLowValue(ctx, hole, 0, holeN) : NO_LOW;
-      value.set(seat, { hi: h, lo: l });
+      seatHi[seat] = h;
+      seatLo[seat] = l;
     }
     for (const p of pots) {
       const order = [hero, ...p.eligible.filter((e) => e !== hero)];
       for (let k = 0; k < order.length; k++) {
-        const v = value.get(order[k]!)!;
-        hi[k] = v.hi;
-        lo[k] = v.lo;
+        hi[k] = seatHi[order[k]!]!;
+        lo[k] = seatLo[order[k]!]!;
       }
       heroShare(hi, lo, order.length, shape.hiLo, out);
       total += (p.amount * out.eq) / 120;
@@ -418,6 +421,10 @@ function contestedValue(
   }
   return total / boards.length;
 }
+
+const needSeat = new Uint8Array(16);
+const seatHi = new Int32Array(16);
+const seatLo = new Int32Array(16);
 
 export function describeGame(game: HandState['game']): { holeN: number } {
   return { holeN: GAMES[game].holeCards };

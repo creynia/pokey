@@ -47,8 +47,7 @@ export function baselineFor(
     return { baseline: { option: { type: 'check' }, source: 'pot-odds' } };
   };
   if (pub.phase !== 'preflop' || pub.viewerHole.length === 0) return potOddsPlay();
-  const seats = pub.players.map((p) => p.seat);
-  const pos = positionOf(seats, pub.button, hero);
+  const pos = positionOf(pub, hero);
   if (!pos) return potOddsPlay();
   const bb = pub.blindAmounts.bb;
   const unit = pub.chipUnit;
@@ -75,7 +74,7 @@ export function baselineFor(
       };
     }
     if (aggressive.length === 1 && calls === 0) {
-      const raiser = positionOf(seats, pub.button, aggressive[0]!.seat);
+      const raiser = positionOf(pub, aggressive[0]!.seat);
       const openTo = aggressive[0]!.to ?? pub.round.currentBet;
       let spot: 'bb-vs-btn' | 'btn-vs-open' | null = null;
       let label = '';
