@@ -1,12 +1,12 @@
 ---
 name: Lesson idea
-about: Suggest a lesson, quiz question or explanation to add or improve
+about: Suggest a lesson, chart, flashcard deck, quiz question or explanation to add or improve
 labels: lesson
 ---
 
-**Topic** (e.g. "Why you always bet 4x preflop with a pair", "The Blind pays on a flush or better")
+**Topic** (e.g. "Why Omaha hands play so close together", "Counting outs with a backdoor draw", "What counts as a qualifying low")
 
-**Who is it for?** (complete beginner / knows poker but not Omaha / wants perfect strategy)
+**Who is it for?** (complete beginner / knows Hold'em but not Omaha / wants solid strategy)
 
 **What should the learner be able to do or understand afterwards?**
 

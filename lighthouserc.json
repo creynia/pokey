@@ -6,7 +6,8 @@
       "url": [
         "http://localhost:4173/?lh=home#/",
         "http://localhost:4173/?lh=play#/play",
-        "http://localhost:4173/?lh=lesson#/learn"
+        "http://localhost:4173/?lh=chart#/practice/charts/outs-odds-nlhe",
+        "http://localhost:4173/?lh=lesson#/learn/welcome"
       ],
       "numberOfRuns": 3,
       "settings": {
@@ -17,7 +18,7 @@
     "assert": {
       "assertMatrix": [
         {
-          "matchingUrlPattern": "lh=(home|play)",
+          "matchingUrlPattern": "lh=(home|play|chart)",
           "assertions": {
             "categories:performance": [
               "error",

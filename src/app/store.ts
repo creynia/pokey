@@ -1,7 +1,11 @@
 import {
   TABLE_KEY,
   createStorage,
-  decodeImport,
+  decodeImportFull,
+  HISTORY_KEY,
+  MAX_RECENT_CHARTS,
+  START_BANKROLL_CENTS,
+  emptyPlayStats,
   defaultPersisted,
   encodeExport,
   loadDetailed,
@@ -11,6 +15,7 @@ import {
   type Settings,
   type StorageLike,
 } from './storage';
+import type { GameId } from '../sim/engine/types';
 import type { ContentBundle } from '../content/types';
 import type { FlashState } from '../sim/flash/types';
 
@@ -24,6 +29,7 @@ export class Store {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private unavailable = false; // localStorage missing: memory only
   private readOnly = false; // stored data is from a newer app: never overwrite it
+  private dirty = false; // unsaved changes: only these are written (another tab's data survives)
   private saveFailed = false; // a write was refused (quota)
 
   /** false when progress cannot be saved; the app shows a banner. Observable via subscribe(). */
@@ -70,6 +76,7 @@ export class Store {
 
   private commit(next: PersistedV1) {
     this.data = next; // new object identity on every change
+    this.dirty = true;
     this.listeners.forEach((l) => l());
     if (this.timer) clearTimeout(this.timer);
     this.timer = setTimeout(() => this.flush(), this.debounceMs);
@@ -79,8 +86,9 @@ export class Store {
   flush() {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
-    if (this.readOnly || this.unavailable) return;
+    if (this.readOnly || this.unavailable || !this.dirty) return;
     const ok = save(this.storage, this.data);
+    if (ok) this.dirty = false;
     if (ok === this.saveFailed) {
       this.saveFailed = !ok;
       this.listeners.forEach((l) => l());
@@ -174,30 +182,85 @@ export class Store {
 
   /** Drops the table snapshot (the error screen's "reset the table"); everything else stays. */
   clearTable() {
+    this.removeKey(TABLE_KEY);
+  }
+
+  private removeKey(key: string) {
     try {
-      this.storage.removeItem(TABLE_KEY);
+      this.storage.removeItem(key);
     } catch {
       /* best effort */
     }
+  }
+
+  /**
+   * The hero's stack at the saved table, in cents, or undefined when there is none.
+   * TODO(integration): hero stack. The `pokey:table:v1` snapshot is owned by sim/ui and its shape
+   * is not defined yet, so the app cannot read the stack; callers treat undefined as "no table".
+   */
+  heroStackCents(): number | undefined {
+    return undefined;
+  }
+
+  /** R12: a busted hero starts over at the default bankroll; the reset is counted, never hidden. */
+  resetBankroll(game: GameId) {
+    this.clearTable(); // a saved stack must not duplicate the chips the new bankroll gives
+    const stats = this.data.play.stats[game] ?? emptyPlayStats();
+    this.setPlay({
+      bankrollCents: { ...this.data.play.bankrollCents, [game]: START_BANKROLL_CENTS },
+      stats: { ...this.data.play.stats, [game]: { ...stats, resets: stats.resets + 1 } },
+    });
   }
 
   updateSettings(patch: Partial<Settings>) {
     this.commit({ ...this.data, settings: { ...this.data.settings, ...patch } });
   }
 
-  exportCode(): string {
-    return encodeExport(this.data);
+  /** Moves a chart to the front of the recent list (study's chart screen calls it on open). */
+  noteChart(id: string) {
+    const cur = this.data.recentCharts;
+    if (cur[0] === id) return;
+    const next = [id, ...cur.filter((c) => c !== id)].slice(0, MAX_RECENT_CHARTS);
+    this.commit({ ...this.data, recentCharts: next });
+  }
+
+  /** The stored hand history (opaque; sim/ui owns the shape), or [] when there is none. */
+  readHistory(): unknown[] {
+    try {
+      const v: unknown = JSON.parse(this.storage.getItem(HISTORY_KEY) ?? '[]');
+      return Array.isArray(v) ? v : [];
+    } catch {
+      return [];
+    }
+  }
+
+  exportCode(opts: { history?: boolean } = {}): string {
+    return encodeExport(this.data, opts.history ? this.readHistory() : undefined);
   }
 
   importCode(code: string): boolean {
-    const d = decodeImport(code);
-    if (!d) return false;
-    this.commit(d);
+    const r = decodeImportFull(code);
+    if (!r) return false;
+    // An import replaces everything: the old table and (unless the code has one) history go too.
+    this.commit(r.data);
+    this.clearTable();
+    if (r.history) {
+      try {
+        this.storage.setItem(HISTORY_KEY, JSON.stringify(r.history));
+      } catch {
+        /* best effort */
+      }
+    } else this.removeKey(HISTORY_KEY);
     return true;
   }
 
-  /** Clear lesson, flashcard and play progress (keeps settings unless `settings` is true). */
+  /**
+   * Clear lesson, flashcard and play progress, the saved table and the hand history (keeps
+   * settings unless `settings` is true).
+   */
   reset(settings = false) {
+    this.clearTable();
+    this.removeKey(HISTORY_KEY);
     const fresh = defaultPersisted();
     this.commit(settings ? fresh : { ...fresh, settings: this.data.settings });
   }

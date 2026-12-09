@@ -1085,3 +1085,30 @@ html[data-route='play'] body {
     color: LinkText;
   }
 }
+
+.home .card h2 {
+  margin-top: 0;
+}
+.home .card .btn-big {
+  margin-bottom: 0;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 0.6rem;
+}
+.home-foot p {
+  margin: 0.4rem 0;
+}
+
+.deck-samples {
+  padding-left: 1.2rem;
+}
+.deck-sample {
+  margin: 0.8rem 0;
+}
+.form .field {
+  display: grid;
+  gap: 0.25rem;
+}

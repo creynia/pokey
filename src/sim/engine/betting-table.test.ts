@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { legalActions } from './betting';
-import { deal, play } from './__tests__/helpers';
+import { legalActions, sizePresets } from './betting';
+import { createTable, startHand } from './table';
+import { handRecordOf, replayHand } from './log';
+import { config, deal, play } from './__tests__/helpers';
 import type { GameId, SeatIndex } from './types';
 
 /** Table-driven oracle: hand scripts with the legal set expected after each (>= 60 rows). */
@@ -224,13 +226,25 @@ describe('short stacks and everyone all-in', () => {
     expect(done.phase).toBe('complete');
     expect(done.board).toHaveLength(5);
   });
-  it('heads-up all-in blind: the big blind posts less than the blind and no option remains', () => {
+  it('heads-up short big blind: the small blind is not asked to call or fold; the excess comes back', () => {
     const h = deal('nlhe', { 0: 10000, 1: 30 }, 0);
-    // button 0 = SB; seat 1 posts 30 all-in; seat 0 may call 50 more? currentBet 100
-    expect(h.round.toAct).toBe(0);
-    expect(legalActions(h, 0).toCall).toBe(50);
-    expect(legalActions(h, 0).aggressive).toBeNull(); // nobody to raise against
-    const done = play(h, 'c');
-    expect(done.phase).toBe('complete');
+    expect(h.phase).toBe('complete');
+    expect(h.result!.uncalled).toEqual({ seat: 0, amount: 20 });
+    expect(h.result!.net[0]! + h.result!.net[1]!).toBe(0);
+    expect(h.board).toHaveLength(5);
+  });
+  it('PL size presets are min / half / pot; All-in label survives a min == all-in dedup', () => {
+    const h = deal('plo4', { 0: 10000, 1: 10000, 2: 10000 }, 2);
+    expect(sizePresets(h, h.round.toAct!).map((x) => x.preset)).toEqual(['min', 'half', 'pot']);
+    const n = deal('nlhe', { 0: 10000, 1: 10000, 2: 150 }, 2);
+    expect(sizePresets(n, n.round.toAct!).map((x) => x.preset)).toContain('all-in');
+  });
+  it('rejects off-unit stacks, an unfinished hand, and actions on the wrong street segment', () => {
+    expect(() => deal('nlhe', { 0: 1503, 1: 10000 }, 0)).toThrow();
+    const t = createTable(config('nlhe', [0, 1]), 1);
+    expect(() => startHand(startHand(t).table)).toThrow();
+    const rec = handRecordOf(t.config, 1, startHand(t).table.hand!);
+    expect(() => replayHand({ ...rec, actions: 'c x|x x' })).not.toThrow();
+    expect(() => replayHand({ ...rec, actions: 'c|x x' })).toThrow();
   });
 });
