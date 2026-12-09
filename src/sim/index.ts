@@ -4,7 +4,6 @@
 export * from './engine';
 export * from './math';
 export * from './bots';
-export { positionOf } from './math';
 export * from './charts';
 export * from './flash';
 export * from './scene';
