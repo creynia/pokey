@@ -7,7 +7,7 @@ import type { Advice, AdviceRequest } from '../math/types';
 import type { BotStyleId } from '../bots';
 import { JOBS } from './jobs';
 import { positionsOf } from '../bots/view';
-import { positionOf } from '../math/history';
+import { seatPosition } from '../math/history';
 import type { SeatIndex } from '../engine/types';
 
 function runJob(req: AdviceRequest): Advice {
@@ -145,7 +145,7 @@ describe('position helper parity (math baseline vs bots)', () => {
           script: [],
         });
         const theirs = positionsOf(sc.pub);
-        for (const s of seats) expect(positionOf(sc.pub, s)).toBe(theirs.get(s));
+        for (const s of seats) expect(seatPosition(sc.pub, s)).toBe(theirs.get(s));
       }
     }
   });

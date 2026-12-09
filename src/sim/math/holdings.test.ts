@@ -6,7 +6,8 @@ import { holdemRangeOf } from './testkit';
 const SUITS = ['s', 'h', 'd', 'c'];
 const pair = (r: string): string[] => {
   const out: string[] = [];
-  for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) out.push(`${r}${SUITS[i]} ${r}${SUITS[j]}`);
+  for (let i = 0; i < 4; i++)
+    for (let j = i + 1; j < 4; j++) out.push(`${r}${SUITS[i]} ${r}${SUITS[j]}`);
   return out;
 };
 
@@ -30,7 +31,7 @@ describe('drawJoint: multiway sampling is exact under card removal', () => {
       else aaAa++;
     }
     const p = kk / N;
-    expect(Math.abs(p - 6 / 7)).toBeLessThan(4 * Math.sqrt((6 / 7) * (1 / 7) / N));
+    expect(Math.abs(p - 6 / 7)).toBeLessThan(4 * Math.sqrt(((6 / 7) * (1 / 7)) / N));
     expect(aaAa + kk).toBe(N);
   });
   it('three AA/KK opponents never share a card and each AA combo is equally likely', () => {

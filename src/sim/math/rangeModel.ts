@@ -202,7 +202,8 @@ function* particleRange(
     }
     return s2 > 0 ? (s * s) / s2 : 0;
   };
-  while (recs.length > 0 && ess() < 200 && proposals < MAX_PROPOSALS) yield* drawBatch(PROPOSAL_BATCH);
+  while (recs.length > 0 && ess() < 200 && proposals < MAX_PROPOSALS)
+    yield* drawBatch(PROPOSAL_BATCH);
   const sumW = propW.reduce((a, b) => a + b, 0);
   const essNow = ess();
   // systematic resampling to PARTICLES equal-weight particles
@@ -230,7 +231,7 @@ function* particleRange(
       combos: essNow,
       pctOfHands: proposals > 0 ? (100 * sumW) / proposals : 0,
       exact: false,
-      top: summarizeParticles(inp.pub, cards, holeN as 4 | 5),
+      top: summarizeParticles(inp.pub, cards, holeN),
     },
   };
 }

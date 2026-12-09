@@ -90,7 +90,7 @@ const EARLY: readonly PositionName[][] = [[], ['CO'], ['HJ', 'CO'], ['UTG', 'HJ'
  * Seat position from the hand's own button/blind seats. This mirrors the bots' `positionsOf`
  * (math cannot import bots); `src/sim/worker/positions.test.ts` pins the two together.
  */
-export function positionOf(pub: PublicHandState, seat: SeatIndex): PositionName | null {
+export function seatPosition(pub: PublicHandState, seat: SeatIndex): PositionName | null {
   const sorted = pub.players.map((p) => p.seat).sort((a, b) => a - b);
   const n = sorted.length;
   if (n < 2) return null;

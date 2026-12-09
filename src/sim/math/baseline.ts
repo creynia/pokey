@@ -4,7 +4,7 @@
 import { GAMES } from '../engine/games';
 import type { Card, Cents, LegalActions, PublicHandState, SeatIndex } from '../engine/types';
 import { classIdOf } from './combos';
-import { positionOf } from './history';
+import { seatPosition } from './history';
 import { DEFEND_RANGES, OPEN_RANGES } from './nlheCharts';
 import { parseRange } from './rangeText';
 import { ploOpens, ploPoints, ploBreakdown } from './ploPoints';
@@ -47,7 +47,7 @@ export function baselineFor(
     return { baseline: { option: { type: 'check' }, source: 'pot-odds' } };
   };
   if (pub.phase !== 'preflop' || pub.viewerHole.length === 0) return potOddsPlay();
-  const pos = positionOf(pub, hero);
+  const pos = seatPosition(pub, hero);
   if (!pos) return potOddsPlay();
   const bb = pub.blindAmounts.bb;
   const unit = pub.chipUnit;
@@ -74,7 +74,7 @@ export function baselineFor(
       };
     }
     if (aggressive.length === 1 && calls === 0) {
-      const raiser = positionOf(pub, aggressive[0]!.seat);
+      const raiser = seatPosition(pub, aggressive[0]!.seat);
       const openTo = aggressive[0]!.to ?? pub.round.currentBet;
       let spot: 'bb-vs-btn' | 'btn-vs-open' | null = null;
       let label = '';

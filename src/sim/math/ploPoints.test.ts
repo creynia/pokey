@@ -32,25 +32,28 @@ describe('ploPoints', () => {
   it.each([
     ['plo5', 5, 2598960, PLO5_SHARES],
     ['plo4', 4, 270725, PLO4_SHARES],
-  ] as const)('%s open shares: seeded sample agrees with the table (4 sigma)', (game, k, total, shares) => {
-    let seed = 12345;
-    const rnd = () => {
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      return seed / 4294967296;
-    };
-    const N = 20000;
-    const hit: Record<PloSeat, number> = { UTG: 0, HJ: 0, CO: 0, BTN: 0, SB: 0 };
-    for (let i = 0; i < N; i++) {
-      const hole = new Set<number>();
-      while (hole.size < k) hole.add(Math.floor(rnd() * 52));
-      const h = [...hole];
-      for (const s of Object.keys(hit) as PloSeat[]) if (ploOpens(game, s, h)) hit[s]++;
-    }
-    for (const [s, exact] of Object.entries(shares) as [PloSeat, number][]) {
-      const p = exact / total;
-      expect(Math.abs(hit[s] / N - p)).toBeLessThan(4 * Math.sqrt((p * (1 - p)) / N));
-    }
-  });
+  ] as const)(
+    '%s open shares: seeded sample agrees with the table (4 sigma)',
+    (game, k, total, shares) => {
+      let seed = 12345;
+      const rnd = () => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+      const N = 20000;
+      const hit: Record<PloSeat, number> = { UTG: 0, HJ: 0, CO: 0, BTN: 0, SB: 0 };
+      for (let i = 0; i < N; i++) {
+        const hole = new Set<number>();
+        while (hole.size < k) hole.add(Math.floor(rnd() * 52));
+        const h = [...hole];
+        for (const s of Object.keys(hit) as PloSeat[]) if (ploOpens(game, s, h)) hit[s]++;
+      }
+      for (const [s, exact] of Object.entries(shares) as [PloSeat, number][]) {
+        const p = exact / total;
+        expect(Math.abs(hit[s] / N - p)).toBeLessThan(4 * Math.sqrt((p * (1 - p)) / N));
+      }
+    },
+  );
   it('table shape follows the seat rules: looser later, never above the deck', () => {
     for (const [sh, total] of [
       [PLO5_SHARES, 2598960],
