@@ -14,8 +14,7 @@ type Step = 'f' | 'c' | number;
 function spot(style: BotStyleId, hole: string, script: Step[], game: 'nlhe' | 'plo4' = 'nlhe') {
   const t = createTable(tableConfig(game, Array(6).fill(style) as BotStyleId[]), 4);
   const run = (forced?: Record<number, string[]>): HandState => {
-    let hand = startHand(t, forced ? ({ forced: { hole: forced } }) : undefined).table
-      .hand!;
+    let hand = startHand(t, forced ? { forced: { hole: forced } } : undefined).table.hand!;
     for (const s of script) {
       const seat = hand.round.toAct as SeatIndex;
       hand = applyAction(
