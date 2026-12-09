@@ -75,7 +75,7 @@ steps:
     hint: "Low 8-5-3-2-A; high a pair of kings. Bet: this is the best low possible on the board, so at worst you tie for the low half."
     deals: [{hole: {0: [As, 2d, Kc, Qh], 2: [Kh, Jd, 9c, 9s]}, board: [3c, 5h, 8s, Kd, Jc]}]
     script: [{seat: 2, type: call}]
-    allowedActions: [check, bet]
+    allowedActions: [fold, check, call, bet, raise]
     allowedSizes: [half, pot]
     expect: [{type: bet}]
     completeWhen: {street: complete}

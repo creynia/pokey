@@ -75,7 +75,8 @@ steps:
     text: "Three-way pot, and you are in the big blind with {{Ah 2c 9d 9s}}. Check it down and watch the split."
     deals: [{hole: {0: [Ah, 2c, 9d, 9s], 3: [Ad, 2s, Kh, Kd], 4: [Qs, Qc, Jd, Th]}, board: [3h, 5c, 7s, Kc, Js]}]
     script: [{seat: 1, type: fold}, {seat: 2, type: fold}, {seat: 3, type: call}, {seat: 4, type: call}, {seat: 5, type: fold}, {seat: 3, type: check}, {seat: 3, type: check}, {seat: 3, type: check}, {seat: 4, type: check}, {seat: 4, type: check}, {seat: 4, type: check}]
-    allowedActions: [check]
+    allowedActions: [fold, check, call, bet, raise]
+    expect: [{type: check}]
     completeWhen: {street: complete}
   - id: wrap
     text: "The cutoff's three kings win the high half, $1.75. You and the cutoff both have 7-5-3-2-A, so you split the low half, $1.75. That is 87.5¢ each, and the odd 5¢ goes to the tied player nearest the left of the button: you. So you get back 90¢ for the $1 you put in, and the cutoff takes 85¢ plus the high."
@@ -99,7 +100,8 @@ steps:
     text: "Heads-up, and you hold {{As 2d Kc Kh}}. The flop will come {{3c 4h 8s}}: you will have the nut low, 8-4-3-2-A. Check it down and see what an ace on the turn does."
     deals: [{hole: {0: [As, 2d, Kc, Kh], 1: [2c, 6s, Qd, Jd]}, board: [3c, 4h, 8s, Ad, 9h]}]
     script: [{seat: 1, type: check}, {seat: 1, type: check}, {seat: 1, type: check}, {seat: 1, type: check}]
-    allowedActions: [call, check]
+    allowedActions: [fold, check, call, bet, raise]
+    expect: [{type: [call, check]}]
     completeWhen: {street: complete}
   - id: wrap
     text: "The ace on the turn gave your opponent's {{2c 6s}} the best low, 6-4-3-2-A, using the board's ace. You won the high half with a pair of aces and got your money back. Without that ace the low would have been yours too: you would have scooped."

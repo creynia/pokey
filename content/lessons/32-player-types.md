@@ -37,6 +37,16 @@ The most common beginner leaks are bluffing calling stations and calling rocks' 
 both and you will win more than any chart can teach you.
 :::
 
+:::math How many hands before you can trust a label?
+A player's measured VPIP after *N* hands is only an estimate. If the true rate is *p*, the 95%
+margin is about ± 1.96 × √(*p*(1 − *p*)/*N*). For a player whose true rate is 25%: after 20 hands the
+margin is ± 19.0 points, after 100 hands ± 8.5 points, and after 400 hands ± 4.2 points.
+
+So after one orbit a "calling station" may just have been dealt cards. Give a label a hundred hands
+or so, and keep an eye out for the habit itself (does it fold to a bet? does it ever raise?) as
+well as the number.
+:::
+
 ```scene
 id: l32-s1
 version: 1

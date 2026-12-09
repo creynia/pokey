@@ -37,7 +37,7 @@ Over all 1,086,008 boards, pot share including quarters: {{As 2s Kd Kc}} against
 {{As 2s 3d Kc}} against {{Kh Kd Qh Qd}} is **14501/28208 = 51.41%**.
 
 Making a low by the river (exact, counting every flop, turn and river): A-2 with two high cards
-13028/35673 = 36.52%; A-2-3 with one high card 11777/23782 = 49.52%; A-2-3-4 18937/35673 = 53.09%;
+13028/35673 = 36.52%; A-2-3 with one high card 11777/23782 = 49.52%; A-2-3-4 18937/35673 = 53.08%;
 a random hand 20881856/59984925 = 34.81%.
 
 No low possible on the board at all: 441/1105 = 39.91% of five-card boards.
