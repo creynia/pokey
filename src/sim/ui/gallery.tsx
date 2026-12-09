@@ -4,6 +4,7 @@
 //   &speed=normal|fast|instant  &seed=11  &why=1  &tiers=1
 // Everything is real: hands come from the engine, advice from the math module's advice job
 // (run in-thread), replay frames from replaySteps. Only the lifetime stats are a fixture.
+import { winnersText } from './text';
 import { render } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { ActionBar, HandEndBar } from './ActionBar';
@@ -147,7 +148,7 @@ function Table({ sheet }: { sheet?: 'advice' | 'blunder' }) {
         onNext={() => undefined}
       />
     ) : null;
-  const won = view.seats.find((s) => s.won)?.wonLabel;
+  const won = winnersText(view.seats) || undefined;
   return (
     <TableFrame
       layout={layout}
@@ -188,10 +189,9 @@ function Table({ sheet }: { sheet?: 'advice' | 'blunder' }) {
         )
       }
       sizing={sizing}
-      steps={layout === 'portrait' ? steps : null}
+      steps={steps}
       rail={
         <>
-          {layout === 'landscape' ? steps : null}
           {showdown && layout === 'landscape' && won ? (
             <Toasts inline items={[{ id: '1', text: won, tone: 'win' }]} />
           ) : null}

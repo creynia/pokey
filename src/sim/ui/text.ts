@@ -160,3 +160,16 @@ export function joinNames(names: readonly string[]): string {
   if (names.length <= 1) return names[0] ?? '';
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
+
+/** 'Uma won $12 (high), Vic won $12 (low)': who won what, for the status line and announcements. */
+export function winnersText(
+  seats: readonly { name: string; won?: number; wonLabel?: string }[],
+): string {
+  return seats
+    .filter((s) => s.won)
+    .map((s) => {
+      const label = s.wonLabel ?? `Won ${money(s.won ?? 0)}`;
+      return `${s.name} ${label.charAt(0).toLowerCase()}${label.slice(1)}`;
+    })
+    .join(', ');
+}
