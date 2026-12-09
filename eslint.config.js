@@ -96,7 +96,7 @@ function layerRules(layer, depth) {
               group: [...group, ...aliasGroup, ...bare],
               message: `src/sim/${layer} may import only ${
                 ALLOWED[layer].length ? ALLOWED[layer].join(', ') + ' and itself' : 'itself'
-              } (architecture.md §6.1).`,
+              } (architecture.md §7.1).`,
             },
           ],
         },
@@ -122,7 +122,6 @@ export default tseslint.config(
       'playwright-report/**',
       'test-results/**',
       'public/icons/**',
-      'src/sim/*/tables/**',
       'node_modules/**',
     ],
   },

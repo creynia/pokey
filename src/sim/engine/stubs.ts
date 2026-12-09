@@ -10,6 +10,7 @@ import type {
   LegalActions,
   Pot,
   PlayerState,
+  PublicHandState,
   SeatIndex,
   ShowdownHand,
   TableConfig,
@@ -48,4 +49,9 @@ export function evaluateShowdown(
 }
 export function replayHand(_record: HandRecord): { hand: HandState; events: GameEvent[] } {
   return todo('engine', 'replayHand');
+}
+
+/** The only producer of `PublicHandState`: strips `runout` and every hole card but the viewer's. */
+export function publicView(_hand: HandState, _viewer: SeatIndex): PublicHandState {
+  return todo('engine', 'publicView');
 }

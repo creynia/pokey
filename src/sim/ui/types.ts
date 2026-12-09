@@ -1,3 +1,4 @@
+// ===== SimSettings / DEFAULT_SIM_SETTINGS — FROZEN (decisions R9): changes go through main. =====
 // Props and events of the Simulator container (table-ui and integration WPs extend these).
 import type { AdviceMode, ConfirmOn, SceneConfig } from '../scene/types';
 import type { GameId, StakesId } from '../engine/types';

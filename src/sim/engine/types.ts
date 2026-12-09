@@ -4,7 +4,7 @@ export type Cents = number; // integer cents; $1 = 100
 /** R1: every amount in the engine is a multiple of this many cents (5¢). */
 export const CHIP_UNIT: Cents = 5;
 
-// ---------- cards (identical to pokey) ----------
+// ---------- cards (identical to holdumb) ----------
 /** 0..51 = rank * 4 + suit. */
 export type Card = number;
 /** 0 = deuce … 8 = ten, 9 = jack, 10 = queen, 11 = king, 12 = ace. */
@@ -34,10 +34,10 @@ export interface GameDef {
 
 // ---------- hand values ----------
 export type HandCategory =
-  | 'high-card' | 'pair' | 'two-pair' | 'three-of-a-kind' | 'straight'
+  | 'high-card' | 'pair' | 'two-pair' | 'trips' | 'straight'
   | 'flush' | 'full-house' | 'quads' | 'straight-flush' | 'royal-flush';
 export const HAND_CATEGORIES: readonly HandCategory[] = [
-  'high-card', 'pair', 'two-pair', 'three-of-a-kind', 'straight',
+  'high-card', 'pair', 'two-pair', 'trips', 'straight',
   'flush', 'full-house', 'quads', 'straight-flush', 'royal-flush',
 ];
 /** Packed: category << 20 | k1 << 16 | k2 << 12 | k3 << 8 | k4 << 4 | k5. Larger wins; equal ties. */
@@ -218,15 +218,22 @@ export interface HandRecord {
   /** Compact action string, e.g. 'r250 c f c|x b300 c|x x|b800 f' (§2.7). */
   actions: string;
   /** Advice verdicts for the hero's decisions, in action order (stored when they were shown). */
-  verdicts?: readonly { i: number; tier: 'b' | 'c' | 's' | 'm' | 'x'; regretCbb: number }[];
+  verdicts?: readonly { i: number; tier: VerdictCode; regretCbb: number }[];
 }
 
 // ---------- public view of a hand (R5) ----------
 /**
- * What a bot or the advice may see: no `runout` (the future board is unreachable by type) and
- * every player's `hole` is `[]` except the viewer's own. `board` is the cards shown so far.
+ * What a bot or the advice may see (R5, option a: hidden by type). No `runout` (the future board is
+ * unreachable) and no `hole` on any player: other players carry no hole cards at all, and the
+ * viewer's own are in `viewerHole`. `board` is the cards shown so far. Showdown reveals belong in
+ * the event log and the HandRecord, never here. `publicView` (engine) is the only producer.
  */
-export type PublicHandState = Omit<HandState, 'runout'>;
+export type PublicPlayerState = Omit<PlayerState, 'hole'>;
+export interface PublicHandState extends Omit<HandState, 'runout' | 'players'> {
+  players: readonly PublicPlayerState[];
+  viewer: SeatIndex;
+  viewerHole: readonly Card[];
+}
 
 // ---------- hand history ids (R10) ----------
 /** `${seed}-${handNo}`; `#/play?...&hand=<id>` opens that replay. */

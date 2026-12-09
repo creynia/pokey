@@ -25,7 +25,6 @@ WPs read this before touching a contract.
 
 | # | Where | Deviation | Why |
 |---|---|---|---|
-| 1 | `engine/types.ts` `HandCategory` | `'trips'` is spelled `'three-of-a-kind'`. | The architecture 2.5 strip grep forbids the word `trips` outside `docs/design/`. Display text is the WP's choice. |
 | 2 | `engine/types.ts` | Added `CHIP_UNIT = 5`, `PublicHandState = Omit<HandState, 'runout'>`, `HandRecordId`, `VerdictCode`, `PlayStats` (R1, R5, R9, R10). | Decisions. |
 | 3 | `bots/types.ts` `PreflopTables.facingRaise` | Typed `Record<FacingRaiseSpot, RaiseResponse> & Record<string, RaiseResponse>` with `FacingRaiseSpot = 'bb-vs-btn' \| 'btn-vs-open'` and `RaiseResponse = { threeBet, call }`. `fourBet` and `callThreeBet` are kept. | R8 names the two spots; the index signature lets the bots WP add spots without a contract change. |
 | 4 | `engine/job.ts` | `Progress` gains `partial?: unknown`; `worker/host.ts` forwards it and `EvClient.run` calls `onProgress(p, partial)`. | R6 (streamed partial `Advice`). |
@@ -39,6 +38,12 @@ WPs read this before touching a contract.
 | 12 | Dropped from the fork | Visual (screenshot) CI job, workflow and config; `perf` spec; the update-toast and error-boundary e2e specs (the unit tests in `tests/app/screens.test.tsx` cover the boundary and toasts). | They were tied to the UTH table; the table does not exist yet. |
 | 13 | `src/sim/ui/Simulator.tsx` | A placeholder section (`data-testid="simulator"`) that takes the frozen `SimulatorProps`. | The integration WP builds the table. |
 | 14 | `app/test-hook.ts` | `window.__pokey.smoke()` runs a stub `equity` job (proves worker mode under `file://`). | The preview job is gone; the math WP keeps the hook and may swap the job. |
+| 15 | `engine/types.ts` `PublicHandState` | Hidden **by type**, not by convention (R5, option a): `players: readonly Omit<PlayerState, 'hole'>[]`, plus `viewer: SeatIndex` and `viewerHole`; `runout` is omitted. `publicView(hand, viewer)` (engine stub) is the only producer. Showdown reveals live in the event log and `HandRecord`, never here. | A convention (`hole: []`) cannot be checked by the compiler. |
+| 16 | `PersistedV1.play` / `PlayStats` | `play.rebuys` is folded into `PlayStats.rebuys`. | One place per counter (R9). |
+| 17 | `Settings` | `animationSpeed` is `pacing` (normal / fast / instant); `bots` is `botPreset` + `bots[]` (R19). | Decisions. |
+| 18 | `flash/types.ts` | `DeckGenerator.card(code, instance?)` and `SrsItem.box: Box` added. | Instanced cards and a typed box (R18). |
+| 19 | `strip grep` | Narrowed in architecture 2.5 to `trips (bet\|side\|paytable\|pay)`, so `HandCategory` keeps `'trips'` byte-for-byte; `round-trips` no longer matters. | Review. |
+| 20 | `bots/types.ts` | Verbatim from simulator 4.1 except R8: `facingRaise` replaces `threeBet` / `callOpen`; excluded from Prettier. | R8. |
 
 ## Branding
 

@@ -1,3 +1,4 @@
+// Export names must be unique across sim layers (the barrel re-exports every layer with `export *`).
 // Public API of the simulator. src/content and src/app import from here (and from the
 // sub-module barrels), never from deep files. Append exports only (baton file).
 export * from './engine';

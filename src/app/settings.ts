@@ -1,3 +1,4 @@
+// ===== src/app/settings.ts — FROZEN (decisions R9): changes go through main. =====
 // Persisted settings (architecture.md §4.6; decisions.md R19). The shape is a contract (baton):
 // `PersistedV1.settings`. The simulator reads only the `SimSettings` slice and never storage (R11).
 import { DEFAULT_SIM_SETTINGS } from '../sim/ui/types';

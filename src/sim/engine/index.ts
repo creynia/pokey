@@ -31,4 +31,5 @@ export {
   potsOf,
   evaluateShowdown,
   replayHand,
+  publicView,
 } from './stubs';
