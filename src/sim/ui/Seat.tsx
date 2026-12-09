@@ -1,0 +1,147 @@
+// One seat: plate (name, stack, style), hole cards (backs, or faces at showdown), action label.
+import { Card } from './Card';
+import { seatLabel, money } from './text';
+import type { Layout } from './layouts';
+import type { SeatView } from './view';
+import type { Timing } from './animation';
+
+const BACK = { w: 18, h: 26, off: 6 };
+const SHOW = { w: 28, h: 40, off: 14 };
+
+export interface SeatProps {
+  seat: SeatView;
+  layout: Layout;
+  fourColor?: boolean;
+  timing: Timing;
+  onSelect?: (seat: SeatView) => void;
+}
+
+const clip = (x: string, n: number) => (x.length > n ? `${x.slice(0, n - 1)}\u2026` : x);
+
+export function Seat({ seat: s, layout, fourColor, timing, onSelect }: SeatProps) {
+  const c = layout.seats[s.seat];
+  const { w, h } = layout.plate;
+  const left = c.x - w / 2;
+  const top = c.y - h / 2;
+  const folded = s.status === 'folded';
+  const faces =
+    s.cards && s.cards.length > 0 && !(folded && !s.hero && !s.handName) ? s.cards : null;
+  const n = s.holeCount;
+  const where = layout.reveal[s.seat];
+  const showFaces = !s.hero || layout.id === 'landscape' ? faces : null; // the hero's own row is drawn by HeroHand/Felt
+  const say = s.won ? `Won ${money(s.won)}` : s.action ? s.action.replace(' to ', ' ') : null;
+  const playsSet = s.plays ? new Set(s.plays) : null;
+
+  const cards: preact.JSX.Element[] = [];
+  if (!s.hero && !folded && n > 0) {
+    if (showFaces) {
+      const total = SHOW.w + (showFaces.length - 1) * SHOW.off;
+      let x0 = c.x - total / 2;
+      let y0 = top - SHOW.h - 2;
+      if (where === 'below') y0 = top + h + 2;
+      if (where === 'right') {
+        x0 = left + w + 4;
+        y0 = c.y - SHOW.h / 2;
+      }
+      if (where === 'left') {
+        x0 = left - 4 - total;
+        y0 = c.y - SHOW.h / 2;
+      }
+      showFaces.forEach((cd, i) =>
+        cards.push(
+          <Card
+            key={`f${cd}`}
+            card={cd}
+            x={x0 + i * SHOW.off}
+            y={y0}
+            w={SHOW.w}
+            h={SHOW.h}
+            fourColor={fourColor}
+            plays={playsSet ? playsSet.has(cd) : undefined}
+            durMs={timing.cardDurMs}
+          />,
+        ),
+      );
+    } else {
+      const total = BACK.w + (n - 1) * BACK.off;
+      const x0 = c.x - total / 2;
+      for (let i = 0; i < n; i++)
+        cards.push(
+          <Card
+            key={`b${i}`}
+            x={x0 + i * BACK.off}
+            y={top - BACK.h + 12}
+            w={BACK.w}
+            h={BACK.h}
+            faceDown
+            decorative
+            durMs={timing.cardDurMs}
+            delayMs={i * timing.dealMs}
+          />,
+        );
+    }
+  }
+
+  const interactive = !!onSelect;
+  const body = (
+    <>
+      {cards}
+      <rect
+        x={left}
+        y={top}
+        width={w}
+        height={h}
+        rx={10}
+        class={`sim-plate${s.acting ? ' is-acting' : ''}${folded ? ' is-folded' : ''}${s.hero ? ' is-hero' : ''}${s.won ? ' is-winner' : ''}`}
+      />
+      <text
+        x={c.x}
+        y={top + 16}
+        text-anchor="middle"
+        class={`sim-plate-name${say ? ' is-say' : ''}`}
+      >
+        {clip(say ?? s.name, 14)}
+      </text>
+      <text x={c.x} y={top + 35} text-anchor="middle" class="sim-plate-stack">
+        {s.status === 'all-in' && s.stack === 0 ? 'All-in' : money(s.stack)}
+      </text>
+      {s.style ? (
+        <g aria-hidden="true">
+          <rect
+            x={left + 4}
+            y={top + h - 7}
+            width={Math.min(w - 8, s.style.length * 5.2 + 10)}
+            height={13}
+            rx={6.5}
+            class="sim-style-pill"
+          />
+          <text x={left + 9} y={top + h + 3} class="sim-style-text">
+            {s.style}
+          </text>
+        </g>
+      ) : null}
+    </>
+  );
+  return (
+    <g
+      class={`sim-seat sim-seat-${s.seat}${interactive ? ' sim-hit' : ''}`}
+      data-seat={s.seat}
+      {...(interactive
+        ? {
+            role: 'button',
+            tabIndex: 0,
+            onClick: () => onSelect?.(s),
+            onKeyDown: (e: KeyboardEvent) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onSelect?.(s);
+              }
+            },
+          }
+        : { role: 'group' })}
+      aria-label={seatLabel(s)}
+    >
+      {body}
+    </g>
+  );
+}
