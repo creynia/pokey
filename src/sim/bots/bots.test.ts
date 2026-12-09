@@ -12,7 +12,7 @@ const ALL: BotStyleId[] = ['rock', 'station', 'tag', 'lag', 'maniac', 'tag'];
 describe('legality and determinism', () => {
   for (const game of GAME_IDS) {
     it(`${game}: every option in every distribution is legal and sums to 1`, () => {
-      const hands = game === 'nlhe' ? 400 : 120;
+      const hands = game === 'nlhe' ? 2000 : game === 'plo4' ? 400 : 200;
       let n = 0;
       playBots(game, ALL, 7, hands, (d: Decision) => {
         const sum = d.dist.options.reduce((a, o) => a + o.p, 0);
@@ -30,7 +30,7 @@ describe('legality and determinism', () => {
         n++;
       });
       expect(n).toBeGreaterThan(hands);
-    }, 120000);
+    }, 600000);
   }
   it('same seed gives the same table history', () => {
     const run = () => {

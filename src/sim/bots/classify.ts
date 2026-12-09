@@ -31,7 +31,7 @@ interface Context {
 }
 
 const cache = new Map<string, Context>();
-const MAX_CACHE = 48;
+const MAX_CACHE = 400;
 
 function pairValue(kind: Kind, a: Card, b: Card, board: readonly Card[]): number {
   if (kind === 'holdem') return handValueOf([a, b, ...board]);
@@ -141,7 +141,7 @@ export function classifyFull(
       const nb = [...board, c];
       let t = next.get(c);
       if (t === undefined) {
-        t = build(kind, nb, false).strongAt;
+        t = contextFor(kind, nb, false).strongAt;
         next.set(c, t);
       }
       const v = kind === 'holdem' ? handValueOf([...hole, ...nb]) : omahaHigh(hole, nb);
