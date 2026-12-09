@@ -1,7 +1,11 @@
 import {
   TABLE_KEY,
   createStorage,
-  decodeImport,
+  decodeImportFull,
+  HISTORY_KEY,
+  MAX_RECENT_CHARTS,
+  START_BANKROLL_CENTS,
+  emptyPlayStats,
   defaultPersisted,
   encodeExport,
   loadDetailed,
@@ -11,6 +15,7 @@ import {
   type Settings,
   type StorageLike,
 } from './storage';
+import type { GameId } from '../sim/engine/types';
 import type { ContentBundle } from '../content/types';
 import type { FlashState } from '../sim/flash/types';
 
@@ -181,18 +186,52 @@ export class Store {
     }
   }
 
+  /** R12: a busted hero starts over at the default bankroll; the reset is counted, never hidden. */
+  resetBankroll(game: GameId) {
+    const stats = this.data.play.stats[game] ?? emptyPlayStats();
+    this.setPlay({
+      bankrollCents: { ...this.data.play.bankrollCents, [game]: START_BANKROLL_CENTS },
+      stats: { ...this.data.play.stats, [game]: { ...stats, resets: stats.resets + 1 } },
+    });
+  }
+
   updateSettings(patch: Partial<Settings>) {
     this.commit({ ...this.data, settings: { ...this.data.settings, ...patch } });
   }
 
-  exportCode(): string {
-    return encodeExport(this.data);
+  /** Moves a chart to the front of the recent list (study's chart screen calls it on open). */
+  noteChart(id: string) {
+    const cur = this.data.recentCharts;
+    if (cur[0] === id) return;
+    const next = [id, ...cur.filter((c) => c !== id)].slice(0, MAX_RECENT_CHARTS);
+    this.commit({ ...this.data, recentCharts: next });
+  }
+
+  /** The stored hand history (opaque; sim/ui owns the shape), or [] when there is none. */
+  readHistory(): unknown[] {
+    try {
+      const v: unknown = JSON.parse(this.storage.getItem(HISTORY_KEY) ?? '[]');
+      return Array.isArray(v) ? v : [];
+    } catch {
+      return [];
+    }
+  }
+
+  exportCode(opts: { history?: boolean } = {}): string {
+    return encodeExport(this.data, opts.history ? this.readHistory() : undefined);
   }
 
   importCode(code: string): boolean {
-    const d = decodeImport(code);
-    if (!d) return false;
-    this.commit(d);
+    const r = decodeImportFull(code);
+    if (!r) return false;
+    this.commit(r.data);
+    if (r.history) {
+      try {
+        this.storage.setItem(HISTORY_KEY, JSON.stringify(r.history));
+      } catch {
+        /* best effort */
+      }
+    }
     return true;
   }
 
