@@ -24,7 +24,7 @@ export function RangeGrid({ grid, label }: { grid: Float64Array; label: string }
           style={`--a:${a.toFixed(2)}`}
           title={`${cellName(r, c)}: ${Math.round(a * 100)}% of the top weight`}
         >
-          {a > 0.5 ? cellName(r, c).slice(0, r === c ? 2 : 2) : ''}
+          {a >= 0.7 ? cellName(r, c) : ''}
         </span>,
       );
     }

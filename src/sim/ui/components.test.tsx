@@ -24,9 +24,23 @@ import {
   tableView,
 } from './fixtures';
 import { LANDSCAPE, PORTRAIT } from './layouts';
-import { alternativeText, baselineLine } from './advice/format';
+import { baselineLine } from './advice/format';
 import { seatLabel } from './text';
+import type { PresetTarget } from './sizing';
 import { parseCard } from '../engine';
+
+const NL_PRESETS: PresetTarget[] = [
+  { preset: 'third', to: 475 },
+  { preset: 'half', to: 725 },
+  { preset: 'two-thirds', to: 975 },
+  { preset: 'pot', to: 1450 },
+  { preset: 'all-in', to: 9750 },
+];
+const PL_PRESETS: PresetTarget[] = [
+  { preset: 'min', to: 100 },
+  { preset: 'half', to: 725 },
+  { preset: 'pot', to: 1450 },
+];
 
 afterEach(() => {
   cleanup();
@@ -82,7 +96,7 @@ describe('Felt', () => {
     render(<Felt view={view} layout="portrait" onSeat={onSeat} />);
     const seats = screen.getAllByRole('button');
     expect(seats).toHaveLength(6);
-    fireEvent.click(screen.getByRole('button', { name: /Vic, LAG/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Vic \$[\d.]+ LAG/ }));
     expect(onSeat).toHaveBeenCalledOnce();
     expect(seatLabel(view.seats[5]!)).toContain('dealer button');
   });
@@ -171,28 +185,20 @@ describe('SizingControls', () => {
   it('preset chips set the amount; steppers move one stop; the slider is labelled', () => {
     const onChange = vi.fn();
     render(
-      <SizingControls
-        agg={AGG_NL}
-        structure="no-limit"
-        currentBet={0}
-        bb={100}
-        value={725}
-        onChange={onChange}
-      />,
+      <SizingControls agg={AGG_NL} presets={NL_PRESETS} bb={100} value={725} onChange={onChange} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: /Pot, \$14\.50/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Pot \$14\.50/ }));
     expect(onChange).toHaveBeenCalledWith(1450);
     fireEvent.click(screen.getByRole('button', { name: 'Bigger bet' }));
     expect(onChange.mock.calls[1]![0]).toBeGreaterThan(725);
     expect(screen.getByRole('slider', { name: 'Bet amount' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /All-in, \$97\.50/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^All-in \$97\.50/ })).toBeTruthy();
   });
   it('pot-limit has no all-in chip and no third', () => {
     render(
       <SizingControls
         agg={{ ...AGG_NL, maxTo: 1450 }}
-        structure="pot-limit"
-        currentBet={0}
+        presets={PL_PRESETS}
         bb={100}
         value={100}
         onChange={() => undefined}
@@ -343,28 +349,6 @@ describe('AdviceSheet', () => {
 });
 
 describe('advice copy', () => {
-  it('names a same-type size fix, and folding when check is free', () => {
-    const a = adviceFixture();
-    const big = {
-      ...a.options[2]!,
-      option: { type: 'raise' as const, to: 9750, preset: 'all-in' as const },
-      tier: 'small' as const,
-      ev: { ...a.options[2]!.ev, value: 0.2 },
-    };
-    const alt = alternativeText(
-      { ...a, best: a.options[2]!.option, options: [a.options[2]!, big] },
-      big,
-      ADVICE_CTX,
-    );
-    expect(alt!.body).toMatch(/your action is right, the size isn't/);
-    const fold = alternativeText(
-      a,
-      { ...a.options[0]!, tier: 'blunder' },
-      { ...ADVICE_CTX, canCheck: true },
-    );
-    expect(fold!.title).toMatch(/Check instead/);
-    expect(alternativeText(a, a.options[1]!, ADVICE_CTX)).toBeNull();
-  });
   it('baseline line is null without a baseline', () => {
     expect(baselineLine(adviceFixture({ baseline: undefined }), ADVICE_CTX.opponents)).toBeNull();
   });

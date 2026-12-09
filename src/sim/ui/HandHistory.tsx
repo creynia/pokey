@@ -41,15 +41,18 @@ export function HandHistory({ entries, fourColor, onOpen, onExportAll }: HandHis
               class="sim-history-row"
               onClick={() => onOpen?.(e.id)}
               data-hand={e.id}
-              aria-label={`Hand ${e.handNo}, ${GAMES[e.game].short}, ${e.net > 0 ? 'won' : e.net < 0 ? 'lost' : 'broke even'} ${money(Math.abs(e.net))}${e.worst ? `, worst decision ${e.worst}` : ''}. Open replay`}
             >
-              <span class="sim-history-no">#{e.handNo}</span>
-              <span class="sim-history-game">{GAMES[e.game].short}</span>
+              <span class="sim-history-no">#{e.handNo}</span>{' '}
+              <span class="sim-history-game">{GAMES[e.game].short}</span>{' '}
               <MiniCards cards={e.hole} w={e.hole.length > 4 ? 18 : 22} fourColor={fourColor} />
               <span class={`sim-history-net${e.net > 0 ? ' is-win' : e.net < 0 ? ' is-loss' : ''}`}>
                 {money(e.net, true)}
-              </span>
+              </span>{' '}
               {e.worst ? <TierBadge tier={e.worst} /> : <span />}
+              <span class="sim-sr">
+                {e.net > 0 ? 'Won' : e.net < 0 ? 'Lost' : 'Broke even'}
+                {e.net === 0 ? '' : ` ${money(Math.abs(e.net))}`}. Open replay
+              </span>
             </button>
           </li>
         ))}

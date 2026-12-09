@@ -8,13 +8,16 @@ export interface ToastItem {
 export function Toasts({
   items,
   onDismiss,
+  inline,
 }: {
   items: readonly ToastItem[];
   onDismiss?: (id: string) => void;
+  /** In the flow (landscape: put them in the rail) instead of floating over the felt. */
+  inline?: boolean;
 }) {
   if (items.length === 0) return null;
   return (
-    <div class="sim-toasts" role="status" aria-live="polite">
+    <div class={`sim-toasts${inline ? ' is-inline' : ''}`} role="status" aria-live="polite">
       {items.map((t) => (
         <div key={t.id} class={`sim-toast sim-toast-${t.tone ?? 'info'}`}>
           <span>{t.text}</span>

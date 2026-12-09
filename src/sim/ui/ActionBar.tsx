@@ -123,7 +123,7 @@ export function HandEndBar(p: HandEndBarProps) {
       class={`sim-actions sim-actions-${p.layout ?? 'bar'} sim-handend`}
       role="group"
       aria-label="Hand over"
-      data-count={2}
+      data-count={(p.canReview ? 1 : 0) + (p.canTopUp ? 1 : 0) + 1}
     >
       {p.needsRebuy ? (
         <button

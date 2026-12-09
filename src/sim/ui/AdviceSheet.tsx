@@ -7,9 +7,9 @@ import { GAMES } from '../engine';
 import { Say } from './announcer';
 import { RangeGrid } from './RangeGrid';
 import { TierBadge } from './TierBadge';
-import { TIER_LABEL, bbText, evText, optionLabel, sameOption } from './text';
+import { betterAlternative } from '../math';
+import { TIER_LABEL, bbText, evOptionText, optionLabel, sameOption } from './text';
 import {
-  alternativeText,
   baselineLine,
   bestOption,
   equityLines,
@@ -74,7 +74,7 @@ export function AdviceSheet(p: AdviceSheetProps) {
   const label = optionLabel(selected, ctx.toCall, true);
   const hiLo = GAMES[ctx.game].hiLo;
   const warn = !!opt && !inspect && !hidden && (opt.tier === 'costly' || opt.tier === 'blunder');
-  const alt = advice && opt && !hidden ? alternativeText(advice, opt, ctx) : null;
+  const alt = advice && opt && !hidden ? betterAlternative(advice, opt.option) : null;
   const eq = advice && !hidden ? equityLines(advice, ctx.game, ctx.opponents, hiLo) : null;
   const odds = advice && !hidden ? potOddsLine(advice) : null;
   const implied = advice && !hidden ? impliedLine(advice, ctx.bb) : null;
@@ -108,7 +108,11 @@ export function AdviceSheet(p: AdviceSheetProps) {
         <h2 id={titleId} class="sim-advice-title" tabIndex={-1} data-autofocus>
           <span>
             {label}
-            {opt && !hidden ? `: about ${bbText(opt.ev.value)}` : ''}
+            {opt && !hidden
+              ? opt.option.type === 'fold'
+                ? `: ${bbText(0, false)}`
+                : `: about ${bbText(opt.ev.value)}`
+              : ''}
           </span>
           {opt && !hidden ? <TierBadge tier={opt.tier} checking={checking} /> : null}
         </h2>
@@ -181,10 +185,10 @@ export function AdviceSheet(p: AdviceSheetProps) {
 
             {alt && opt ? (
               <div class="sim-alt" data-testid="alternative">
-                <strong>{alt.title}</strong>
-                <span>{alt.body}</span>
-                {best && p.onSelect ? (
-                  <button type="button" class="sim-btn" onClick={() => p.onSelect?.(best.option)}>
+                <strong>{optionLabel(alt.option, ctx.toCall, true)} is the better play</strong>
+                <span>{alt.text}</span>
+                {p.onSelect ? (
+                  <button type="button" class="sim-btn" onClick={() => p.onSelect?.(alt.option)}>
                     Use this
                   </button>
                 ) : null}
@@ -204,7 +208,7 @@ export function AdviceSheet(p: AdviceSheetProps) {
               {why ? (
                 <div id={whyId} class="sim-why" data-testid="why">
                   <p>{modelNote(opt)}</p>
-                  {eq ? <p>Equity: {eq.method}.</p> : null}
+                  {eq ? <p>Equity: {eq.method}. A ± range is 95% (two standard errors).</p> : null}
                   {opt?.foldEquity ? (
                     <p>
                       Everyone folds {Math.round(opt.foldEquity.allFold * 100)}% {'·'} called{' '}
@@ -312,7 +316,7 @@ function OptionRow({
   const inner = (
     <>
       <span class="sim-opt-label">{optionLabel(o.option, ctx.toCall, true)}</span>
-      <span class="sim-opt-ev">{evText(o.ev)}</span>
+      <span class="sim-opt-ev">{evOptionText(o.option.type, o.ev)}</span>
       <span class="sim-opt-cost">{isBest ? 'best EV' : `${bbText(-loss)} vs best`}</span>
       <TierBadge tier={o.tier} checking={o.provisional} />
     </>
@@ -325,7 +329,6 @@ function OptionRow({
           class="sim-opt-btn"
           aria-pressed={selected}
           onClick={() => onSelect(o.option)}
-          aria-label={`${optionLabel(o.option, ctx.toCall, true)}, ${evText(o.ev)}, ${TIER_LABEL[o.tier]}${isBest ? ', best' : ''}`}
         >
           {inner}
         </button>

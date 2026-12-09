@@ -14,7 +14,7 @@ export const LANDSCAPE: Layout = {
     4: { x: 490, y: 90 },
     5: { x: 490, y: 270 },
   },
-  reveal: { 0: 'above', 1: 'right', 2: 'right', 3: 'below', 4: 'left', 5: 'left' },
+  reveal: { 0: 'above', 1: 'above', 2: 'right', 3: 'below', 4: 'left', 5: 'above' },
   button: {
     0: { x: 64, y: 0 },
     1: { x: 56, y: -26 },

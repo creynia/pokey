@@ -1059,3 +1059,29 @@ div.sim-opt-btn {
 .sim-history-row > span:last-child {
   grid-area: badge;
 }
+
+/* ---------- hero hand name on the landscape felt, inline toasts, steps above the felt ---------- */
+.sim-hero-felt-name {
+  fill: var(--sim-felt-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+.sim-toasts.is-inline {
+  position: static;
+  align-items: stretch;
+  pointer-events: auto;
+}
+.sim-table-portrait.has-steps .sim-felt {
+  max-height: calc(100svh - 336px - 120px);
+}
+.sim-table-portrait.has-steps .sim-steps {
+  padding: 6px 10px;
+}
+
+/* ---------- reduced motion: the app sets data-motion="reduce" for the setting and the OS ---------- */
+:root[data-motion='reduce'] .sim-card.is-anim,
+:root[data-motion='reduce'] .sim-plate.is-acting,
+:root[data-motion='reduce'] .sim-spinner,
+:root[data-motion='reduce'] .sim-toast {
+  animation: none;
+}
