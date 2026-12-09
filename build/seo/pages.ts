@@ -29,6 +29,8 @@ import {
   WEBSITE,
   WEBSITE_ID,
   abs,
+  ctaBox,
+  isSampleDir,
   describe,
   esc,
   metaTags,
@@ -36,6 +38,8 @@ import {
   upFrom,
 } from './site';
 import type { Crumb, PageInput } from './site';
+import type { ChartDef } from '../../src/sim/charts';
+import { chartDir, chartPages, publishedCharts } from './charts';
 
 export interface StaticPage {
   /** dist-relative directory with trailing slash; the file is `${dir}index.html` */
@@ -43,6 +47,8 @@ export interface StaticPage {
   title: string;
   description: string;
   html: string;
+  /** left out of the sitemap and llms files, and carries `noindex` */
+  noindex: boolean;
   /** readable markdown of the page, for llms-full.txt */
   markdown: string;
 }
@@ -236,14 +242,12 @@ function lessonMarkdown(source: string, id: string, game?: GameId): string {
 
 type Page = PageInput & { markdown: string };
 
-const ctaBox = (href: string, label: string, note = 'Free, play money, works offline.') =>
-  `<div class="cta-box"><a class="cta" href="${href}">${esc(label)}</a><p class="meta">${note}</p></div>`;
-
 function educationalLevel(chapterIdx: number) {
   return chapterIdx <= 1 ? 'Beginner' : 'Intermediate';
 }
 
 function learnPages(content: ContentBundle, sources: Map<string, string>): Page[] {
+  const hasCharts = publishedCharts().length > 0;
   const { chapters, lessons } = content;
   const total = lessons.reduce((s, l) => s + l.minutes, 0);
   const courseName = `Learn ${GAME}: from zero to solid strategy`;
@@ -311,7 +315,7 @@ function learnPages(content: ContentBundle, sources: Map<string, string>): Page[
           .join('\n');
         return `<section><h2>${ci + 1}. ${esc(ch.title)}</h2><p>${esc(ch.summary)}</p><ol class="lessons" start="${lessons.findIndex((l) => l.id === ch.lessons[0]) + 1}">${items}</ol></section>`;
       }),
-      `<h2>Reference</h2><ul><li><a href="../glossary/">Glossary</a></li></ul>`,
+      `<h2>Reference</h2><ul>${hasCharts ? '<li><a href="../charts/">Odds charts</a></li>' : ''}<li><a href="../glossary/">Glossary</a></li></ul>`,
     ].join('\n'),
     markdown: [
       `${lessons.length} lessons in ${chapters.length} chapters.`,
@@ -433,6 +437,8 @@ function glossaryPage(content: ContentBundle): Page {
         '@type': 'DefinedTermSet',
         '@id': `${url}#terms`,
         name: `${GAME} glossary`,
+        isPartOf: [{ '@id': WEBSITE_ID }, { '@id': APP_ID }],
+        about: { '@id': APP_ID },
         url,
         inLanguage: 'en',
         hasDefinedTerm: entries.map((g) => ({
@@ -458,15 +464,43 @@ function glossaryPage(content: ContentBundle): Page {
 
 const RELATED_MAX = 5;
 
+/** The lessons whose body embeds a chart, plus the one named by charts.json (`lessonId`). */
+function lessonsForChart(content: ContentBundle, chartId: string): string[] {
+  const embeds = content.lessons
+    .filter((l) => l.blocks.some((b) => b.kind === 'chart' && b.chart.id === chartId))
+    .map((l) => l.id);
+  const named = content.charts[chartId]?.lessonId;
+  return [...new Set([...(named ? [named] : []), ...embeds])].filter((id) =>
+    content.lessons.some((l) => l.id === id),
+  );
+}
+
 /**
- * Up to five closely related page dirs for a lesson: the nearest lessons in the same chapter, then
- * in the course (prev/next are already linked), then the glossary; [] for the index pages. The
- * infra WP adds chart pages as edges once they exist.
+ * Up to five closely related page dirs: for a lesson, the charts it embeds (at most two), then the
+ * nearest lessons in the same chapter, then in the course (prev/next are already linked), then the
+ * glossary; for a chart, its lessons, the other charts of its group, then the glossary. [] for the
+ * index pages.
  */
-export function relatedDirs(content: ContentBundle, dir: string): string[] {
+export function relatedDirs(
+  content: ContentBundle,
+  dir: string,
+  charts: readonly ChartDef[] = publishedCharts(),
+): string[] {
   const { lessons, chapters } = content;
   const pick = (xs: string[]) => [...new Set(xs)].filter((d) => d !== dir).slice(0, RELATED_MAX);
   const lessonDir = (id: string) => `learn/${id}/`;
+  const chartIds = new Set(charts.map((c) => c.id));
+  const cm = /^charts\/([^/]+)\/$/.exec(dir);
+  if (cm) {
+    const def = charts.find((c) => c.id === cm[1]);
+    if (!def) return [];
+    return pick([
+      ...lessonsForChart(content, def.id).slice(0, 2).map(lessonDir),
+      ...charts.filter((c) => c.group === def.group).map((c) => chartDir(c.id)),
+      ...charts.map((c) => chartDir(c.id)).slice(0, 2),
+      'glossary/',
+    ]);
+  }
   const byDistance = (i: number, pool: string[]) =>
     pool
       .map((id) => ({ id, d: Math.abs(lessons.findIndex((l) => l.id === id) - i) }))
@@ -482,8 +516,14 @@ export function relatedDirs(content: ContentBundle, dir: string): string[] {
   const id = m[1]!;
   const i = lessons.findIndex((l) => l.id === id);
   if (i < 0) return [];
-  const ch = chapters.find((c) => c.id === lessons[i]!.chapterId);
+  const lesson = lessons[i]!;
+  const ch = chapters.find((c) => c.id === lesson.chapterId);
+  const own = [
+    ...lesson.blocks.flatMap((b) => (b.kind === 'chart' ? [b.chart.id] : [])),
+    ...charts.filter((c) => content.charts[c.id]?.lessonId === id).map((c) => c.id),
+  ].filter((c) => chartIds.has(c));
   return pick([
+    ...[...new Set(own)].slice(0, 2).map(chartDir),
     ...byDistance(i, ch?.lessons ?? []),
     ...byDistance(
       i,
@@ -515,6 +555,7 @@ Related: ${rel.map((d) => `[${label.get(d)!}](${abs(d)})`).join(', ')}`,
 // ---------- SPA head, sitemap, llms ----------
 
 function spaHead(content: ContentBundle) {
+  const hasCharts = publishedCharts().length > 0;
   const title = `${GAME}: Free Course and Practice Table | ${APP}`;
   const description = describe(
     `Learn ${GAME} free: ${content.lessons.length} short lessons, odds charts, flashcards and a play-money table that shows your equity and pot odds before you act.`,
@@ -550,7 +591,7 @@ function spaHead(content: ContentBundle) {
   const noscript = `<noscript><div style="max-width:40rem;margin:2rem auto;padding:0 16px;font:17px/1.6 system-ui,sans-serif;color:#f1e9f5;background:#3b1f4a">
 <h1>${GAME}: free lessons, odds charts and a practice table</h1>
 <p>pokey teaches ${GAME} from zero to solid strategy in ${content.lessons.length} short lessons, with odds charts, flashcards and a play-money practice table that shows your equity and pot odds before you act. The interactive parts need JavaScript, but you can read everything below without it.</p>
-<ul><li><a style="color:#d9b8ec" href="./learn/">The course: all ${content.lessons.length} lessons</a></li><li><a style="color:#d9b8ec" href="./glossary/">Glossary</a></li></ul>
+<ul><li><a style="color:#d9b8ec" href="./learn/">The course: all ${content.lessons.length} lessons</a></li>${hasCharts ? '<li><a style="color:#d9b8ec" href="./charts/">Odds charts</a></li>' : ''}<li><a style="color:#d9b8ec" href="./glossary/">Glossary</a></li></ul>
 <p>For education only, with play money only. If gambling is hurting you or someone you know, call or text 1-800-GAMBLER (US).</p>
 </div></noscript>`;
   return { title, description, head, noscript };
@@ -563,24 +604,44 @@ export function generateSite(root: string): SeoSite {
     const id = splitFrontMatter(f.source).data.id;
     if (typeof id === 'string') sources.set(id, f.source);
   }
-  const raw: Page[] = withRelated(content, [
+  const unflagged: Page[] = withRelated(content, [
     ...learnPages(content, sources),
+    ...chartPages(content, fixLinks, stripTags),
     glossaryPage(content),
   ]);
-  const pages: StaticPage[] = raw.map((p) => ({
+  // Placeholder (`sample-*`) pages are emitted with noindex and kept out of every listing; the hub
+  // pages go with them while all they list is placeholder.
+  const allSample = (dirs: string[]) => dirs.length > 0 && dirs.every(isSampleDir);
+  const hubSample: Record<string, boolean> = {
+    'learn/': allSample(content.lessons.map((l) => `learn/${l.id}/`)),
+    'charts/': allSample(publishedCharts().map((c) => chartDir(c.id))),
+  };
+  const raw: Page[] = unflagged.map((p) => ({
+    ...p,
+    noindex: isSampleDir(p.dir) || (hubSample[p.dir] ?? false),
+  }));
+  const all: StaticPage[] = raw.map((p) => ({
     dir: p.dir,
     title: p.title,
     description: p.description,
     html: renderPage(p),
+    noindex: !!p.noindex,
     markdown: p.markdown,
   }));
+  const pages = all.filter((p) => !p.noindex); // what the listings below mention
   const urls = [BASE_URL, ...pages.map((p) => abs(p.dir))];
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `  <url><loc>${u}</loc></url>`).join('\n')}
 </urlset>
 `;
-  const lessons = content.lessons;
+  const lessons = content.lessons.filter((l) => !isSampleDir(`learn/${l.id}/`));
+  const has = (dir: string) => pages.some((p) => p.dir === dir);
+  const chartLines = pages
+    .filter((p) => p.dir.startsWith('charts/'))
+    .map((p) => `- [${p.title.split(' | ')[0]}](${abs(p.dir)}): ${p.description}`)
+    .join('\n')
+    .concat(pages.some((p) => p.dir.startsWith('charts/')) ? '\n' : '');
   const llms = `# pokey: ${GAME}
 
 > pokey is a free, phone-first web app by creynia (part of Know the Odds, ${ORIGIN}/) that teaches ${GAME} from zero to solid strategy: ${lessons.length} short lessons, odds charts, spaced-repetition flashcards and a play-money 6-max practice table that shows your equity, pot odds and a verdict before you act. It is for education only, with play money only.
@@ -589,12 +650,11 @@ The app itself is a single-page app at ${BASE_URL}. Every lesson and reference p
 
 ## Course
 
-- [Learn ${GAME}](${abs('learn/')}): course index, ${content.chapters.length} chapters
-${lessons.map((l) => `- [${l.title}](${abs(`learn/${l.id}/`)}): ${l.summary}`).join('\n')}
+${has('learn/') ? `- [Learn ${GAME}](${abs('learn/')}): course index, ${content.chapters.length} ${content.chapters.length === 1 ? 'chapter' : 'chapters'}\n` : ''}${lessons.map((l) => `- [${l.title}](${abs(`learn/${l.id}/`)}): ${l.summary}`).join('\n')}
 
 ## Reference
 
-- [Glossary](${abs('glossary/')}): ${content.glossary.length} ${GAME} terms
+${chartLines}${has('glossary/') ? `- [Glossary](${abs('glossary/')}): ${content.glossary.length} ${GAME} terms\n` : ''}
 
 ## App
 
@@ -611,5 +671,5 @@ ${lessons.map((l) => `- [${l.title}](${abs(`learn/${l.id}/`)}): ${l.summary}`).j
 
 ${pages.map((p) => `## ${stripTags(raw.find((r) => r.dir === p.dir)!.h1)}\n\nURL: ${abs(p.dir)}\n\n${p.markdown.trim()}`).join('\n\n---\n\n')}
 `;
-  return { pages, sitemap, llms, llmsFull, spa: spaHead(content) };
+  return { pages: all, sitemap, llms, llmsFull, spa: spaHead(content) };
 }
